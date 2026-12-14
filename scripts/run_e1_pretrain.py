@@ -65,12 +65,15 @@ def train_backbone(
 def main() -> None:
     parser = argparse.ArgumentParser(description="E1: Pretrain TinyML backbone and evaluate PTQ INT8/INT4.")
     parser.add_argument("--config", type=str, default=str(ROOT / "configs" / "e1_pretrain_cifar10.yaml"))
+    parser.add_argument("--backbone", type=str, default=None, choices=["tiny_dscnn", "mobilenetv2_tiny"])
     parser.add_argument("--epochs", type=int, default=None)
     parser.add_argument("--dataset", type=str, default=None)
     parser.add_argument("--device", type=str, default=None)
     args = parser.parse_args()
 
     cfg = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
+    if args.backbone is not None:
+        cfg["backbone"] = args.backbone
     if args.epochs is not None:
         cfg["epochs"] = args.epochs
     if args.dataset is not None:
