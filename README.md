@@ -4,8 +4,11 @@
 
 ## 目录结构
 
+> **新手/训练机第一步**：请直接阅读 **[阶段零（Phase 0 / E0 生死门禁）详细操作指南](docs/phase0_e0_guide.md)**（含 RTX 5070 Ti `cu128` 环境搭建、数据集下载、执行命令与三分支结果判读）。
+
 ```text
 tiny-acl/
+├── docs/phase0_e0_guide.md          # ★ 阶段零详细操作指南（RTX 5070 Ti 环境 + 数据 + E0 执行）
 ├── paper_skeleton.md                # 论文逻辑骨架（v2.1：Iso-Byte 定位 + 完整文献谱系 + 硬件纠错）
 ├── experiment_matrix.md             # 全阶段实验验证矩阵（E0 预注册门禁 + E1–E8）
 ├── requirements.txt                 # Python 依赖
