@@ -2,27 +2,28 @@
 
 Includes:
   - SequentialFinetuneCL: Lower bound (sequential SGD without anti-forgetting)
-  - LightEWCCL:           Lightweight diagonal-Fisher EWC restricted to trainable head/last layers
-  - LightLwFCL:           Lightweight Learning-without-Forgetting (knowledge distillation, no replay)
-  - CompressedReplayCL:   LifeLearner-Lite style quantized feature/sample replay buffer
-  - SparseLastKCL:        TTE-style sparse layer update baseline on sequential tasks
+  - LightEWCCL:           Lightweight diagonal-Fisher EWC restricted to trainable head
+  - LightLwFCL:           Lightweight Learning-without-Forgetting (logit KD, no replay)
+  - CompressedReplayCL:   LifeLearner-Lite style INT8 quantized latent-feature replay
+  - SparseLastKCL:        TTE-style static sparse channel update baseline
+  - OFSCILPrototypeCL:    O-FSCIL (Wibowo et al., IEEE DATE 2024) expandable quantized prototypes
 """
 
 from __future__ import annotations
 
 import copy
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional
 
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from torch.utils.data import DataLoader, TensorDataset
 
-from tinyacl.models.quant_sim import asymmetric_tensor_quantize
+from tinyacl.models.quant_sim import asymmetric_tensor_quantize, quantize_tensor_fixed_point
 
 
 class _BaseLinearCL(nn.Module):
-    """Common head trainer operating on extracted frozen features (fair comparison vs TinyACL)."""
+    """Common head trainer operating on extracted frozen features."""
 
     def __init__(self, feat_dim: int, num_classes: int, lr: float = 1e-2, epochs: int = 15, batch_size: int = 64) -> None:
         super().__init__()
@@ -57,15 +58,13 @@ class SequentialFinetuneCL(_BaseLinearCL):
 
     def fit_task(self, feats: torch.Tensor, labels: torch.Tensor) -> None:
         self._record_classes(labels)
-        ds = TensorDataset(feats, labels)
-        loader = DataLoader(ds, batch_size=self.batch_size, shuffle=True)
+        loader = DataLoader(TensorDataset(feats, labels), batch_size=self.batch_size, shuffle=True)
         opt = torch.optim.SGD(self.head.parameters(), lr=self.lr, momentum=0.9, weight_decay=1e-4)
         self.head.train()
         for _ in range(self.epochs):
             for xb, yb in loader:
                 opt.zero_grad()
-                loss = F.cross_entropy(self.head(xb), yb)
-                loss.backward()
+                F.cross_entropy(self.head(xb), yb).backward()
                 opt.step()
         self.head.eval()
 
@@ -88,14 +87,12 @@ class LightEWCCL(_BaseLinearCL):
         self.prev_params: Dict[str, torch.Tensor] = {}
 
     def _estimate_fisher(self, feats: torch.Tensor, labels: torch.Tensor) -> None:
-        ds = TensorDataset(feats, labels)
-        loader = DataLoader(ds, batch_size=self.batch_size, shuffle=False)
+        loader = DataLoader(TensorDataset(feats, labels), batch_size=self.batch_size, shuffle=False)
         acc = {n: torch.zeros_like(p) for n, p in self.head.named_parameters()}
         self.head.eval()
         for xb, yb in loader:
             self.head.zero_grad()
-            loss = F.cross_entropy(self.head(xb), yb)
-            loss.backward()
+            F.cross_entropy(self.head(xb), yb).backward()
             for n, p in self.head.named_parameters():
                 if p.grad is not None:
                     acc[n] += (p.grad.detach() ** 2) * xb.shape[0]
@@ -107,8 +104,7 @@ class LightEWCCL(_BaseLinearCL):
 
     def fit_task(self, feats: torch.Tensor, labels: torch.Tensor) -> None:
         self._record_classes(labels)
-        ds = TensorDataset(feats, labels)
-        loader = DataLoader(ds, batch_size=self.batch_size, shuffle=True)
+        loader = DataLoader(TensorDataset(feats, labels), batch_size=self.batch_size, shuffle=True)
         opt = torch.optim.SGD(self.head.parameters(), lr=self.lr, momentum=0.9, weight_decay=1e-4)
         self.head.train()
         for _ in range(self.epochs):
@@ -116,9 +112,7 @@ class LightEWCCL(_BaseLinearCL):
                 opt.zero_grad()
                 loss = F.cross_entropy(self.head(xb), yb)
                 if self.fisher:
-                    pen = 0.0
-                    for n, p in self.head.named_parameters():
-                        pen = pen + (self.fisher[n] * (p - self.prev_params[n]) ** 2).sum()
+                    pen = sum((self.fisher[n] * (p - self.prev_params[n]) ** 2).sum() for n, p in self.head.named_parameters())
                     loss = loss + 0.5 * self.ewc_lambda * pen
                 loss.backward()
                 opt.step()
@@ -143,13 +137,11 @@ class LightLwFCL(_BaseLinearCL):
         self.kd_alpha = kd_alpha
         self.temperature = temperature
         self.old_head: Optional[nn.Linear] = None
-        self.old_classes: List[int] = []
 
     def fit_task(self, feats: torch.Tensor, labels: torch.Tensor) -> None:
         prev_classes = list(self.seen_classes)
         self._record_classes(labels)
-        ds = TensorDataset(feats, labels)
-        loader = DataLoader(ds, batch_size=self.batch_size, shuffle=True)
+        loader = DataLoader(TensorDataset(feats, labels), batch_size=self.batch_size, shuffle=True)
         opt = torch.optim.SGD(self.head.parameters(), lr=self.lr, momentum=0.9, weight_decay=1e-4)
         self.head.train()
         for _ in range(self.epochs):
@@ -160,10 +152,9 @@ class LightLwFCL(_BaseLinearCL):
                 if self.old_head is not None and prev_classes:
                     with torch.no_grad():
                         old_logits = self.old_head(xb)[:, prev_classes]
-                    new_old_logits = logits[:, prev_classes]
                     T = self.temperature
                     kd = F.kl_div(
-                        F.log_softmax(new_old_logits / T, dim=1),
+                        F.log_softmax(logits[:, prev_classes] / T, dim=1),
                         F.softmax(old_logits / T, dim=1),
                         reduction="batchmean",
                     ) * (T * T)
@@ -171,7 +162,6 @@ class LightLwFCL(_BaseLinearCL):
                 loss.backward()
                 opt.step()
         self.old_head = copy.deepcopy(self.head).eval()
-        self.old_classes = list(self.seen_classes)
         self.head.eval()
 
 
@@ -189,7 +179,7 @@ class CompressedReplayCL(_BaseLinearCL):
         batch_size: int = 64,
     ) -> None:
         super().__init__(feat_dim, num_classes, lr, epochs, batch_size)
-        bytes_per_sample = feat_dim * (replay_bits / 8.0) + 2.0  # compressed feature + label
+        bytes_per_sample = feat_dim * (replay_bits / 8.0) + 2.0
         self.max_samples = max(num_classes, int((buffer_kb * 1024.0) // bytes_per_sample))
         self.replay_bits = replay_bits
         self.buf_feats: Optional[torch.Tensor] = None
@@ -205,13 +195,11 @@ class CompressedReplayCL(_BaseLinearCL):
 
         classes = torch.unique(all_y).tolist()
         per_cls = max(1, self.max_samples // max(1, len(classes)))
-        keep_f: List[torch.Tensor] = []
-        keep_y: List[torch.Tensor] = []
+        keep_f, keep_y = [], []
         for c in classes:
             idx = torch.where(all_y == c)[0]
             if idx.numel() > per_cls:
-                perm = torch.randperm(idx.numel(), device=idx.device)[:per_cls]
-                idx = idx[perm]
+                idx = idx[torch.randperm(idx.numel(), device=idx.device)[:per_cls]]
             keep_f.append(all_f[idx])
             keep_y.append(all_y[idx])
         self.buf_feats = torch.cat(keep_f, dim=0)
@@ -224,23 +212,20 @@ class CompressedReplayCL(_BaseLinearCL):
             tr_y = torch.cat([labels, self.buf_labels.to(labels.device)], dim=0)
         else:
             tr_f, tr_y = feats, labels
-
-        ds = TensorDataset(tr_f, tr_y)
-        loader = DataLoader(ds, batch_size=self.batch_size, shuffle=True)
+        loader = DataLoader(TensorDataset(tr_f, tr_y), batch_size=self.batch_size, shuffle=True)
         opt = torch.optim.SGD(self.head.parameters(), lr=self.lr, momentum=0.9, weight_decay=1e-4)
         self.head.train()
         for _ in range(self.epochs):
             for xb, yb in loader:
                 opt.zero_grad()
-                loss = F.cross_entropy(self.head(xb), yb)
-                loss.backward()
+                F.cross_entropy(self.head(xb), yb).backward()
                 opt.step()
         self._update_buffer(feats, labels)
         self.head.eval()
 
 
 class SparseLastKCL(_BaseLinearCL):
-    """TTE-style static sparse channel-subset update baseline (exposes forgetting without replay)."""
+    """TTE-style static sparse channel-subset update baseline."""
 
     def __init__(
         self,
@@ -252,8 +237,6 @@ class SparseLastKCL(_BaseLinearCL):
         batch_size: int = 64,
     ) -> None:
         super().__init__(feat_dim, num_classes, lr, epochs, batch_size)
-        self.active_ratio = active_ratio
-        # Fixed compile-time sparse mask over input channels (mirrors TTE static compiled graph)
         k = max(1, int(round(feat_dim * active_ratio)))
         mask = torch.zeros(1, feat_dim)
         mask[:, :k] = 1.0
@@ -261,16 +244,58 @@ class SparseLastKCL(_BaseLinearCL):
 
     def fit_task(self, feats: torch.Tensor, labels: torch.Tensor) -> None:
         self._record_classes(labels)
-        ds = TensorDataset(feats, labels)
-        loader = DataLoader(ds, batch_size=self.batch_size, shuffle=True)
-        opt = torch.optim.SGD(self.head.parameters(), lr=self.lr, weight_decay=1e-4)  # no momentum (BS=1 TTE rule)
+        loader = DataLoader(TensorDataset(feats, labels), batch_size=self.batch_size, shuffle=True)
+        opt = torch.optim.SGD(self.head.parameters(), lr=self.lr, weight_decay=1e-4)
         self.head.train()
         for _ in range(self.epochs):
             for xb, yb in loader:
                 opt.zero_grad()
-                loss = F.cross_entropy(self.head(xb), yb)
-                loss.backward()
+                F.cross_entropy(self.head(xb), yb).backward()
                 if self.head.weight.grad is not None:
                     self.head.weight.grad.mul_(self.sparse_mask.to(self.head.weight.grad.device))
                 opt.step()
         self.head.eval()
+
+
+class OFSCILPrototypeCL(nn.Module):
+    """O-FSCIL baseline (Wibowo et al., IEEE DATE 2024): frozen backbone + expandable quantized prototypes.
+
+    Stores running L2-normalized class prototypes in INT8/Q15 Explicit Memory (zero covariance matrix,
+    zero backpropagation, single-pass update). Closest published MCU class-incremental baseline.
+    """
+
+    def __init__(
+        self,
+        feat_dim: int,
+        num_classes: int,
+        proto_precision: str = "q7",
+        temperature: float = 16.0,
+    ) -> None:
+        super().__init__()
+        self.feat_dim = feat_dim
+        self.num_classes = num_classes
+        self.proto_precision = proto_precision.lower()
+        self.temperature = temperature
+        self.register_buffer("proto_sum", torch.zeros(num_classes, feat_dim, dtype=torch.float32))
+        self.register_buffer("proto_quant", torch.zeros(num_classes, feat_dim, dtype=torch.float32))
+        self.register_buffer("class_counts", torch.zeros(num_classes, dtype=torch.float32))
+
+    @torch.no_grad()
+    def fit_task(self, feats: torch.Tensor, labels: torch.Tensor) -> None:
+        f = F.normalize(feats.to(self.proto_sum.device, dtype=torch.float32), p=2, dim=1)
+        y = labels.to(self.proto_sum.device, dtype=torch.long)
+        for c in torch.unique(y).tolist():
+            mask = y == int(c)
+            self.proto_sum[int(c)] += f[mask].sum(dim=0)
+            self.class_counts[int(c)] += float(mask.sum().item())
+            mean_vec = F.normalize(self.proto_sum[int(c)].unsqueeze(0), p=2, dim=1).squeeze(0)
+            self.proto_quant[int(c)] = quantize_tensor_fixed_point(mean_vec, precision=self.proto_precision)
+
+    @torch.no_grad()
+    def predict(self, feats: torch.Tensor) -> torch.Tensor:
+        f = F.normalize(feats.to(self.proto_quant.device, dtype=torch.float32), p=2, dim=1)
+        p = F.normalize(self.proto_quant, p=2, dim=1)
+        logits = self.temperature * (f @ p.T)
+        unseen = self.class_counts <= 0
+        logits = logits.masked_fill(unseen.unsqueeze(0), -1e9)
+        return logits

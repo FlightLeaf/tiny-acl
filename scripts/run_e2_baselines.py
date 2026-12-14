@@ -28,6 +28,7 @@ from tinyacl.algorithms.baselines import (
     CompressedReplayCL,
     LightEWCCL,
     LightLwFCL,
+    OFSCILPrototypeCL,
     SequentialFinetuneCL,
     SparseLastKCL,
 )
@@ -187,6 +188,14 @@ def main() -> None:
             "TTE_SparseCL_25pct": lambda: run_grad_baseline(
                 SparseLastKCL, {"feat_dim": feat_dim, "num_classes": builder.num_classes, "active_ratio": 0.25}, tr_feats, te_feats, device
             ),
+            "O-FSCIL_Proto_INT8": lambda: run_grad_baseline(
+                OFSCILPrototypeCL, {"feat_dim": feat_dim, "num_classes": builder.num_classes, "proto_precision": "q7"}, tr_feats, te_feats, device
+            ),
+            "M=D_DirectExact_Q15s_FP32c": lambda: run_analytic_method(
+                tr_feats, te_feats, feat_dim, builder.num_classes,
+                "none", feat_dim, "full_cholesky", "q15",
+                args.rank, args.block_size, 1.0, seed, device,
+            ),
             "GACL_FP32_FullRank": lambda: run_analytic_method(
                 tr_feats, te_feats, feat_dim, builder.num_classes,
                 "gaussian_dense", args.proj_dim, "full_cholesky", "fp32",
@@ -197,9 +206,9 @@ def main() -> None:
                 "rademacher_seed", args.proj_dim, "block_cholesky", "q15",
                 args.rank, args.block_size, 1.0, seed, device,
             ),
-            "TinyACL_LowRankNystrom_Q15": lambda: run_analytic_method(
+            "CORE-ACL_LowRank_Q15": lambda: run_analytic_method(
                 tr_feats, te_feats, feat_dim, builder.num_classes,
-                "rademacher_seed", args.proj_dim, "lowrank_nystrom", "q15",
+                "rademacher_seed", args.proj_dim, "core_acl", "q15",
                 args.rank, args.block_size, 1.0, seed, device,
             ),
         }
@@ -207,12 +216,16 @@ def main() -> None:
         for name, fn in methods.items():
             res = fn()
             sram_kb = float("nan")
-            if name == "GACL_FP32_FullRank":
+            if name == "O-FSCIL_Proto_INT8":
+                sram_kb = estimate_tinyacl_memory(n_params, args.weight_bits, arena_kb, feat_dim, feat_dim, builder.num_classes, "none", "o_fscil_prototype", "q7", gamma_precision="q7").peak_sram_kb
+            elif name == "M=D_DirectExact_Q15s_FP32c":
+                sram_kb = estimate_tinyacl_memory(n_params, args.weight_bits, arena_kb, feat_dim, feat_dim, builder.num_classes, "none", "full_cholesky", "q15").peak_sram_kb
+            elif name == "GACL_FP32_FullRank":
                 sram_kb = estimate_tinyacl_memory(n_params, 8, arena_kb, feat_dim, args.proj_dim, builder.num_classes, "gaussian_dense", "full_cholesky", "fp32").peak_sram_kb
             elif name == "TinyACL_BlockCholesky_Q15":
                 sram_kb = estimate_tinyacl_memory(n_params, args.weight_bits, arena_kb, feat_dim, args.proj_dim, builder.num_classes, "rademacher_seed", "block_cholesky", "q15", block_size=args.block_size).peak_sram_kb
-            elif name == "TinyACL_LowRankNystrom_Q15":
-                sram_kb = estimate_tinyacl_memory(n_params, args.weight_bits, arena_kb, feat_dim, args.proj_dim, builder.num_classes, "rademacher_seed", "lowrank_nystrom", "q15", rank=args.rank).peak_sram_kb
+            elif name == "CORE-ACL_LowRank_Q15":
+                sram_kb = estimate_tinyacl_memory(n_params, args.weight_bits, arena_kb, feat_dim, args.proj_dim, builder.num_classes, "rademacher_seed", "core_acl", "q15", rank=args.rank).peak_sram_kb
 
             row = {
                 "seed": seed,

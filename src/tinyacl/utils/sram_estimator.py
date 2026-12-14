@@ -1,9 +1,13 @@
-"""MCU bare-metal SRAM & Flash budget accountant for TinyACL (<256 KB / <128 KB gate)."""
+"""MCU bare-metal SRAM & Flash budget accountant (<256 KB / <128 KB gate).
+
+Supports decoupled `state_precision` (covariance/sketch), `gamma_precision` (M x C),
+`o_fscil_prototype` (Wibowo et al., DATE 2024), and `M = D` direct exact RLS.
+"""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Dict
+from typing import Dict, Optional
 
 
 PRECISION_BYTES: Dict[str, float] = {
@@ -12,6 +16,7 @@ PRECISION_BYTES: Dict[str, float] = {
     "bfp16": 2.0,
     "q31": 4.0,
     "q15": 2.0,
+    "q7": 1.0,
     "int8": 1.0,
     "int4": 0.5,
 }
@@ -91,6 +96,7 @@ def estimate_tinyacl_memory(
     proj_type: str,
     solver_type: str,
     state_precision: str = "q15",
+    gamma_precision: Optional[str] = None,
     rank: int = 32,
     block_size: int = 32,
     packed_symmetric: bool = True,
@@ -98,44 +104,50 @@ def estimate_tinyacl_memory(
     classifier_in_flash: bool = True,
     stack_kb: float = 8.0,
 ) -> MCUMemoryBudget:
-    """Analytically compute exact MCU SRAM/Flash bytes for any TinyACL configuration."""
+    """Analytically compute exact MCU SRAM/Flash bytes for any TinyACL / O-FSCIL configuration."""
     b_state = PRECISION_BYTES[state_precision.lower()]
-    backbone_flash = int(backbone_params * (backbone_weight_bits / 8.0)) + 24 * 1024  # +24KB code/meta
+    b_gamma = PRECISION_BYTES[(gamma_precision or state_precision).lower()]
+    backbone_flash = int(backbone_params * (backbone_weight_bits / 8.0)) + 24 * 1024
 
-    # Projection storage (SeedRP = 4-byte seed; dense Gaussian = d * M * 4 bytes)
-    if proj_type in ("rademacher_seed", "hadamard_seed", "none"):
-        proj_flash = 16  # seeds + scale metadata
-        tile_dim = block_size if solver_type == "block_cholesky" else min(proj_dim, 64)
+    eff_dim = feat_dim if proj_type == "none" else proj_dim
+    st = solver_type.lower()
+    if st == "core_acl":
+        st = "lowrank_nystrom"
+
+    if proj_type in ("rademacher_seed", "topk_sparse_seed", "hadamard_seed", "none"):
+        proj_flash = 16
+        tile_dim = block_size if st == "block_cholesky" else min(eff_dim, 64)
         proj_scratch = int((feat_dim + tile_dim) * 4)
     else:
-        proj_flash = int(feat_dim * proj_dim * 4)
-        proj_scratch = int((feat_dim + proj_dim) * 4)
+        proj_flash = int(feat_dim * eff_dim * 4)
+        proj_scratch = int((feat_dim + eff_dim) * 4)
 
-    # Persistent analytic state matrix in SRAM
-    if solver_type in ("full_woodbury", "full_cholesky"):
-        elems = (proj_dim * (proj_dim + 1) // 2) if (packed_symmetric and solver_type == "full_cholesky") else (proj_dim * proj_dim)
-        state_bytes = int(elems * b_state)
-        upd_scratch = int((2 * proj_dim + proj_dim) * 4)
-    elif solver_type == "block_cholesky":
-        n_blocks = max(1, (proj_dim + block_size - 1) // block_size)
-        per_block = (block_size * (block_size + 1) // 2) if packed_symmetric else (block_size * block_size)
-        state_bytes = int(n_blocks * per_block * b_state)
-        # Cholesky scratch for one block b x b in FP32/Q31
-        upd_scratch = int((block_size * block_size + 2 * block_size) * 4)
-    elif solver_type == "lowrank_nystrom":
-        # Low-rank factor U (M x r) + diagonal D (M) + singular values S (r)
-        state_bytes = int((proj_dim * rank + proj_dim + rank) * b_state)
-        # r x r Woodbury Cholesky workspace + M vector
-        upd_scratch = int((rank * rank + 2 * proj_dim + 2 * rank) * 4)
+    if st == "o_fscil_prototype":
+        # Expandable quantized class prototype matrix (D x C) + per-class counters (4*C)
+        state_bytes = int(num_classes * 4)
+        cross_corr_bytes = int(eff_dim * num_classes * b_gamma)
+        cls_flash_bytes = cross_corr_bytes
+        cls_sram_bytes = 0
+        upd_scratch = int(eff_dim * 4)
     else:
-        raise ValueError(f"Unknown solver_type: {solver_type}")
+        if st in ("full_woodbury", "full_cholesky"):
+            elems = (eff_dim * (eff_dim + 1) // 2) if (packed_symmetric and st == "full_cholesky") else (eff_dim * eff_dim)
+            state_bytes = int(elems * b_state)
+            upd_scratch = int((3 * eff_dim) * 4)
+        elif st == "block_cholesky":
+            n_blocks = max(1, (eff_dim + block_size - 1) // block_size)
+            per_block = (block_size * (block_size + 1) // 2) if packed_symmetric else (block_size * block_size)
+            state_bytes = int(n_blocks * per_block * b_state)
+            upd_scratch = int((block_size * block_size + 2 * block_size) * 4)
+        elif st == "lowrank_nystrom":
+            state_bytes = int((eff_dim * rank + eff_dim + rank) * b_state)
+            upd_scratch = int((rank * rank + 2 * eff_dim + 2 * rank) * 4)
+        else:
+            raise ValueError(f"Unknown solver_type: {solver_type}")
 
-    # Cross-correlation C (M x K) and linear classifier W (M x K).
-    # In BareMetal-ACLR (Module C), W is solved column-by-column into a 1-column SRAM scratch
-    # and consolidated to Flash (`classifier_in_flash=True`), avoiding storing both C and W in SRAM.
-    cross_corr_bytes = int(proj_dim * num_classes * b_state)
-    cls_flash_bytes = int(proj_dim * num_classes * min(b_state, 2.0))
-    cls_sram_bytes = int(proj_dim * 4) if classifier_in_flash else cls_flash_bytes
+        cross_corr_bytes = int(eff_dim * num_classes * b_gamma)
+        cls_flash_bytes = int(eff_dim * num_classes * min(b_gamma, 2.0))
+        cls_sram_bytes = int(eff_dim * 4) if classifier_in_flash else cls_flash_bytes
 
     return MCUMemoryBudget(
         backbone_flash_bytes=backbone_flash,

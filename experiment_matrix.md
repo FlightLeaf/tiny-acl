@@ -1,7 +1,9 @@
-# TinyACL 实验验证矩阵（Experiment Matrix）
+# TinyACL 实验验证矩阵（Experiment Matrix — v2.1 审稿定稿版）
 
-> **课题**：TinyACL — 面向 <256 KB 裸机 MCU 的定点低秩解析式持续学习
-> **工程门禁继承**：严格沿用仓库既有质量红线——所有实验必须先通过 **Host 门禁（G0–G4，RTX 5070 Ti + PC 纯 C 仿真）**，再进入 **Board 门禁（G5–G7，物理 <256 KB MCU + INA219 真机实测）**；未通过 Host 门禁的数字不进入论文；所有原始日志按 `results/<exp_id>/<run_id>/` 只增不覆。
+> **v2.1 核心修正**：
+> 1. **E0 重构为严格 Iso-Byte（$B_{\text{analytic}} \approx 90\text{–}100$ KB）实验**：补齐 **`A1`（SeedRP@M=512 + 精确 Gram 超预算参照臂）** 分离投影与近似效应；补齐 **`B1`（TTE-sparse）+ CORE50 远域流** 使分支 C 可测；删除无效的 `M=256` 分块臂与超预算 `M=2048` 臂；**预注册 A/B/C 数值阈值写死进 `configs/e0_kill_gate.yaml` 并在跑实验前提交 Git**；
+> 2. **硬件纠错**：删除 Cortex-M4F/M7 硬件不存在的 `Compute = FP16`（仅保留 `Storage=FP16 + Compute=FP32-FPU`）；NOR Flash 改用 **双扇区 A/B Ping-Pong** 并报告每任务 **扇区擦除次数**；明确 **STM32F412ZG** 为单一连续 256 KB SRAM1（无 CCM RAM，对齐 MCUNetV2-M4），H7A3 按 bank 报告连续 span；
+> 3. **功耗测量严谨化**：明确 INA219 采用 **$N=500\text{–}1000$ 次连续重复窗口积分 $\div N$** 测活跃 µJ/update（断开 ST-Link 测 `IDD`，不以 INA219 推算 µA 睡眠续航；建议有条件加购 Nordic PPK2 做交叉验证）。
 
 ---
 
@@ -9,102 +11,51 @@
 
 | 角色 | 硬件规格 | 核心职责 | 备注与硬件红线 |
 | :--- | :--- | :--- | :--- |
-| **PC 训练与仿真端**（已有） | 远程/独立训练 PC + **NVIDIA RTX 5070 Ti** | 轻骨干预训练、INT8/INT4 量化、全量基线对比、Rank/位宽大网格消融、Bit-Exact 纯 C 仿真验证 | 16 GB 显存足以秒级跑完轻量 CNN 特征提取与万次低秩/量化矩阵仿真 |
-| **主目标 MCU 板**（新购，物理 ≤256 KB SRAM） | **待购入物理 ≤256 KB SRAM 裸机板**<br>推荐选型（按与顶会基线对齐度排序）：<br>1. **NUCLEO-F412ZG**（STM32F412ZG，Cortex-M4F @ 100 MHz，**256 KB SRAM / 1 MB Flash** — 与 MCUNetV2-M4 完全同款）<br>2. **NUCLEO-F446RE**（STM32F446RE，Cortex-M4F @ 180 MHz，**128 KB SRAM / 512 KB Flash** — 极限 128 KB 压测） | 最终论文主结果的 `<256 KB` 物理裸机部署、静态内存实测、DWT 时延、INA219 能耗与端侧增量抗遗忘闭环验证 | 物理硬件上限天然满足 `<256 KB` 审稿铁律，无“大板假装小板”争议 |
-| **跨平台对照 MCU 板**（已有） | **ST NUCLEO-H7A3ZI-Q**（STM32H7A3ZIT6Q，Cortex-M7 @ 280 MHz，FPU+MPU+DSP，2 MB Flash，1.4 MB SRAM） | 新板到货前的初期流程打通（静态 Arena 限幅 ≤256 KB + MPU 保护），以及论文中的“跨内核/跨主频（M4F vs. M7）扩展性对照” | **硬红线**：必须保持 `PWR_DIRECT_SMPS_SUPPLY`，严禁误改 LDO；串口 USART3 (PD8/PD9) 115200 8N1 |
-| **功耗测量模块**（新购） | **INA219**（I2C 双向电流/电压功率传感器，12-bit ADC）+ 独立辅助采样板（如 Arduino / ESP32 / 另一块 STM32） | 串联至目标 MCU 板 `IDD` 跳线（如 Nucleo 的 JP5/JP6），高速采样静态推理与端侧增量更新的瞬时电流与电压，积分计算真实能耗（µJ/样本） | 独立辅助板采集避免采样代码干扰目标 MCU 自身周期与功耗；采样前用万用表校准分流电阻（典型 0.1 Ω） |
+| **PC 训练与仿真端**（已有） | 训练 PC + **NVIDIA RTX 5070 Ti** | E0 预注册生死门禁、E1–E4 全量预训练/基线/消融、Bit-Exact 纯 C 仿真验证 | 优先 1 周内跑完 E0（9 次统计 + 95% CI）敲定分支 A/B/C |
+| **主目标 MCU 板**（新购，物理 ≤256 KB SRAM） | **首选 NUCLEO-F412ZG**（STM32F412ZG，Cortex-M4F @ 100 MHz，FPv4-SP 仅 FP32，**256 KB 单一连续 SRAM1 无 CCM / 1 MB Flash** — 与 `MCUNetV2-M4` 同款）<br>备选：**NUCLEO-F446RE**（128 KB SRAM / 512 KB Flash）或 **NUCLEO-F411RE**（128 KB SRAM / 512 KB Flash） | 论文主结果的 `<256 KB`（或 `<128 KB`）物理裸机实证：`.map` 内存硬审计、DWT 时延、INA219 活跃能耗与串口闭环遗忘验证 | M4F 无原生 FP16 算术；INT4 需软件解包且开销必须单独实测；Flash 擦除按扇区（16/64/128 KB） |
+| **跨核对照 MCU 板**（已有） | **ST NUCLEO-H7A3ZI-Q**（STM32H7A3ZIT6Q，Cortex-M7 @ 280 MHz，FPv5，2 MB Flash，1.4 MB 多 bank SRAM） | 新板到货前固件打通 + 论文中 M4F vs. M7 跨核对照（**按 bank 报告最大连续 span，不作为 <256 KB 物理上限主证明**） | 必须保持 `PWR_DIRECT_SMPS_SUPPLY`；引用 STM32H743 时注明总 RAM 1 MB（512 KB AXI） |
+| **功耗测量模块**（新购） | **INA219**（~125 SPS, 0.1 Ω 分流, 约 100 µA 分辨率）+ 独立辅助采样板（可选补充 **Nordic PPK2** 100 kSPS µA 级） | 断开 ST-Link 后串联 `IDD` 跳线，以 **N=500–1000 次连续重复窗口积分 ÷ N** 实测活跃推理与更新 µJ/样本 | **不拿 INA219 测 µA 级睡眠电流或推算多年纽扣电池续航**；报告扣除板级静态电流前后两列 |
 
 ---
 
-## 2. 基准数据集与持续学习流协议（统一横跨 PC 与 MCU）
+## 2. 阶段零（第 1 周最高优先级）：E0 预注册 Iso-Byte 生死门禁实验
 
-为兼顾计算机视觉顶会认可度与嵌入式物联网真实感，建议锁定 **2 个视觉基准 + 2 个典型 TinyML 传感基准**：
+**脚本**：`scripts/run_e0_kill_gate.py` · **预注册配置**：`configs/e0_kill_gate.yaml`
+**解析状态预算定义**：$B_{\text{analytic}} = 256\text{ KB} - \text{Arena}_{\text{peak}} - \text{Stack}(8\text{ KB}) \approx \mathbf{90\text{–}100\text{ KB}}$。
 
-| 编号 | 数据集 | 模态与输入尺寸 | 轻量冻结骨干（Flash 常驻） | 增量任务拆分协议 | 选用理由 |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **D1** | **CIFAR-100** | 视觉（$32\times32\times3$ 或升采样 $96^2$） | MobileNetV2-w0.35 / MCUNetV2-M4 | 10-task (10 cls/task) & 20-task (5 cls/task)；含 Si-Blurry 模糊流 | 持续学习与 `GACL`/`RanPAC` 必测黄金基准 |
-| **D2** | **CORE50** | 连续流视觉（$128\times128\times3$） | MCUNetV2-M4 / MobileNetV2-w0.35 | NC（New Classes，9 sessions）与 NI（New Instances 域漂移） | `LifeLearner` 与 TinyML 持续学习核心基准 |
-| **D3** | **Google Speech Commands v2** | 音频 KWS（$49\times40$ log-Mel） | DS-CNN (Tiny / Small) | 6-task 关键词类增量（如 12→35 词分阶段加入） | MLPerf Tiny 核心语音任务，可直接复用仓库已有 DS-CNN 链路 |
-| **D4** | **UCI-HAR / PAMAP2** | 穿戴 IMU 时序信号 | 1D-CNN (Tiny) | 跨活动类增量 & 跨受试者域增量 | 贴近超低功耗可穿戴真实场景，验证跨模态泛化 |
+| 臂 ID | 配置（统一 `Storage=INT16/INT8 + Compute=FP32-FPU`） | 约计解析状态字节（$C=100, D=256$） | 实验作用 |
+| :---: | :--- | :---: | :--- |
+| **A0** | **`M = D` 无投影精确对称 Gram**（$\Sigma$ INT16 打包 64 KB + $\Gamma$ INT8 25 KB） | **~89 KB** ✅ | **核心基准（分支 B 候选）** |
+| **A1** | **`SeedRP@M=512` + 精确对称 Gram**（$\Sigma$ 256 KB + $\Gamma$ 50 KB） | **~306 KB**（超预算） | **上界参照臂**：严格分离“随机投影有用性”与“协方差近似折损” |
+| **A2** | **`SeedRP@M=512` + `CORE-ACL` 秩-32**（因子 32 KB + $\Gamma$ INT8 50 KB） | **~82 KB** ✅ | **分支 A 候选（低秩方差恢复）** |
+| **A3** | **`SeedRP@M=512` + 分块 Cholesky $b=64$**（8 块 INT16 对称打包 32.5 KB + $\Gamma$ INT8 50 KB） | **~82.5 KB** ✅ | **严格同字节对比：保序分块 vs. 失序秩-32** |
+| **A4** | **`SeedRP@M=1024` + `CORE-ACL` 秩-16 + $\Gamma$ INT8**（因子 32 KB + $\Gamma$ 100 KB） | ~132 KB（仅小 Arena 骨干可行） | 宽 $M$ 极限压缩探针 |
+| **B0** | **`O-FSCIL` 量化原型记忆**（Wibowo et al., IEEE DATE 2024，无 $\Sigma$） | **~25 KB** ✅ | 一阶原型 vs. 二阶协方差对标 |
+| **B1** | **`TTE-SparseCL`**（静态稀疏通道微调） | 需实测 | **让分支 C 可判定**（近域/远域对照） |
+| **U0 / U1** | Joint Upper Bound / Sequential Finetune Lower Bound | — | 理论天花板与地板 |
 
----
-
-## 3. 阶段一：PC 端预训练与仿真实验矩阵（RTX 5070 Ti）
-
-本阶段旨在充分利用 **RTX 5070 Ti** 的高吞吐算力，先在算法与逐比特定点仿真层面夯实理论与参数配置，全部通过 **Host 门禁（G0–G4）** 后再冻结配置导出至 MCU。
-
-### 实验组 E1：轻量骨干预训练与量化底座构建
-| 实验 ID | 实验目标 | 变量配置 | 输出产物与验收门禁 |
-| :--- | :--- | :--- | :--- |
-| **E1-1** | 基础域预训练（Base Session） | 在 D1–D4 各自基座数据集（或 ImageNet 预训练权重迁移）上训练 FP32 轻量骨干（MobileNetV2-w0.35、MCUNetV2-M4、DS-CNN、1D-CNN） | 收敛 FP32 权重；基础精度与论文文献基线对齐（**门禁 G0**） |
-| **E1-2** | 骨干 PTQ / QAT 定点导出 | 导出 **INT8（对称逐通道权重 + 非对称激活）** 与 **INT4（权重打包 + INT8 激活）** 两档冻结骨干，导出校准后特征张量 $f_q(x)$ | 骨干 Flash 体积评估（确保 ≤700 KB，为代码留足余量）；记录骨干量化精度损失基线 |
-
-### 实验组 E2：主实验 — 持续学习基线全面对比（核心表 Table 2）
-| 对比方法 | 类别定位 | 内存/回放约束对齐设定 | 核心记录指标 |
-| :--- | :--- | :--- | :--- |
-| **Lower Bound (Frozen / Finetune)** | 下界对照 | 顺序 SGD 微调无防遗忘（暴露灾难性遗忘下限） | AIA, Last Acc, Forgetting (BWT) |
-| **Light-EWC** | 轻量化正则基线 | 仅对最后 $k$ 层/分类头维护对角 Fisher 信息矩阵（严格控制额外状态内存 ≤256 KB） | AIA, Last Acc, BWT, 理论峰值 SRAM |
-| **Light-LwF** | 轻量化蒸馏基线 | 无回放，保存上一任务冻结逻辑输出做知识蒸馏（评估内存与微调开销） | AIA, Last Acc, BWT, 理论峰值 SRAM |
-| **LifeLearner-Lite** (SenSys'23) | 压缩回放基线 | 模拟有损/无损压缩回放缓冲（对齐同等级内存预算，如 64 KB / 128 KB） | AIA, Last Acc, BWT, 回放缓冲占用 |
-| **TTE-Sparse-CL** (NeurIPS'22/24) | MCU 端上反传基线 | 采用 TTE 稀疏层/通道更新在顺序多任务流上连续微调（直接暴露其单任务静态图遗忘问题） | AIA, Last Acc, BWT, 峰值训练 SRAM |
-| **RanPAC / GACL (FP32 Full-Rank)** | 理论解析上界 | 相同轻量骨干上的全精度、全秩闭式解析持续学习（量化 `TinyACL` 压缩造成的精度折损） | AIA, Last Acc, BWT, 理论矩阵内存（MB 级） |
-| **TinyACL (Ours — INT8/Q15 & Mix)** | **本文提出方法** | 冻结量化骨干 + `SeedRP` + `LowRank-QRLS`（满足 <256 KB & <128 KB 两档） | AIA, Last Acc, BWT, 精确 SRAM/Flash 占用 |
-| **Joint Training (Upper Bound)** | 离线联合上界 | 全量数据一次性离线联合训练 | 理论精度天花板 |
-
-- **统计严谨性要求**：所有实验至少跑 **3–5 个随机任务排列种子（task-order seeds）**，汇报 `Mean ± Std`（**门禁 G1**）。
-
-### 实验组 E3：低秩分解秩（Rank $r$）与投影维度（$M$）敏感度消融（核心图 Figure 5）
-| 消融子项 | 扫描网格（5070 Ti 批量运行） | 重点分析问题 | 目标产出 |
-| :--- | :--- | :--- | :--- |
-| **E3-1：低秩分解秩 $r$ 扫描** | 固定 $M \in \{512, 1024\}$，扫描 $r \in \{8, 16, 32, 64, 128, \text{Full}\}$ | 找到精度—内存拐点秩 $r^*$：验证在 $r \ll M$（如 $r=32$ 或 $64$）下是否已保留 >95% 全秩解析精度 | **Accuracy vs. Rank $r$** 与 **Accuracy vs. Peak SRAM** 帕累托曲线 |
-| **E3-2：分块对角 vs. 低秩分解对比** | 对比方案 B1（块大小 $b \in \{16, 32, 64\}$）与方案 B2（低秩 $r +$ 对角补偿），同等状态 SRAM 预算（如 32 KB / 64 KB / 128 KB） | 评估在相同字节预算下，哪种结构分解的精度、计算周期与数值稳定性最优 | 锁定主方法默认结构分解方案，另一方案作为消融对照 |
-| **E3-3：流式随机投影维度 $M$ 与类型** | $M \in \{d, 256, 512, 1024, 2048\}$；对比高斯稠密投影 vs. `SeedRP` Rademacher $\{\pm 1\}$ vs. Hadamard 块投影 | 验证“零权重存储流式投影”相对稠密高斯投影的精度差是否在 0.5–1.0 pp 内 | 支撑 Contribution 1（`SeedRP` 无明显掉点且省下数百 KB 存储） |
-| **E3-4：岭正则阻尼 $\lambda$ 敏感度** | $\lambda \in \{10^{-3}, 10^{-2}, 10^{-1}, 1, 10\}$ 及自适应阻尼 | 评估长序列（20 任务）与不均衡流（Si-Blurry）下的正则稳健性 | 确定无需逐任务手调的通用默认 $\lambda$ 规则 |
-
-### 实验组 E4：定点量化（INT8 / INT4）精度损失与长序列数值稳定性分析（核心表 Table 3 & 图 Figure 6）
-| 消融子项 | 精度组合配置 | 重点分析问题 | 验收标准（Host 门禁 G2–G4） |
-| :--- | :--- | :--- | :--- |
-| **E4-1：骨干量化掉点拆解** | 骨干：`FP32` vs. `INT8` vs. `INT4`（解析头先保持 FP32） | 精确剥离“特征提取器量化”本身带来的持续学习精度衰减 | 明确 INT8 与 INT4 各自可接受的精度—Flash 折中区间 |
-| **E4-2：解析状态与递推算术位宽对比** | 递推算术：`FP32`（基线） vs. `FP16` vs. `Q31 (INT32)` vs. `Q15 (INT16)` vs. `块浮点混合精度 (BFP)` | 量化低比特递推在 5 / 10 / 20 任务时的误差累积与条件数 $\kappa(A)$ 演化 | 确认最低可用位宽（确保 20 任务后不发生发散或 NaN/溢出） |
-| **E4-3：Woodbury vs. Cholesky/UD 数值稳定性** | 同为 Q15 / FP16 下，对比朴素 Woodbury 减法更新与平方根 Cholesky/UD 更新 | 验证稳定化递推在低比特舍入误差下是否彻底杜绝非正定发散 | 给出反例对比曲线（朴素 Woodbury 在第 $t$ 步崩塌 vs. Cholesky 平稳收敛） |
-| **E4-4：纯 C Bit-Exact 宿主机对位验证** | 用标准 C99 编写目标 MCU 算术内核并在 PC 编译运行，逐样本比对 PyTorch 仿真输出 | 保证逻辑输出与权重误差在预设容差内（如 Max Abs Error $< 10^{-3}$） | 导出黄金测试向量与参考权重，通过 **Host 门禁 G4** 方可上板 |
+- **数据集与统计**：**CIFAR-100**（难/中/易 3 固定类序 × 3 seeds = 9 次 + Si-Blurry）+ **CORE50 远域 1 序**（专门用于判定分支 C），全部报 **Bootstrap 95% CI**。
+- **预注册三分支硬阈值（已写入 `configs/e0_kill_gate.yaml`）**：
+  - **分支 A（投影近似胜出）**：某 $\le 96$ KB 解析状态配置在 CIFAR-100 难序上 AIA $\ge \text{A0} + \mathbf{1.5\text{ pp}}$（95% CI 下界 $> 0$），且 Si-Blurry 残余遗忘较 `A0` 不超过 $+2.0\text{ pp}$。
+  - **分支 B（`M=D` Less-is-More 胜出）**：最优 $\le 96$ KB 投影配置较 `A0` 提升 $< \mathbf{0.5\text{ pp}}$，且字节数 $\ge 1.5\times$。
+  - **分支 C（冻结骨干触顶，转轨 `HeteroCL`）**：冻结解析最优配置在 CORE50 远域流上落后 `B1 (TTE-sparse)` 超 **5.0 pp**，或在 CIFAR-100 上落后 `U0 (Joint)` 超 **15.0 pp**。
 
 ---
 
-## 4. 阶段二：MCU 端侧部署与实测实验矩阵（新购 <256 KB MCU + 现有 H7A3 + INA219）
+## 3. 阶段一：预训练、三方帕累托与稳定性矩阵（RTX 5070 Ti，E1–E4）
 
-本阶段将 Host 门禁冻结的纯 C 固件烧录至物理开发板，全部采集真机硬数据（**严禁以解析估算替代实测值**，严格通过 **Board 门禁 G5–G7**）。
-
-### 实验组 E5：内存占用硬审计（RAM / Flash — 对应表 Table 4）
-| 测试项 | 测量工具与方法 | 细分拆解指标 | 验收目标（门禁 G5） |
-| :--- | :--- | :--- | :--- |
-| **Flash 静态体积** | ARM GCC `arm-none-eabi-size` + 链接器 `.map` 文件剖析 | 1. 冻结骨干权重（INT8 / INT4）<br>2. CMSIS-NN / `TinyACL` 纯 C 代码段（`.text`）<br>3. 分类头与统计量持久化扇区保留空间 | 总 Flash 严格满足新购板上限（如 ≤512 KB / ≤1 MB），且远低于全精度模型 |
-| **SRAM 峰值内存（核心红线）** | `.map` 静态分段审计 + 运行期栈填充水位线（`0xA5` Stack Paint Watermark） | 1. 前向激活 Arena（$\text{SRAM}_{\text{fwd}}$）<br>2. `SeedRP` 临时块缓冲（$\text{SRAM}_{\text{rp}}$）<br>3. `LowRank-QRLS` 状态矩阵与分类头（$\text{SRAM}_{\text{state}}$）<br>4. 递推临时缓冲与栈/堆（$\text{SRAM}_{\text{stack}}$） | **启用 `BareMetal-ACLR` 时分复用后，总峰值 SRAM 严格 <256 KB（力争冲击 <128 KB 档位）**；额外对比“有无 Arena 复用”的实测差值 |
-
-### 实验组 E6：推理与端侧增量更新延迟实测（DWT 周期计数）
-| 测试项 | 测量方法（双板对比） | 细分指标 | 对比对象 |
-| :--- | :--- | :--- | :--- |
-| **单样本前向推理时延** | 启用 Cortex-M 片上 `DWT->CYCCNT` 周期计数器，关闭中断干扰，预热 20 次后取 100 次均值与标准差 | 1. 骨干推理周期 / ms<br>2. `SeedRP` 投影周期 / ms<br>3. 线性解析分类周期 / ms | 静态 INT8 推理基线（验证 `TinyACL` 推理附加开销极低，目标 <10%） |
-| **单样本增量更新时延** | 实测单个新样本到达后完成 `SeedRP` + `LowRank-QRLS` 闭式更新的端到端周期 | 周期数 / ms（分别在 **新购 <256 KB M4F 板** 与 **现有 H7A3 M7@280MHz 板** 实测） | 对比 `TTE` 单图稀疏反向传播耗时（STM32F746 上 373–546 ms）与板端多 epoch SGD 微调耗时 |
-
-### 实验组 E7：INA219 功耗与能耗实测及 Flash 磨损评估
-| 测试项 | INA219 接线与测量协议 | 核心输出指标 | 工程验收细节（门禁 G6） |
-| :--- | :--- | :--- | :--- |
-| **单次推理与更新能耗** | 拔除目标 Nucleo 板的 `IDD` 测量跳线帽，串联 **INA219**（$V_{\text{bus}}$ + 分流压降 $V_{\text{shunt}}$）；由独立采样板以最高有效频率连续采样，并通过 GPIO 触发脉冲精确对齐“推理起止”与“增量更新起止”窗口 | 1. 空闲/睡眠静态功耗（mW）<br>2. 静态推理平均功率（mW）与单次能耗（µJ/样本）<br>3. 单样本解析更新平均功率（mW）与能耗（µJ/样本）<br>4. 等效电池续航（按 230 mAh 3 V 纽扣电池 / 1,000 mAh LiPo 换算） | 连续重复 500–1,000 次脉冲窗口取均值与标准差；确保 NUCLEO-H7A3ZI-Q 仍保持 `PWR_DIRECT_SMPS_SUPPLY` 供电配置 |
-| **NOR Flash 擦写功耗与寿命评估** | 实测一次紧凑分类头（数 KB）写入内部 Flash 扇区的耗时与 INA219 能耗脉冲；计算执行 $N_{\text{samples}}=10^5$ 样本持续学习时的总扇区擦写次数 | 对比“每样本/每批写权重” vs. “`BareMetal-ACLR` 仅在任务巩固期落盘”的擦写次数降低倍数（对照 STM32 典型 10,000 次擦写寿命规格） | 证明 `TinyACL` 不会在长期持续学习中击穿片上 Flash 耐久上限 |
-
-### 实验组 E8：端侧增量更新与灾难性遗忘真实闭环验证（门禁 G7）
-| 测试项 | 端到端闭环执行流程 | 核心验证指标 | 通过标准 |
-| :--- | :--- | :--- | :--- |
-| **板端顺序灌流持续学习** | 1. 宿主机通过串口（USART3 / VCP，115200 或 921600 bps）按任务顺序 $\mathcal{D}_1 \to \dots \to \mathcal{D}_T$ 逐样本发送真实测试/增量样本至 MCU；<br>2. MCU 仅使用板端固件完成前向提取 + `SeedRP` + `LowRank-QRLS` 片上权重更新（零宿主机辅助计算）；<br>3. 每完成一个任务 $t$，串行回灌历史所有已学任务 $1 \dots t$ 的验证集，统计板端真实分类准确率。 | 1. 板端实测每阶段任务准确率矩阵 $R_{t, j}$<br>2. 板端实测 AIA、Last Acc 与遗忘率 BWT<br>3. **PC 定点仿真 vs. MCU 真机输出一致性误差**（Top-1 匹配率与 Logits 最大绝对误差） | 板端实测准确率与 5070 Ti C 仿真器偏差 **≤ 0.2 pp**，完整复现抗灾难性遗忘曲线，彻底消除“仿真与真机脱节”质疑 |
+- **E1（轻骨干预训练与 PTQ）**：`MobileNetV2Tiny-w0.35` / `TinyConvBackbone` / `DS-CNN-Tiny` 在 CIFAR-10（本地已有）、CIFAR-100、CORE50、Speech Commands v2、UCI-HAR 上导出 FP32 / INT8 / INT4 冻结骨干（**门禁 G0**）。
+- **E2（三方帕累托基线对比）**：完整对比 **冻结解析/原型家族**（O-FSCIL, M=D, ACIL/RanPAC/GACL, DS-AL, LoRanPAC, CORE-ACL, TinyACL）vs. **稀疏反传/回放家族**（TTE [NeurIPS 2022], Paissan et al. [CVPRW 2024], LifeLearner [SenSys 2023], Rüb et al. [arXiv:2409.07114], 以及我们复现的轻量化头版 EWC/LwF），报告 **AIA、Last Acc、New-Task Plasticity、Residual Forgetting**（**门禁 G1**）。
+- **E3（宽度/秩/分块与条件数阻尼消融）**：在 E0 胜出分支基础上精细扫描 $b, q, \lambda$ 以及 **条件数触发自适应阻尼（开 vs. 关）** 与 **Kahan 补偿求和（开 vs. 关）** 的收益（**门禁 G2**）。
+- **E4（解耦存储/FPU 计算稳定性与 C99 导出）**：扫描 `Backbone ∈ {FP32, INT8, INT4}` × `Storage ∈ {FP32, FP16, Q31, Q15, Q7, BFP16}` × **`Compute ∈ {FP32-FPU, Q15}`（无虚构 FP16 算术）**；验证 10–20 任务条件数稳定性，导出 Bit-Exact `tinyacl_golden_vectors.h`（**Host 门禁 G4**）。
 
 ---
 
-## 5. 阶段性里程碑与风险兜底预案（Execution Roadmap）
+## 4. 阶段二：物理 ≤256 KB MCU 真机实测矩阵（E5–E8，门禁 G5–G7）
 
-| 阶段 | 时间预估 | 核心交付物与门禁 | 若遇阻的预案（Fallback） |
-| :--- | :---: | :--- | :--- |
-| **Phase 1：算法破冰与数值验证**（5070 Ti） | 第 1–3 周 | 完成 `E1` + `E3` + `E4-2/3`；验证 INT8 骨干 + 低秩/分块 Cholesky 在 CIFAR-100 & KWS 上 10 任务不发散且内存 <128–256 KB（**过 G0–G2**） | 若 Q15 纯定点在 20 任务出现精度明显回落，立即切换为 **INT8 骨干 + FPU FP32/FP16 混合精度分块 Cholesky**（新购 M4F 与现有 H7A3 均内置硬件 FPU，性能与稳定性兼得） |
-| **Phase 2：全量基线与 C 仿真对位**（5070 Ti） | 第 4–6 周 | 补齐 `E2` 全量基线（EWC/LwF/LifeLearner/TTE/GACL）与 `E4-4` 纯 C 仿真器（**过 G3–G4**） | 若 INT4 骨干在视觉任务掉点过大（>5 pp），主方法锁定 INT8 骨干，将 INT4 作为极限 Flash 压测消融呈现 |
-| **Phase 3：H7A3 先行打通 + 新板原生部署** | 第 7–10 周 | 先在现有 NUCLEO-H7A3ZI-Q 跑通纯 C 固件与 DWT 计时；新购物理 `<256 KB` 开发板与 INA219 到货后完成 `E5`–`E8` 真机全量实测（**过 G5–G7**） | 若新购板为 128 KB SRAM 且某视觉骨干前向激活偏大，启用局部空间分块推理（借鉴 MCUNetV2 2×2 patch）降低 $\text{SRAM}_{\text{fwd}}$ |
-| **Phase 4：图表绘制与论文成文** | 第 11–14 周 | 填充 `paper_skeleton.md` 所有 placeholder，调用 `intro-drafter` / `figure-designer` / `pre-submission-reviewer` 完成投稿打磨 | 保留完整 `results/` 原始 CSV 与串口日志，准备开源复现仓库以提升顶会录用率 |
+| 实验 ID | 核心实测项 | 测量协议与硬件纪律 | 验收标准 |
+| :--- | :--- | :--- | :--- |
+| **E5** | **真实内存与连续 Span 审计** | `arm-none-eabi-size` + `.map` + `0xA5` 栈水位线；**F412ZG** 报连续 256 KB SRAM1 峰值，**H7A3** 按 SRAM bank 拆报最大连续 span | 总峰值严格 **<256 KB**（10 类冲 <128 KB）；消融 Arena 复用与分类头 Flash 固化省下的实测字节（**门禁 G5**） |
+| **E6** | **DWT 周期时延剖析** | Cortex-M `DWT->CYCCNT` 精确计时；额外单独实测 **Cortex-M4F 上 INT4 软件解包耗时** | 拆分汇报前向耗时 vs. 投影耗时 vs. 解析更新耗时，客观量化前向主导规律 |
+| **E7** | **INA219 活跃能耗 & Ping-Pong Flash 寿命** | 断开 ST-Link 测 `IDD`，**INA219** 经 GPIO 触发积分 **$N=500\text{–}1000$ 次连续重复窗口 $\div N$**（并汇报扣静态电流前后两列）；实测 **双扇区 A/B Ping-Pong** 落盘耗时、能耗与每任务扇区擦除次数 | 输出活跃推理 µJ 与活跃更新 µJ（对标 `O-FSCIL` 12 mJ/新类）；不以 INA219 声明 µA 睡眠续航（若后续购入 PPK2 再补全周期续航）（**门禁 G6**） |
+| **E8** | **板端串口灌流抗遗忘闭环** | 串口逐任务灌流至物理 ≤256 KB MCU，片上独立执行更新与全历史测试集评测 | 板端实测精度与 PC C99 仿真误差 **≤ 0.2 pp**（**门禁 G7**） |

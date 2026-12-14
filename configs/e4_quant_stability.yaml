@@ -1,4 +1,5 @@
-# E4 Fixed-Point Quantization Precision & Numerical Stability Analysis + C99 Vector Export (Host Gate G4)
+# E4 Fixed-Point Storage x Hardware FPU Compute Stability Analysis + STM32 C99 Export (Host Gate G4)
+# Note: Cortex-M4F (FPv4-SP) & M7 (FPv5) do NOT have native FP16 arithmetic; FP16 is storage-only + FP32 FPU compute!
 exp_id: e4_quant_stability
 dataset: cifar10
 data_root: ./base-session/dataset
@@ -12,11 +13,12 @@ num_tasks: 5
 protocol: cil
 backbone_bits_grid: [32, 8, 4]
 state_precisions: [fp32, fp16, q31, q15, bfp16]
-solvers: [full_woodbury, block_cholesky, lowrank_nystrom]
+compute_precisions: [fp32, q15]
+solvers: [full_woodbury, block_cholesky, core_acl]
 proj_type: rademacher_seed
 proj_dim: 512
 rank: 32
-block_size: 32
+block_size: 64
 ridge_lambda: 1.0
 export_golden_header: true
 seed: 42

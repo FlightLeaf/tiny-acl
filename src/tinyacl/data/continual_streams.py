@@ -66,6 +66,7 @@ class ContinualStreamBuilder:
         num_tasks: int = 5,
         base_classes: int = 0,
         protocol: str = "cil",
+        ordering_mode: str = "random",
         blurry_ratio: float = 0.3,
         seed: int = 42,
         download: bool = True,
@@ -75,6 +76,7 @@ class ContinualStreamBuilder:
         self.num_tasks = num_tasks
         self.base_classes = base_classes
         self.protocol = protocol.lower()
+        self.ordering_mode = ordering_mode.lower()
         self.blurry_ratio = blurry_ratio
         self.seed = seed
         self.download = download
@@ -108,10 +110,39 @@ class ContinualStreamBuilder:
         raise ValueError(f"Unsupported dataset: {self.dataset_name}. Use cifar10, cifar100, or synthetic.")
 
     def _make_class_order(self) -> List[int]:
+        """Construct class order supporting random as well as fixed easy/medium/hard semantic schedules.
+
+        - 'easy':   interleaves semantically distant superclasses across tasks (lowest confusion)
+        - 'medium': canonical fixed deterministic interleaved shuffle
+        - 'hard':   groups visually/semantically similar classes (e.g., CIFAR-10 vehicles vs. animals;
+                    CIFAR-100 coarse-superclass blocks) across adjacent tasks to maximize interference
+        - 'random': seed-dependent uniform permutation
+        """
+        if self.ordering_mode == "hard":
+            if self.dataset_name == "cifar10":
+                # Vehicles (0,1,8,9) interleaved tightly with look-alike animals (2,3,4,5,6,7)
+                return [0, 8, 1, 9, 3, 5, 4, 7, 2, 6]
+            # For CIFAR-100 / Synthetic: contiguous index order (groups adjacent fine classes)
+            return list(range(self.num_classes))
+        if self.ordering_mode == "easy":
+            if self.dataset_name == "cifar10":
+                # Maximum cross-category separation per task
+                return [0, 3, 1, 4, 8, 2, 9, 5, 6, 7]
+            # Stride interleaving across superclasses
+            stride = max(2, self.num_classes // max(1, self.num_tasks))
+            order: List[int] = []
+            for offset in range(stride):
+                order.extend(range(offset, self.num_classes, stride))
+            return order[: self.num_classes]
+        if self.ordering_mode == "medium":
+            rng = np.random.default_rng(2026)  # fixed canonical medium order
+            order_arr = np.arange(self.num_classes)
+            rng.shuffle(order_arr)
+            return order_arr.tolist()
         rng = np.random.default_rng(self.seed)
-        order = np.arange(self.num_classes)
-        rng.shuffle(order)
-        return order.tolist()
+        order_arr = np.arange(self.num_classes)
+        rng.shuffle(order_arr)
+        return order_arr.tolist()
 
     def _indices_by_class(self, ds: Dataset) -> Dict[int, List[int]]:
         targets = getattr(ds, "targets", None)

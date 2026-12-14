@@ -1,14 +1,17 @@
 """Module A: SeedRP — Zero-Storage Streaming Structured Random Projection.
 
-Uses an exact uint32 Xorshift32 PRNG (bit-identical to bare-metal C99 on Cortex-M)
-to generate Rademacher {+1, -1} projection tiles on the fly, cutting projection
-weight storage from O(d * M) down to a 4-byte seed.
+Supports:
+  - 'none':            Direct M = D backbone features (mandatory E0 no-projection baseline!)
+  - 'rademacher_seed': Zero-storage Xorshift32 Rademacher {+1, -1} (bit-identical to C99)
+  - 'topk_sparse_seed': Wide-M zero-storage Rademacher + Top-k sparse activation (breaks M/D≈1 wall)
+  - 'hadamard_seed':   Zero-storage seeded sign-flip + Walsh-Hadamard transform
+  - 'gaussian_dense':  RanPAC/GACL dense N(0, 1/d) baseline (stores d * M weights)
 """
 
 from __future__ import annotations
 
 import math
-from typing import Literal
+from typing import Literal, Optional
 
 import numpy as np
 import torch
@@ -16,16 +19,7 @@ import torch.nn as nn
 
 
 def xorshift32_rademacher_matrix(in_dim: int, out_dim: int, seed: int = 2463534242) -> np.ndarray:
-    """Generate a deterministic (in_dim, out_dim) matrix in {-1, +1} via exact uint32 Xorshift32.
-
-    Every element is derived bit-by-bit identically to the C99 reference implementation:
-        uint32_t x = seed;
-        x ^= x << 13; x ^= x >> 17; x ^= x << 5;
-        sign = (x & 1u) ? +1.0f : -1.0f;
-    """
-    n = in_dim * out_dim
-    # Fast vectorized uint32 Xorshift32 per column using deterministic column seeds
-    # Column j starts from seed_j = (seed ^ ((j + 1) * 0x9E3779B9)) & 0xFFFFFFFF (nonzero).
+    """Generate a deterministic (in_dim, out_dim) matrix in {-1, +1} via exact uint32 Xorshift32."""
     col_ids = np.arange(1, out_dim + 1, dtype=np.uint32)
     state = (np.uint32(seed) ^ (col_ids * np.uint32(0x9E3779B9))).astype(np.uint32)
     state = np.where(state == 0, np.uint32(0x6D2B79F5), state)
@@ -55,34 +49,29 @@ def _fwht_last_dim(x: torch.Tensor) -> torch.Tensor:
 
 
 class SeedRP(nn.Module):
-    """Streaming structured random projection supporting TinyACL & ablation variants.
-
-    Modes:
-      - 'rademacher_seed': Zero-storage Xorshift32 Rademacher {+1, -1} (Module A default)
-      - 'hadamard_seed':   Zero-storage seeded sign-flip + Walsh-Hadamard transform
-      - 'gaussian_dense':  RanPAC/GACL dense N(0, 1/d) baseline (stores d * M weights)
-      - 'none':            Identity pass-through (ablation without projection)
-    """
+    """Streaming structured random projection supporting TinyACL & E0/E3 ablations."""
 
     def __init__(
         self,
         in_dim: int,
         out_dim: int,
-        proj_type: Literal["rademacher_seed", "hadamard_seed", "gaussian_dense", "none"] = "rademacher_seed",
+        proj_type: Literal["none", "rademacher_seed", "topk_sparse_seed", "hadamard_seed", "gaussian_dense"] = "rademacher_seed",
         seed: int = 2463534242,
         activation: Literal["relu", "gelu", "none"] = "relu",
         tile_size: int = 32,
+        topk: Optional[int] = None,
     ) -> None:
         super().__init__()
         self.in_dim = in_dim
-        self.out_dim = in_dim if proj_type == "none" else out_dim
         self.proj_type = proj_type.lower()
+        self.out_dim = in_dim if self.proj_type == "none" else out_dim
         self.seed = int(seed)
-        self.activation = activation.lower()
+        self.activation = "none" if self.proj_type == "none" else activation.lower()
         self.tile_size = tile_size
+        self.topk = topk if topk is not None else max(16, self.out_dim // 16)
         self.scale = 1.0 / math.sqrt(float(in_dim))
 
-        if self.proj_type == "rademacher_seed":
+        if self.proj_type in ("rademacher_seed", "topk_sparse_seed"):
             w = torch.from_numpy(xorshift32_rademacher_matrix(in_dim, self.out_dim, seed=self.seed))
             self.register_buffer("proj_matrix", w * self.scale, persistent=False)
         elif self.proj_type == "gaussian_dense":
@@ -106,13 +95,23 @@ class SeedRP(nn.Module):
             return torch.nn.functional.gelu(z)
         return z
 
+    def _apply_topk(self, z: torch.Tensor) -> torch.Tensor:
+        k = min(int(self.topk), z.shape[-1])
+        vals, idx = torch.topk(z, k=k, dim=-1)
+        sparse = torch.zeros_like(z)
+        sparse.scatter_(-1, idx, vals)
+        return sparse
+
     @torch.no_grad()
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         if self.proj_type == "none":
-            return self._apply_act(x)
+            return x
         if self.proj_type in ("rademacher_seed", "gaussian_dense"):
             z = x @ self.proj_matrix.to(device=x.device, dtype=x.dtype)
             return self._apply_act(z)
+        if self.proj_type == "topk_sparse_seed":
+            z = self._apply_act(x @ self.proj_matrix.to(device=x.device, dtype=x.dtype))
+            return self._apply_topk(z)
         if self.proj_type == "hadamard_seed":
             bsz = x.shape[0]
             if x.shape[1] < self.pad_dim:

@@ -2,6 +2,7 @@ from .baselines import (
     CompressedReplayCL,
     LightEWCCL,
     LightLwFCL,
+    OFSCILPrototypeCL,
     SequentialFinetuneCL,
     SparseLastKCL,
 )
@@ -19,4 +20,5 @@ __all__ = [
     "LightLwFCL",
     "CompressedReplayCL",
     "SparseLastKCL",
+    "OFSCILPrototypeCL",
 ]

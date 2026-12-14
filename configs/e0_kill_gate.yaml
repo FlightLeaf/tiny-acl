@@ -1,0 +1,44 @@
+# ==============================================================================
+# E0: Pre-Registered Iso-Byte Go/No-Go Kill-Gate Configuration (v2.1)
+# Committed to git BEFORE running on RTX 5070 Ti!
+#
+# Analytic State Budget Definition:
+#   B_analytic = 256 KB - Arena_peak (measured) - Stack (8 KB)  ~ 90-100 KB
+#
+# Pre-Registered Branch Decision Thresholds (3 orders x 3 seeds = 9 runs, bootstrap 95% CI):
+#   - Branch A (Projected Iso-Byte Wins):
+#       Best <=96 KB analytic-state projected arm (A2/A3/A4) achieves CIFAR-100 hard-order
+#       AIA >= A0(M=D) + 1.5 pp with bootstrap 95% CI lower bound > 0, AND Si-Blurry
+#       residual forgetting within +2.0 pp of A0.
+#   - Branch B (Less-is-More: M=D Direct Exact Wins):
+#       Best <=96 KB projected arm improves over A0 by < 0.5 pp (or trails A0) while
+#       requiring >= 1.5x analytic-state bytes.
+#   - Branch C (Pivot to HeteroCL — Frozen Backbone Ceiling Hit):
+#       Best frozen-backbone arm trails B1 (TTE-sparse) by > 5.0 pp on domain-shifted stream
+#       (CORE50 / far-domain), OR trails U0 (Joint upper bound) by > 15.0 pp on CIFAR-100.
+# ==============================================================================
+exp_id: e0_kill_gate
+dataset: cifar100
+data_root: ./base-session/dataset
+download: true
+backbone: mobilenetv2_tiny
+width_mult: 0.35
+checkpoint: null
+base_classes: 0
+num_tasks: 10
+protocols: [cil, si_blurry]
+ordering_modes: [easy, medium, hard]
+seeds: [42, 43, 44]
+analytic_budget_kb: 96.0
+weight_bits: 8
+act_bits: 8
+ridge_lambda: 1.0
+device: auto
+results_root: ./results
+# Pre-registered numerical thresholds enforced in run_e0_kill_gate.py:
+thresholds:
+  branch_a_min_gain_pp: 1.5
+  branch_a_max_blurry_fgt_delta_pp: 2.0
+  branch_b_max_gain_pp: 0.5
+  branch_c_max_tte_gap_pp: 5.0
+  branch_c_max_joint_gap_pp: 15.0

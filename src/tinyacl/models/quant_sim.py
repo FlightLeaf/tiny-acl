@@ -1,9 +1,8 @@
-"""PTQ weight/activation quantization (INT8 / INT4) and fixed-point arithmetic simulators.
+"""PTQ weight/activation quantization (INT8 / INT4) and decoupled storage/compute precision simulators.
 
-Simulates:
-1. Symmetric per-channel weight quantization (INT8 / INT4) + asymmetric activation quantization
-   matching CMSIS-NN / TFLite Micro deployment semantics.
-2. Fixed-point / mixed-precision state arithmetic (FP32, FP16, Q31, Q15, BFP16) for LowRank-QRLS.
+Key MCU hardware insight (Cortex-M4F / Cortex-M7):
+  Hardware FPUs allow *INT8/INT16 compressed storage in SRAM* coupled with *FP32 FPU arithmetic*
+  during matrix accumulation/Cholesky solve, avoiding unnecessary low-bit arithmetic instability.
 """
 
 from __future__ import annotations
@@ -91,14 +90,15 @@ def quantize_tensor_fixed_point(
     precision: str = "fp32",
     block_dim: Optional[int] = None,
 ) -> torch.Tensor:
-    """Simulate MCU fixed-point / reduced-precision storage & arithmetic on a tensor.
+    """Simulate MCU storage or arithmetic precision on a tensor.
 
     Supported precisions:
-      - 'fp32': IEEE-754 float32 (no degradation)
-      - 'fp16': IEEE-754 float16 round-trip
-      - 'q31':  32-bit signed fixed-point (scaled per-tensor to max abs)
-      - 'q15':  16-bit signed fixed-point (scaled per-tensor to max abs, CMSIS-DSP q15_t)
-      - 'bfp16': 16-bit Block Floating-Point (shared exponent per row/block, 15-bit mantissa)
+      - 'fp32':  IEEE-754 float32 (Cortex-M4F/M7 FPU native)
+      - 'fp16':  IEEE-754 float16 round-trip
+      - 'q31':   32-bit signed fixed-point (CMSIS-DSP q31_t)
+      - 'q15':   16-bit signed fixed-point (CMSIS-DSP q15_t / INT16 storage)
+      - 'q7':    8-bit signed fixed-point (CMSIS-DSP q7_t / INT8 storage for Gamma/prototypes)
+      - 'bfp16': 16-bit Block Floating-Point (power-of-two shared exponent per row/block)
     """
     p = precision.lower()
     if p == "fp32":
@@ -113,6 +113,14 @@ def quantize_tensor_fixed_point(
         qmax = float((1 << 15) - 1)
         scale = x.detach().abs().max().clamp(min=1e-12) / qmax
         return torch.clamp(torch.round(x / scale), -qmax, qmax) * scale
+    if p in ("q7", "int8"):
+        qmax = float((1 << 7) - 1)
+        if x.ndim >= 2:
+            dim = -1 if block_dim is None else block_dim
+            scale = x.detach().abs().amax(dim=dim, keepdim=True).clamp(min=1e-12) / qmax
+        else:
+            scale = x.detach().abs().max().clamp(min=1e-12) / qmax
+        return torch.clamp(torch.round(x / scale), -qmax, qmax) * scale
     if p == "bfp16":
         qmax = float((1 << 15) - 1)
         if x.ndim >= 2:
@@ -120,15 +128,14 @@ def quantize_tensor_fixed_point(
             max_abs = x.detach().abs().amax(dim=dim, keepdim=True).clamp(min=1e-12)
         else:
             max_abs = x.detach().abs().max().clamp(min=1e-12)
-        # Power-of-two shared exponent (bit-shift friendly on Cortex-M)
         exp = torch.ceil(torch.log2(max_abs))
         scale = torch.pow(2.0, exp) / qmax
         return torch.clamp(torch.round(x / scale), -qmax, qmax) * scale
-    raise ValueError(f"Unsupported fixed-point precision: {precision}")
+    raise ValueError(f"Unsupported precision: {precision}")
 
 
 class FixedPointQuantizer:
-    """Stateful wrapper for consistent fixed-point rounding inside LowRank-QRLS."""
+    """Stateful wrapper for consistent storage/compute rounding inside LowRank-QRLS."""
 
     def __init__(self, precision: str = "fp32") -> None:
         self.precision = precision.lower()
