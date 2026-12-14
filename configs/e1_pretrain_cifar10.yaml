@@ -1,0 +1,17 @@
+# E1 Pretraining & Quantized Feature Extraction — CIFAR-10 (uses existing base-session/dataset/cifar-10-python.tar.gz)
+exp_id: e1_pretrain_cifar10
+dataset: cifar10
+data_root: ./base-session/dataset
+download: false
+backbone: tiny_dscnn
+width_mult: 1.0
+epochs: 40
+batch_size: 128
+lr: 0.05
+weight_decay: 0.0005
+base_classes: 4        # 4 base classes for pretraining; remaining 6 split into incremental tasks (or 0 to pretrain on all for frozen-feature study)
+num_tasks: 3
+protocol: cil
+seed: 42
+device: auto
+results_root: ./results

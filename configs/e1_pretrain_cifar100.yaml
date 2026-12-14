@@ -1,0 +1,17 @@
+# E1 Pretraining & Quantized Feature Extraction — CIFAR-100 (Main RTX 5070 Ti Benchmark)
+exp_id: e1_pretrain_cifar100
+dataset: cifar100
+data_root: ./base-session/dataset
+download: true
+backbone: mobilenetv2_tiny
+width_mult: 0.35
+epochs: 120
+batch_size: 128
+lr: 0.05
+weight_decay: 0.0005
+base_classes: 50       # Standard 50-base + 10-task (5 cls/task) or 5-task (10 cls/task) CIL
+num_tasks: 10
+protocol: cil
+seed: 42
+device: auto
+results_root: ./results

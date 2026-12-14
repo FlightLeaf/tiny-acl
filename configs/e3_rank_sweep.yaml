@@ -1,0 +1,26 @@
+# E3 Low-Rank (r), Block Size (b), Projection Dim (M), and Regularization (lambda) Sweep
+exp_id: e3_rank_ablation
+dataset: cifar10
+data_root: ./base-session/dataset
+download: false
+backbone: tiny_dscnn
+width_mult: 1.0
+checkpoint: null       # Optional: path to E1 checkpoint .pt; if null runs quick pretrain or uses random/cached
+pretrain_epochs: 15
+base_classes: 0
+num_tasks: 5
+protocol: cil
+weight_bits: 8
+act_bits: 8
+state_precision: q15
+proj_types:
+  - rademacher_seed
+  - hadamard_seed
+  - gaussian_dense
+proj_dims: [256, 512, 1024]
+ranks: [8, 16, 32, 64, 128]
+block_sizes: [16, 32, 64]
+lambdas: [0.1, 1.0, 10.0]
+seed: 42
+device: auto
+results_root: ./results
