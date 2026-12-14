@@ -119,17 +119,45 @@ def eval_analytic_variant(
             A_norm = (0.5 * (A + A.T)) / max(N_total, 1.0) - torch.outer(mu, mu)
             reg_mat = 0.5 * (A_norm + A_norm.T) + float(reg_val) * eye
             rhs = C / counts.clamp(min=1.0).unsqueeze(0) - mu.unsqueeze(1)
+        elif mode in ("sw_acl_within", "sw_acl_within_lda"):
+            # Exact incremental within-class covariance using ONLY existing (A, C, counts) -> 0 extra SRAM bytes!
+            # Sigma_within = (1/N) * A - sum_c (N_c / N) * mu_c mu_c^T
+            seen_c = counts > 0
+            mu_cls = torch.zeros_like(C)
+            mu_cls[:, seen_c] = C[:, seen_c] / counts[seen_c].unsqueeze(0)
+            weights_c = counts / max(N_total, 1.0)
+            between = (mu_cls * weights_c.unsqueeze(0)) @ mu_cls.T
+            A_within = (0.5 * (A + A.T)) / max(N_total, 1.0) - between
+            A_within = 0.5 * (A_within + A_within.T)
+            # Clip any tiny negative eigenvalues from Q15/Q7 rounding before Cholesky
+            reg_mat = A_within + float(reg_val) * eye
+            rhs = mu_cls
         else:
             raise ValueError(f"Unknown mode: {mode}")
 
-        L = torch.linalg.cholesky(reg_mat)
-        W = torch.cholesky_solve(rhs, L)
+        # Safe Cholesky with jitter fallback for quantized within-class matrices
+        jitter = 0.0
+        L = None
+        for _ in range(6):
+            try:
+                L = torch.linalg.cholesky(reg_mat + jitter * eye)
+                break
+            except RuntimeError:
+                jitter = max(1e-4, jitter * 4.0)
+        if L is None:
+            W = torch.linalg.pinv(reg_mat) @ rhs
+        else:
+            W = torch.cholesky_solve(rhs, L)
 
-        if mode in ("cosine_ridge", "sw_acl", "sw_acl_centered"):
+        bias = None
+        if mode in ("cosine_ridge", "sw_acl", "sw_acl_centered", "sw_acl_within"):
             W = F.normalize(W, p=2, dim=0)
+        elif mode == "sw_acl_within_lda":
+            # Exact Mahalanobis / LDA bias: b_c = -0.5 * mu_c^T w_c (400 B for C=100)
+            bias = -0.5 * (rhs * W).sum(dim=0)
 
         if t == T - 1:
-            eigs = torch.linalg.eigvalsh(reg_mat)
+            eigs = torch.linalg.eigvalsh(reg_mat + jitter * eye)
             last_cond = float((eigs.max() / eigs.min().clamp(min=1e-12)).item())
 
         unseen = counts <= 0
@@ -138,7 +166,10 @@ def eval_analytic_variant(
             zte = rp(xte) if rp is not None else xte
             if mode == "sw_acl_centered":
                 zte = zte - (sum_z / max(N_total, 1.0)).unsqueeze(0)
-            logits = (zte @ W).masked_fill(unseen.unsqueeze(0), -1e9)
+            logits = zte @ W
+            if bias is not None:
+                logits = logits + bias.unsqueeze(0)
+            logits = logits.masked_fill(unseen.unsqueeze(0), -1e9)
             preds = logits.argmax(dim=1).cpu()
             acc_mat[t, j] = 100.0 * float((preds == te_f[j][1]).float().mean().item())
 
@@ -150,7 +181,10 @@ def eval_analytic_variant(
         zte = rp(all_xte) if rp is not None else all_xte
         if mode == "sw_acl_centered":
             zte = zte - (sum_z / max(N_total, 1.0)).unsqueeze(0)
-        preds = (zte @ W).argmax(dim=1).cpu()
+        logits_all = zte @ W
+        if bias is not None:
+            logits_all = logits_all + bias.unsqueeze(0)
+        preds = logits_all.argmax(dim=1).cpu()
         is_base = torch.tensor([int(y) in base_classes_set for y in all_yte.tolist()], dtype=torch.bool)
         if is_base.any():
             base_acc = 100.0 * float((preds[is_base] == all_yte[is_base]).float().mean().item())
@@ -215,7 +249,12 @@ def main() -> None:
         _, splits = builder.build_base_and_incremental_splits()
         backbone = build_backbone(args.backbone, num_classes=builder.num_classes)
         if ckpt is not None:
-            backbone.load_state_dict(ckpt["state_dict"], strict=False)
+            model_sd = backbone.state_dict()
+            filtered_sd = {
+                k: v for k, v in ckpt["state_dict"].items()
+                if k in model_sd and v.shape == model_sd[k].shape
+            }
+            backbone.load_state_dict(filtered_sd, strict=False)
         extractor = QuantizedFeatureExtractor(backbone, weight_bits=8, act_bits=8, l2_normalize=True).to(device)
         tr_f, te_f = extract_all_features(extractor, splits, device)
         D = extractor.feat_dim
@@ -247,37 +286,49 @@ def main() -> None:
         all_rows.append(b0_row)
 
         print(f"\n================ [E0b] {args.dataset} | {protocol} ({order}) | D={D} ================")
-        print(f"  {'O-FSCIL_B0_INT8':20s} | M={D:3d} | reg={'N/A':>6s} | AIA={b0_row['aia']:6.2f}% | Last={b0_row['last_acc']:6.2f}% | Base50={str(b0_base):>6s} | Novel50={str(b0_novel):>6s} | Fgt={b0_row['forgetting']:5.2f}%")
+        print(f"  {'O-FSCIL_B0_INT8':24s} | M={D:3d} | reg={'N/A':>6s} | AIA={b0_row['aia']:6.2f}% | Last={b0_row['last_acc']:6.2f}% | Base50={str(b0_base):>6s} | Novel50={str(b0_novel):>6s} | Fgt={b0_row['forgetting']:5.2f}%")
 
-        # Sweep raw_ridge, cosine_ridge, sw_acl, sw_acl_centered on M=D (49.6 KB state) + M=512 probe
+        # Sweep raw_ridge, cosine_ridge, sw_acl, sw_acl_centered, sw_acl_within (Q15/Q7 + FP32 ceiling)
         sweep = [
-            ("raw_ridge",       1.0,    None),
-            ("raw_ridge",       100.0,  None),
-            ("raw_ridge",       500.0,  None),
-            ("cosine_ridge",    1.0,    None),
-            ("cosine_ridge",    100.0,  None),
-            ("cosine_ridge",    500.0,  None),
-            ("sw_acl",          0.001,  None),
-            ("sw_acl",          0.005,  None),
-            ("sw_acl",          0.01,   None),
-            ("sw_acl",          0.05,   None),
-            ("sw_acl",          0.1,    None),
-            ("sw_acl_centered", 0.005,  None),
-            ("sw_acl_centered", 0.01,   None),
-            ("sw_acl_centered", 0.05,   None),
-            ("sw_acl",          0.01,   512),
-            ("sw_acl",          0.05,   512),
+            ("raw_ridge",         1.0,    None, "q15",  "q7"),
+            ("raw_ridge",         100.0,  None, "q15",  "q7"),
+            ("raw_ridge",         500.0,  None, "q15",  "q7"),
+            ("cosine_ridge",      1.0,    None, "q15",  "q7"),
+            ("cosine_ridge",      100.0,  None, "q15",  "q7"),
+            ("cosine_ridge",      500.0,  None, "q15",  "q7"),
+            ("sw_acl",            0.001,  None, "q15",  "q7"),
+            ("sw_acl",            0.005,  None, "q15",  "q7"),
+            ("sw_acl",            0.01,   None, "q15",  "q7"),
+            ("sw_acl",            0.05,   None, "q15",  "q7"),
+            ("sw_acl",            0.1,    None, "q15",  "q7"),
+            ("sw_acl_centered",   0.005,  None, "q15",  "q7"),
+            ("sw_acl_centered",   0.01,   None, "q15",  "q7"),
+            ("sw_acl_centered",   0.05,   None, "q15",  "q7"),
+            ("sw_acl_within",     0.001,  None, "q15",  "q7"),
+            ("sw_acl_within",     0.005,  None, "q15",  "q7"),
+            ("sw_acl_within",     0.01,   None, "q15",  "q7"),
+            ("sw_acl_within",     0.05,   None, "q15",  "q7"),
+            ("sw_acl_within_lda", 0.001,  None, "q15",  "q7"),
+            ("sw_acl_within_lda", 0.005,  None, "q15",  "q7"),
+            ("sw_acl_within_lda", 0.01,   None, "q15",  "q7"),
+            ("sw_acl_within_lda", 0.05,   None, "q15",  "q7"),
+            ("sw_acl_within",     0.005,  None, "fp32", "fp32"),
+            ("sw_acl_within_lda", 0.005,  None, "fp32", "fp32"),
+            ("sw_acl",            0.01,   512,  "q15",  "q7"),
+            ("sw_acl",            0.05,   512,  "q15",  "q7"),
         ]
-        for mode, reg, pdim in sweep:
+        for mode, reg, pdim, sprec, gprec in sweep:
             r = eval_analytic_variant(
                 tr_f, te_f, builder.num_classes, base_classes_set,
-                mode, reg, pdim, "q15", "q7", args.seed, device,
+                mode, reg, pdim, sprec, gprec, args.seed, device,
             )
+            if sprec == "fp32":
+                r["mode"] = f"{mode}_fp32"
             r["protocol"] = protocol
             r["order"] = order
             all_rows.append(r)
             print(
-                f"  {r['mode']:20s} | M={r['M']:3d} | reg={r['reg']:6g} | AIA={r['aia']:6.2f}% | "
+                f"  {r['mode']:24s} | M={r['M']:3d} | reg={r['reg']:6g} | AIA={r['aia']:6.2f}% | "
                 f"Last={r['last_acc']:6.2f}% | Base50={str(r['base50_acc']):>6s} | Novel50={str(r['novel50_acc']):>6s} | "
                 f"Fgt={r['forgetting']:5.2f}% | Cond={r['cond']:7.1f}"
             )
