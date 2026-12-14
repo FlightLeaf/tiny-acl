@@ -113,6 +113,18 @@ def quantize_tensor_fixed_point(
         qmax = float((1 << 15) - 1)
         scale = x.detach().abs().max().clamp(min=1e-12) / qmax
         return torch.clamp(torch.round(x / scale), -qmax, qmax) * scale
+    if p == "q12":
+        qmax = float((1 << 11) - 1)
+        scale = x.detach().abs().max().clamp(min=1e-12) / qmax
+        return torch.clamp(torch.round(x / scale), -qmax, qmax) * scale
+    if p == "q10":
+        qmax = float((1 << 9) - 1)
+        scale = x.detach().abs().max().clamp(min=1e-12) / qmax
+        return torch.clamp(torch.round(x / scale), -qmax, qmax) * scale
+    if p == "q7_global":
+        qmax = float((1 << 7) - 1)
+        scale = x.detach().abs().max().clamp(min=1e-12) / qmax
+        return torch.clamp(torch.round(x / scale), -qmax, qmax) * scale
     if p in ("q7", "int8"):
         qmax = float((1 << 7) - 1)
         if x.ndim >= 2:
