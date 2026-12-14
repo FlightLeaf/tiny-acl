@@ -59,6 +59,9 @@ pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
 pip install -r requirements.txt
 ```
 
+> **若临时使用 Tesla T4（Turing `sm_75`，16 GB 显存）或其他非 50 系显卡**：
+> 无需强装 `cu128`；若云主机已预装 PyTorch + CUDA 可直接使用，如需新装则按 `nvidia-smi` 显示的 CUDA 版本选用稳定版 wheel（如 `pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124`，老驱动选 `cu121`），显存峰值 <2 GB 完全够用。
+
 *(若国内下载非 PyTorch 依赖较慢，第 3 步可加清华镜像源：`pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple`)*
 
 ### 1.4 一键验证 RTX 5070 Ti 算子正常（必做！）
