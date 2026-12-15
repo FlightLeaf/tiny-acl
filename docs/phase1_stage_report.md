@@ -187,21 +187,35 @@ flowchart LR
 
 - 明确使用严谨术语 **`Init Fail`**（初始 Cholesky 失败触发抖动回退计数），并区分视觉 3-seed（`/30`）与音频单 seed（`s=42`, `/4`）：在 `Q10 / Q7` 下 `Naive α=2e-5` 出现 `18/30`、`30/30` 与 `4/4` 初始失败（W4 视觉 Q7 跌至 `36.5%`、零重叠 Q7 跌至 `15.2 ± 4.1%`），而 `QA-OAS (c_q=2)` 全程 `0` 初始失败。
 
-### 4.5 自动化表格资产（Single Source of Truth）
-- [table1_vision_2x2.tex](file:///d:/Desktop/L-model/tiny-acl/paper_assets/tables/table1_vision_2x2.tex) — 视觉 2×2 全因子主表（含统一 `State` 与 `Peak SRAM` 列及 `† / *` 脚注）。
-- [table2_audio_kws.tex](file:///d:/Desktop/L-model/tiny-acl/paper_assets/tables/table2_audio_kws.tex) — 音频 KWS 3-Seed 主表（含统一 `State` 与 `Peak SRAM` 列）。
-- [table3_e4_bitwidth_and_g4.tex](file:///d:/Desktop/L-model/tiny-acl/paper_assets/tables/table3_e4_bitwidth_and_g4.tex) — 跨模态 E4 位宽悬崖表。
+### 4.5 自动化表格资产（Single Source of Truth，Phase P1 升级版）
+- [table1_vision_2x2.tex](file:///d:/Desktop/L-model/tiny-acl/paper_assets/tables/table1_vision_2x2.tex) — 视觉 2×2 **真多类序 3-Seed** 主表（含 `Deep SLDA`、`FeCAM` 与统一 `State / Peak SRAM` 列）。
+- [table2_audio_kws.tex](file:///d:/Desktop/L-model/tiny-acl/paper_assets/tables/table2_audio_kws.tex) — 音频 KWS 3-Seed 主表（含 Clean `Raw Ridge`、`Deep SLDA`、`FeCAM`）。
+- [table3_e4_bitwidth_and_g4.tex](file:///d:/Desktop/L-model/tiny-acl/paper_assets/tables/table3_e4_bitwidth_and_g4.tex) — **R-P1-1 决定性消融表**（`OAS-only c_q=0` vs `Fixed SLDA 1e-4` vs `QA-OAS c_q=1/2/4`，视觉 3-seed + 音频 3-seed）。
+- [table4_std_b50inc50.tex](file:///d:/Desktop/L-model/tiny-acl/paper_assets/tables/table4_std_b50inc50.tex) — **标准 CIFAR-100 `B50-Inc50`（`T0=50 + 10×5`）** 主表。
 - [tables_auto.md](file:///d:/Desktop/L-model/tiny-acl/paper_assets/tables/tables_auto.md) — 自动同步 Markdown 表格汇总（消除一切手抄错误）。
 
 ---
 
-## 5. 后续整改与投稿收官路线图
+## 5. Phase P1 决定性整改结果与 Phase P2 固件闭环进展（2026-12-15 晚同步）
 
-详细工单见 [rectification_plan_20261215.md](rectification_plan_20261215.md)：
+### 5.1 Phase P1 四项核心实验结论（数据真源：`results_summary/p1_*.csv`）
+1. **`R-P1-1` Wigner 项生死消融（决定论文立论）**：在 3-Seed 视觉（MV2 B50 + DSCNN Zero-Ov.）与 3-Seed 音频（KWS Zero-Ov.）上，纯 **`OAS-only (c_q=0)`** 在 `Q10` 触发 `30/30`（视觉 Zero-Ov., 60 次重试）与 `12/12`（音频 Zero-Ov., 24 次重试）初始失败，在 `Q7` 触发跨三场景 **`72/72`（100% 初始失败，228 次重试）**；固定 `Deep SLDA (1e-4)` 在 `Q15` 过正则掉点 `-1.8~-3.7 pp` 且在 `Q7` 仍大面积失败（`48/72`，MV2 方差爆炸至 `±3.46%`）；`QA-OAS (c_q=1.0)` 处于单步半圆临界边沿仍有 `19/72` 泄漏；**`QA-OAS (c_q=2.0)` 是唯一跨全精度、全模态实现 `0/72`（0 重试）且不损 `Q15` 精度的最小整数安全边界**（见新版 Fig. 4 与 Table 3）。
+2. **`R-P1-2 & R-P1-4` 强基线（`Deep SLDA` & `FeCAM`）+ 真多类序 + 标准 `B50-Inc50`**：
+   - **视觉标准 `B50-Inc50`（3 类序，Table 4）**：MV2-Tiny 上 `TinyACL Q15/Q7` 达 **`49.75 / 39.92%`**（`+5.70 pp` vs O-FSCIL† `34.22%`，`+0.97 pp` vs FP32 Deep SLDA `38.95%`，`+0.34 pp` vs FeCAM-Shared `39.58%`）；Tiny-DSCNN 上达 **`50.89 / 43.89%`**（`+6.04 pp` vs O-FSCIL† `37.85%`，`+0.44 pp` vs FP32 Deep SLDA `43.45%`；而 `Deep SLDA Q7/Q7` 暴跌至 `36.34%`）。
+   - **视觉零重叠 C10→C100（真多类序 3-Seed，Table 1）**：Tiny-DSCNN CIL 下 `TinyACL Q15/Q15` 达 **`49.24 / 36.75%`**，领先 FP32 Deep SLDA（`46.63 / 34.15%`）**`+2.60 pp`**、领先 FeCAM-Shared（`43.31 / 31.11%`）**`+5.64 pp`**、领先 O-FSCIL†（`20.74%`）**`+16.01 pp`**，状态仅 `74.9 KB`（Peak `162.5 KB < 256 KB`）。
+   - **音频 KWS（3-Seed，Table 2）**：`TinyACL Q15/Q7`（`43.2 KB` 状态）全面超越 FP32 Deep SLDA **`+2.51 ~ +3.87 pp`**（`Q15/Q15` 高达 **`+4.15 pp`**）、超越 FeCAM-Shared **`+4.43 ~ +8.51 pp`**，并**在全部 4 组划分上反超 60× 体积的 `FeCAM_PerClass_OOM`（~2.6 MB 协方差，`+0.63 ~ +3.58 pp`）**。
+3. **`R-P1-3` 音频 `Raw Ridge` 崩盘诚实归因**：诊断发现此前 `40.80%` 系 `LowRankQRLS` 对 `C` 采用全局单尺度 Q7 叠加 740 次 mini-batch 重定量引起的少数类下溢。修复为 Clean 按类缩放 `raw_q15`（$\lambda=1.0$：`71.49%`；最优调参 `raw_fp32` $\lambda=0.01$：`74.17%`；`cos_head_q15`：`76.78%`）后，**`TinyACL QA-OAS Q15/Q7`（`78.98%`）仍稳定领先全部调优 Ridge 变体 `+2.20 ~ +7.49 pp`**。
+
+### 5.2 Phase P2 固件工程闭环进展（Host 全过，待 H7A3 真机烧录）
+- **`R-P2-1` 双扇区 A/B NOR Flash HAL**：新增通用 `tinyacl_flash_hal_t`（`commit_magic` 末写原子提交 + CRC32 掉电回滚）、Host 严格 NOR Flash 物理仿真器 `tinyacl_flash_sim.{h,c}`、以及 STM32H7A3 真 Bank-2 驱动 `tinyacl_flash_h7.{h,c}`（Slot A `0x08180000` / Slot B `0x081C0000`，各 192 KB，MPU Region 1 Non-Cacheable 防止 Cortex-M7 Write-Back D-Cache 写穿陷阱）。
+- **`R-P2-2 & R-P2-3` 零 W-RAM XIP + `Q15/Q15` C99 + `0xA5` 栈涂色**：彻底删除 `NO_W_RAM` 下的 golden `W` 假回退；补齐 `TINYACL_PROTO_BITS=7|15` 并修复 Python `quant_sim.py` `q15` 按列量化对齐；5 套主机配置（`D=179 Q15/Q7`、`D=192 Q15/Q7`、`D=192 Q15/Q15` GCC & Clang、`NO_W_RAM` 基准仿真）均 `0 warnings` 通过（相对误差 `8.05e-6 ~ 2.06e-5`，`top1=32/32`，掉电撕裂自动回滚 `PASS`）。
+- **`R-P2-4` 真实 10 任务 CIFAR-100 `E8-Full`**：`scripts/export_e8_real_stream.py` 导出真实冻结 INT8 `MobileNetV2-Tiny` 100 类特征流（`2,000` 训 / `1,000` 测，`539.1 KB` `.rodata`），在 Host NOR Flash 仿真中跑通 10 次连续 A/B Ping-Pong 切换 + XIP 推理 + 冷启动恢复，10 个任务与 PyTorch 逐任务完全一致（`AIA=66.79%`, `Last=46.20%`, **`d=0.000 pp`**, `0` 重试），已全部同步至 `firmware/stm32h7a3_tinyacl/` 等待板载烧录。
+
+### 5.3 后续收官路线图
 
 | 阶段 | 核心交付 | 状态 |
 | :---: | :--- | :---: |
-| **Phase P0** | 统一 Peak SRAM 公式、重绘 Fig.1–4 与 Table 1–3、修正 Phase 0/1/骨架/矩阵/Makefile 冲突、固化 H7A3 原始串口日志与 `results_summary/` | ✅ **已完成** |
-| **Phase P1** | **`OAS-only (c_q=0)` 生死消融** + **`Deep SLDA` & `FeCAM`** 基线 + 音频 `Raw Ridge` 归因 + 视觉真多类序重跑与标准 `B50-Inc50` + 音频 E4 扩至 3 seeds | 🔄 **下一步立即启动** |
-| **Phase P2** | C99 真实双扇区 A/B Flash 驱动、修复 `NO_W_RAM` XIP 预测、补齐 `Q15/Q15` C99 与栈水位线、H7A3 真实特征流 `E8-Full` 闭环 | ⏳ **排期中** |
+| **Phase P0** | 统一 Peak SRAM 公式、消除手抄与口径冲突、固化 H7A3 首测原始日志与 `results_summary/` | ✅ **已完成** |
+| **Phase P1** | `OAS-only (c_q=0)` 生死消融 + `Deep SLDA` & `FeCAM` + 音频 `Raw Ridge` 审计 + 真多类序与标准 `B50-Inc50` + 重绘全套 Fig.1–4 & Table 1–4 | ✅ **已完成** |
+| **Phase P2** | 双扇区真 NOR Flash HAL + 零 W-RAM XIP + `Q15/Q15` C99 + 栈水位线 + 真实 10 任务 CIFAR-100 `E8-Full` | ✅ **代码与 Host 全过**<br>🔄 **待 H7A3 烧录回传日志** |
 | **Phase P3** | `NUCLEO-F412ZG (256 KB SRAM1) + INA219` 终测 + 端到端骨干延迟 + 英文投稿成稿（首选 **IEEE DATE / DAC / ICCAD**，完整闭环后评估 **MLSys / SenSys**） | ⏳ **待硬件到货** |

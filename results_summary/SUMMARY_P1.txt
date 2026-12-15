@@ -1,0 +1,233 @@
+[2026-12-15 19:13:39] ======================================================================
+[2026-12-15 19:13:39] TinyACL v3.0 Phase P1 Cloud Rectification Batch Started | Out=results/p1_rectification_20261215_191339
+Tesla T4, 15360 MiB
+[2026-12-15 19:13:39] ======================================================================
+[2026-12-15 19:13:39] CKPT_MV2_C100   = results/e1_pretrain_cifar100/20261214_200847_mobilenetv2_tiny_cifar100/backbone_fp32.pt
+[2026-12-15 19:13:39] CKPT_DSCNN_C100 = results/e1_pretrain_cifar100/20261215_122003_tiny_dscnn_cifar100_b50/backbone_fp32.pt
+[2026-12-15 19:13:39] CKPT_MV2_C10    = results/e1_pretrain_cifar10/20261215_123559_mobilenetv2_tiny_cifar10_b0/backbone_fp32.pt
+[2026-12-15 19:13:39] CKPT_DSCNN_C10  = results/e1_pretrain_cifar10/20261215_132136_tiny_dscnn_cifar10_b0/backbone_fp32.pt
+[2026-12-15 19:13:39] CKPT_KWS        = results/e2_v3_kws/20261215_150138_speech_commands_v2_tiny_dscnn/kws_tiny_dscnn_b15.pt
+[2026-12-15 19:13:39] >>> START [p1_1_oas]
+[2026-12-15 19:17:01] <<< DONE  [p1_1_oas] (OK, 202s) | log=results/p1_rectification_20261215_191339/p1_1_oas.log
+--- [R-P1-1 KEY VERDICT: OAS_only (c_q=0) vs QA-OAS (c_q=2) at Q10 & Q7 (W8 CIL)] ---
+  vision_mv2_50ov    | q15       | Naive_a2e-5      | Last=50.76+/-0.01% | InitFail= 0/30 | Retries=0
+  vision_mv2_50ov    | q15       | Fixed_SLDA_1e-4  | Last=50.49+/-0.01% | InitFail= 0/30 | Retries=0
+  vision_mv2_50ov    | q15       | OAS_only_cq0     | Last=50.69+/-0.01% | InitFail= 0/30 | Retries=0
+  vision_mv2_50ov    | q15       | QA-OAS_cq1.0     | Last=50.68+/-0.01% | InitFail= 0/30 | Retries=0
+  vision_mv2_50ov    | q15       | QA-OAS_cq2.0     | Last=50.68+/-0.01% | InitFail= 0/30 | Retries=0
+  vision_mv2_50ov    | q15       | QA-OAS_cq4.0     | Last=50.68+/-0.02% | InitFail= 0/30 | Retries=0
+  vision_mv2_50ov    | q10       | Naive_a2e-5      | Last=50.60+/-0.07% | InitFail= 0/30 | Retries=0
+  vision_mv2_50ov    | q10       | Fixed_SLDA_1e-4  | Last=50.55+/-0.12% | InitFail= 0/30 | Retries=0
+  vision_mv2_50ov    | q10       | OAS_only_cq0     | Last=50.55+/-0.16% | InitFail= 0/30 | Retries=0
+  vision_mv2_50ov    | q10       | QA-OAS_cq1.0     | Last=50.66+/-0.03% | InitFail= 0/30 | Retries=0
+  vision_mv2_50ov    | q10       | QA-OAS_cq2.0     | Last=50.59+/-0.05% | InitFail= 0/30 | Retries=0
+  vision_mv2_50ov    | q10       | QA-OAS_cq4.0     | Last=50.42+/-0.08% | InitFail= 0/30 | Retries=0
+  vision_mv2_50ov    | q7_global | Naive_a2e-5      | Last=50.20+/-0.22% | InitFail=29/30 | Retries=76
+  vision_mv2_50ov    | q7_global | Fixed_SLDA_1e-4  | Last=48.21+/-3.46% | InitFail= 6/30 | Retries=6
+  vision_mv2_50ov    | q7_global | OAS_only_cq0     | Last=50.10+/-0.29% | InitFail=30/30 | Retries=82
+  vision_mv2_50ov    | q7_global | QA-OAS_cq1.0     | Last=50.04+/-0.26% | InitFail= 0/30 | Retries=0
+  vision_mv2_50ov    | q7_global | QA-OAS_cq2.0     | Last=50.19+/-0.04% | InitFail= 0/30 | Retries=0
+  vision_mv2_50ov    | q7_global | QA-OAS_cq4.0     | Last=49.90+/-0.04% | InitFail= 0/30 | Retries=0
+  vision_dscnn_zero  | q15       | Naive_a2e-5      | Last=35.38+/-0.06% | InitFail= 0/30 | Retries=0
+  vision_dscnn_zero  | q15       | Fixed_SLDA_1e-4  | Last=34.12+/-0.01% | InitFail= 0/30 | Retries=0
+  vision_dscnn_zero  | q15       | OAS_only_cq0     | Last=35.96+/-0.06% | InitFail= 0/30 | Retries=0
+  vision_dscnn_zero  | q15       | QA-OAS_cq1.0     | Last=35.94+/-0.05% | InitFail= 0/30 | Retries=0
+  vision_dscnn_zero  | q15       | QA-OAS_cq2.0     | Last=35.89+/-0.04% | InitFail= 0/30 | Retries=0
+  vision_dscnn_zero  | q15       | QA-OAS_cq4.0     | Last=35.91+/-0.03% | InitFail= 0/30 | Retries=0
+  vision_dscnn_zero  | q10       | Naive_a2e-5      | Last=34.60+/-0.11% | InitFail=20/30 | Retries=27
+  vision_dscnn_zero  | q10       | Fixed_SLDA_1e-4  | Last=34.10+/-0.06% | InitFail= 0/30 | Retries=0
+  vision_dscnn_zero  | q10       | OAS_only_cq0     | Last=34.11+/-0.60% | InitFail=30/30 | Retries=60
+  vision_dscnn_zero  | q10       | QA-OAS_cq1.0     | Last=32.70+/-1.94% | InitFail= 0/30 | Retries=0
+  vision_dscnn_zero  | q10       | QA-OAS_cq2.0     | Last=34.43+/-0.08% | InitFail= 0/30 | Retries=0
+  vision_dscnn_zero  | q10       | QA-OAS_cq4.0     | Last=33.48+/-0.07% | InitFail= 0/30 | Retries=0
+  vision_dscnn_zero  | q7_global | Naive_a2e-5      | Last=31.21+/-0.03% | InitFail=30/30 | Retries=96
+  vision_dscnn_zero  | q7_global | Fixed_SLDA_1e-4  | Last=32.58+/-0.16% | InitFail=30/30 | Retries=49
+  vision_dscnn_zero  | q7_global | OAS_only_cq0     | Last=31.27+/-0.03% | InitFail=30/30 | Retries=103
+  vision_dscnn_zero  | q7_global | QA-OAS_cq1.0     | Last=33.09+/-0.16% | InitFail=16/30 | Retries=16
+  vision_dscnn_zero  | q7_global | QA-OAS_cq2.0     | Last=32.56+/-0.17% | InitFail= 0/30 | Retries=0
+  vision_dscnn_zero  | q7_global | QA-OAS_cq4.0     | Last=31.36+/-0.04% | InitFail= 0/30 | Retries=0
+  audio_kws_zero     | q15       | Naive_a2e-5      | Last=75.24+/-0.03% | InitFail= 0/12 | Retries=0
+  audio_kws_zero     | q15       | Fixed_SLDA_1e-4  | Last=72.50+/-0.02% | InitFail= 0/12 | Retries=0
+  audio_kws_zero     | q15       | OAS_only_cq0     | Last=76.44+/-0.10% | InitFail= 0/12 | Retries=0
+  audio_kws_zero     | q15       | QA-OAS_cq1.0     | Last=76.39+/-0.01% | InitFail= 0/12 | Retries=0
+  audio_kws_zero     | q15       | QA-OAS_cq2.0     | Last=76.24+/-0.05% | InitFail= 0/12 | Retries=0
+  audio_kws_zero     | q15       | QA-OAS_cq4.0     | Last=76.25+/-0.04% | InitFail= 0/12 | Retries=0
+  audio_kws_zero     | q10       | Naive_a2e-5      | Last=73.68+/-0.25% | InitFail=11/12 | Retries=14
+  audio_kws_zero     | q10       | Fixed_SLDA_1e-4  | Last=72.61+/-0.13% | InitFail= 0/12 | Retries=0
+  audio_kws_zero     | q10       | OAS_only_cq0     | Last=74.33+/-0.25% | InitFail=12/12 | Retries=24
+  audio_kws_zero     | q10       | QA-OAS_cq1.0     | Last=74.29+/-0.24% | InitFail= 0/12 | Retries=0
+  audio_kws_zero     | q10       | QA-OAS_cq2.0     | Last=72.87+/-0.14% | InitFail= 0/12 | Retries=0
+  audio_kws_zero     | q10       | QA-OAS_cq4.0     | Last=71.67+/-0.13% | InitFail= 0/12 | Retries=0
+  audio_kws_zero     | q7_global | Naive_a2e-5      | Last=68.61+/-0.10% | InitFail=12/12 | Retries=39
+  audio_kws_zero     | q7_global | Fixed_SLDA_1e-4  | Last=70.77+/-0.12% | InitFail=12/12 | Retries=22
+  audio_kws_zero     | q7_global | OAS_only_cq0     | Last=68.68+/-0.06% | InitFail=12/12 | Retries=43
+  audio_kws_zero     | q7_global | QA-OAS_cq1.0     | Last=71.21+/-0.07% | InitFail= 3/12 | Retries=3
+  audio_kws_zero     | q7_global | QA-OAS_cq2.0     | Last=70.38+/-0.09% | InitFail= 0/12 | Retries=0
+  audio_kws_zero     | q7_global | QA-OAS_cq4.0     | Last=68.51+/-0.03% | InitFail= 0/12 | Retries=0
+[2026-12-15 19:17:01] >>> START [p1_2_baselines]
+[2026-12-15 19:24:43] <<< DONE  [p1_2_baselines] (OK, 462s) | log=results/p1_rectification_20261215_191339/p1_2_baselines.log
+--- [R-P1-2/4 VISION MULTI-ORDER SUMMARY (CIL, 3 Distinct Class Orders)] ---
+  mv2_50ov     | O-FSCIL_Proto_INT8        | AIA=63.52+/-4.84 | Last=48.73+/-0.00 | Fail=0/30
+  mv2_50ov     | SeedRP512_CORE-ACL_r32    | AIA=58.14+/-4.73 | Last=38.65+/-0.32 | Fail=0/30
+  mv2_50ov     | Raw_Ridge_M=D_Q15         | AIA=60.27+/-5.02 | Last=42.40+/-0.17 | Fail=0/30
+  mv2_50ov     | DeepSLDA_Fixed_FP32       | AIA=63.91+/-4.14 | Last=49.59+/-0.44 | Fail=0/30
+  mv2_50ov     | DeepSLDA_Plastic_FP32     | AIA=64.56+/-4.27 | Last=50.44+/-0.00 | Fail=0/30
+  mv2_50ov     | DeepSLDA_Plastic_Q15Q7    | AIA=64.57+/-4.30 | Last=50.49+/-0.01 | Fail=0/30
+  mv2_50ov     | DeepSLDA_Plastic_Q7Q7     | AIA=63.77+/-4.23 | Last=48.21+/-3.46 | Fail=6/30
+  mv2_50ov     | FeCAM_Shared_FP32         | AIA=64.81+/-4.16 | Last=50.76+/-0.00 | Fail=0/30
+  mv2_50ov     | FeCAM_PerClass_OOM        | AIA=67.40+/-3.15 | Last=54.33+/-0.00 | Fail=0/30
+  mv2_50ov     | TinyACL_v3_QA-OAS_Q15Q7   | AIA=64.56+/-4.32 | Last=50.68+/-0.01 | Fail=0/30
+  mv2_50ov     | TinyACL_v3_QA-OAS_Q15Q15  | AIA=64.56+/-4.28 | Last=50.74+/-0.02 | Fail=0/30
+  mv2_50ov     | TinyACL_v3_FP32_Ref       | AIA=64.56+/-4.28 | Last=50.66+/-0.00 | Fail=0/30
+  dscnn_50ov   | O-FSCIL_Proto_INT8        | AIA=61.35+/-3.25 | Last=47.25+/-0.00 | Fail=0/30
+  dscnn_50ov   | SeedRP512_CORE-ACL_r32    | AIA=56.88+/-2.88 | Last=39.83+/-0.73 | Fail=0/30
+  dscnn_50ov   | Raw_Ridge_M=D_Q15         | AIA=60.28+/-3.29 | Last=44.60+/-0.10 | Fail=0/30
+  dscnn_50ov   | DeepSLDA_Fixed_FP32       | AIA=62.69+/-2.82 | Last=49.47+/-0.31 | Fail=0/30
+  dscnn_50ov   | DeepSLDA_Plastic_FP32     | AIA=63.70+/-2.88 | Last=50.61+/-0.00 | Fail=0/30
+  dscnn_50ov   | DeepSLDA_Plastic_Q15Q7    | AIA=63.70+/-2.88 | Last=50.54+/-0.01 | Fail=0/30
+  dscnn_50ov   | DeepSLDA_Plastic_Q7Q7     | AIA=63.30+/-2.99 | Last=49.40+/-0.40 | Fail=0/30
+  dscnn_50ov   | FeCAM_Shared_FP32         | AIA=63.15+/-2.82 | Last=49.98+/-0.00 | Fail=0/30
+  dscnn_50ov   | FeCAM_PerClass_OOM        | AIA=66.24+/-1.65 | Last=54.11+/-0.00 | Fail=0/30
+  dscnn_50ov   | TinyACL_v3_QA-OAS_Q15Q7   | AIA=63.66+/-2.81 | Last=50.60+/-0.01 | Fail=0/30
+  dscnn_50ov   | TinyACL_v3_QA-OAS_Q15Q15  | AIA=63.64+/-2.79 | Last=50.65+/-0.01 | Fail=0/30
+  dscnn_50ov   | TinyACL_v3_FP32_Ref       | AIA=63.64+/-2.79 | Last=50.64+/-0.00 | Fail=0/30
+  mv2_zero     | O-FSCIL_Proto_INT8        | AIA=24.93+/-0.85 | Last=15.12+/-0.00 | Fail=0/30
+  mv2_zero     | SeedRP512_CORE-ACL_r32    | AIA=26.78+/-0.54 | Last=15.91+/-0.10 | Fail=0/30
+  mv2_zero     | Raw_Ridge_M=D_Q15         | AIA=26.64+/-0.91 | Last=11.13+/-6.27 | Fail=0/30
+  mv2_zero     | DeepSLDA_Fixed_FP32       | AIA=29.34+/-0.75 | Last=18.61+/-0.17 | Fail=0/30
+  mv2_zero     | DeepSLDA_Plastic_FP32     | AIA=29.54+/-0.70 | Last=18.64+/-0.00 | Fail=0/30
+  mv2_zero     | DeepSLDA_Plastic_Q15Q7    | AIA=29.51+/-0.72 | Last=18.63+/-0.02 | Fail=0/30
+  mv2_zero     | DeepSLDA_Plastic_Q7Q7     | AIA=28.83+/-0.67 | Last=17.56+/-0.02 | Fail=30/30
+  mv2_zero     | FeCAM_Shared_FP32         | AIA=28.04+/-0.93 | Last=17.72+/-0.00 | Fail=0/30
+  mv2_zero     | FeCAM_PerClass_OOM        | AIA=30.71+/-0.57 | Last=20.04+/-0.00 | Fail=0/30
+  mv2_zero     | TinyACL_v3_QA-OAS_Q15Q7   | AIA=29.23+/-1.01 | Last=18.79+/-0.03 | Fail=0/30
+  mv2_zero     | TinyACL_v3_QA-OAS_Q15Q15  | AIA=30.46+/-0.93 | Last=19.55+/-0.05 | Fail=0/30
+  mv2_zero     | TinyACL_v3_FP32_Ref       | AIA=30.58+/-0.91 | Last=19.68+/-0.00 | Fail=0/30
+  dscnn_zero   | O-FSCIL_Proto_INT8        | AIA=31.19+/-0.86 | Last=20.74+/-0.00 | Fail=0/30
+  dscnn_zero   | SeedRP512_CORE-ACL_r32    | AIA=38.46+/-0.87 | Last=25.65+/-0.16 | Fail=0/30
+  dscnn_zero   | Raw_Ridge_M=D_Q15         | AIA=43.36+/-0.67 | Last=30.52+/-0.22 | Fail=0/30
+  dscnn_zero   | DeepSLDA_Fixed_FP32       | AIA=45.85+/-0.59 | Last=33.31+/-0.35 | Fail=0/30
+  dscnn_zero   | DeepSLDA_Plastic_FP32     | AIA=46.63+/-0.65 | Last=34.15+/-0.00 | Fail=0/30
+  dscnn_zero   | DeepSLDA_Plastic_Q15Q7    | AIA=46.62+/-0.62 | Last=34.12+/-0.01 | Fail=0/30
+  dscnn_zero   | DeepSLDA_Plastic_Q7Q7     | AIA=45.30+/-0.80 | Last=32.58+/-0.16 | Fail=30/30
+  dscnn_zero   | FeCAM_Shared_FP32         | AIA=43.31+/-0.71 | Last=31.11+/-0.00 | Fail=0/30
+  dscnn_zero   | FeCAM_PerClass_OOM        | AIA=48.97+/-0.26 | Last=37.23+/-0.00 | Fail=0/30
+  dscnn_zero   | TinyACL_v3_QA-OAS_Q15Q7   | AIA=48.45+/-0.69 | Last=35.89+/-0.04 | Fail=0/30
+  dscnn_zero   | TinyACL_v3_QA-OAS_Q15Q15  | AIA=49.24+/-0.74 | Last=36.75+/-0.03 | Fail=0/30
+  dscnn_zero   | TinyACL_v3_FP32_Ref       | AIA=49.29+/-0.70 | Last=36.72+/-0.01 | Fail=0/30
+--- [R-P1-4 STANDARD B50-INC50 SUMMARY (T0=50 Base + 10x5 Novel, 3 Orders)] ---
+  mv2_50ov_std_b50inc50    | O-FSCIL_Proto_INT8        | AIA=45.09+/-0.94 | Last=34.22+/-0.00 | B50=66.46 | N50=31.0
+  mv2_50ov_std_b50inc50    | SeedRP512_CORE-ACL_r32    | AIA=23.77+/-0.42 | Last=11.37+/-0.30 | B50=71.21 | N50=5.39
+  mv2_50ov_std_b50inc50    | Raw_Ridge_M=D_Q15         | AIA=29.39+/-0.49 | Last=17.83+/-0.25 | B50=71.97 | N50=12.42
+  mv2_50ov_std_b50inc50    | DeepSLDA_Fixed_FP32       | AIA=47.72+/-0.45 | Last=37.61+/-0.00 | B50=64.7 | N50=34.9
+  mv2_50ov_std_b50inc50    | DeepSLDA_Plastic_FP32     | AIA=48.90+/-0.53 | Last=38.95+/-0.00 | B50=64.48 | N50=36.4
+  mv2_50ov_std_b50inc50    | DeepSLDA_Plastic_Q15Q7    | AIA=49.01+/-0.46 | Last=39.04+/-0.01 | B50=64.49 | N50=36.5
+  mv2_50ov_std_b50inc50    | DeepSLDA_Plastic_Q7Q7     | AIA=48.27+/-0.12 | Last=36.92+/-1.09 | B50=62.81 | N50=34.33
+  mv2_50ov_std_b50inc50    | FeCAM_Shared_FP32         | AIA=49.74+/-0.40 | Last=39.58+/-0.00 | B50=64.42 | N50=37.1
+  mv2_50ov_std_b50inc50    | FeCAM_PerClass_OOM        | AIA=54.54+/-0.06 | Last=46.32+/-0.00 | B50=64.12 | N50=44.54
+  mv2_50ov_std_b50inc50    | TinyACL_v3_QA-OAS_Q15Q7   | AIA=49.75+/-0.49 | Last=39.92+/-0.04 | B50=63.83 | N50=37.53
+  mv2_50ov_std_b50inc50    | TinyACL_v3_QA-OAS_Q15Q15  | AIA=49.81+/-0.55 | Last=39.96+/-0.01 | B50=63.9 | N50=37.57
+  mv2_50ov_std_b50inc50    | TinyACL_v3_FP32_Ref       | AIA=49.81+/-0.57 | Last=39.89+/-0.00 | B50=63.82 | N50=37.5
+  dscnn_50ov_std_b50inc50  | O-FSCIL_Proto_INT8        | AIA=45.98+/-0.60 | Last=37.85+/-0.00 | B50=58.74 | N50=35.76
+  dscnn_50ov_std_b50inc50  | SeedRP512_CORE-ACL_r32    | AIA=29.79+/-1.87 | Last=20.58+/-0.19 | B50=62.07 | N50=16.43
+  dscnn_50ov_std_b50inc50  | Raw_Ridge_M=D_Q15         | AIA=37.74+/-1.20 | Last=29.27+/-0.09 | B50=63.18 | N50=25.87
+  dscnn_50ov_std_b50inc50  | DeepSLDA_Fixed_FP32       | AIA=49.83+/-0.58 | Last=42.63+/-0.00 | B50=59.94 | N50=40.9
+  dscnn_50ov_std_b50inc50  | DeepSLDA_Plastic_FP32     | AIA=50.54+/-0.54 | Last=43.45+/-0.00 | B50=59.36 | N50=41.86
+  dscnn_50ov_std_b50inc50  | DeepSLDA_Plastic_Q15Q7    | AIA=50.54+/-0.57 | Last=43.41+/-0.01 | B50=59.23 | N50=41.84
+  dscnn_50ov_std_b50inc50  | DeepSLDA_Plastic_Q7Q7     | AIA=47.97+/-1.18 | Last=36.34+/-1.06 | B50=52.68 | N50=34.71
+  dscnn_50ov_std_b50inc50  | FeCAM_Shared_FP32         | AIA=49.94+/-0.22 | Last=42.71+/-0.00 | B50=58.86 | N50=41.1
+  dscnn_50ov_std_b50inc50  | FeCAM_PerClass_OOM        | AIA=54.95+/-0.35 | Last=49.03+/-0.00 | B50=60.32 | N50=47.9
+  dscnn_50ov_std_b50inc50  | TinyACL_v3_QA-OAS_Q15Q7   | AIA=50.89+/-0.50 | Last=43.89+/-0.00 | B50=58.81 | N50=42.4
+  dscnn_50ov_std_b50inc50  | TinyACL_v3_QA-OAS_Q15Q15  | AIA=50.96+/-0.57 | Last=43.82+/-0.02 | B50=59.0 | N50=42.3
+  dscnn_50ov_std_b50inc50  | TinyACL_v3_FP32_Ref       | AIA=50.95+/-0.57 | Last=43.82+/-0.00 | B50=58.98 | N50=42.31
+--- [R-P1-2 AUDIO KWS WITH DEEP SLDA & FECAM (3 Seeds)] ---
+  kws_all35  | cil       | O-FSCIL_Proto_INT8        | AIA=82.38+/-2.89 | Last=68.77+/-1.63 | Fail=0/21
+  kws_all35  | cil       | SeedRP512_CORE-ACL_r32    | AIA=83.72+/-2.55 | Last=69.65+/-2.23 | Fail=0/21
+  kws_all35  | cil       | Raw_Ridge_M=D_Q15         | AIA=42.93+/-7.86 | Last=40.80+/-19.30 | Fail=0/21
+  kws_all35  | cil       | DeepSLDA_Fixed_FP32       | AIA=85.10+/-1.74 | Last=73.12+/-2.50 | Fail=0/21
+  kws_all35  | cil       | DeepSLDA_Plastic_FP32     | AIA=86.93+/-1.96 | Last=76.47+/-0.99 | Fail=0/21
+  kws_all35  | cil       | DeepSLDA_Plastic_Q15Q7    | AIA=86.92+/-1.95 | Last=76.44+/-0.99 | Fail=0/21
+  kws_all35  | cil       | DeepSLDA_Plastic_Q7Q7     | AIA=86.88+/-1.91 | Last=76.22+/-1.18 | Fail=12/21
+  kws_all35  | cil       | FeCAM_Shared_FP32         | AIA=85.68+/-2.26 | Last=74.55+/-1.00 | Fail=0/21
+  kws_all35  | cil       | FeCAM_PerClass_OOM        | AIA=87.73+/-1.93 | Last=78.35+/-0.96 | Fail=0/21
+  kws_all35  | cil       | TinyACL_v3_QA-OAS_Q15Q7   | AIA=88.26+/-1.66 | Last=78.98+/-0.74 | Fail=0/21
+  kws_all35  | cil       | TinyACL_v3_QA-OAS_Q15Q15  | AIA=88.41+/-1.65 | Last=79.09+/-0.75 | Fail=0/21
+  kws_all35  | cil       | TinyACL_v3_FP32_Ref       | AIA=88.44+/-1.65 | Last=79.15+/-0.75 | Fail=0/21
+  kws_all35  | si_blurry | O-FSCIL_Proto_INT8        | AIA=72.88+/-1.87 | Last=63.24+/-6.74 | Fail=0/21
+  kws_all35  | si_blurry | SeedRP512_CORE-ACL_r32    | AIA=73.85+/-1.96 | Last=63.29+/-7.13 | Fail=0/21
+  kws_all35  | si_blurry | Raw_Ridge_M=D_Q15         | AIA=35.88+/-4.93 | Last=37.51+/-20.98 | Fail=0/21
+  kws_all35  | si_blurry | DeepSLDA_Fixed_FP32       | AIA=77.11+/-1.81 | Last=68.49+/-6.31 | Fail=0/21
+  kws_all35  | si_blurry | DeepSLDA_Plastic_FP32     | AIA=80.65+/-0.97 | Last=73.11+/-3.52 | Fail=0/21
+  kws_all35  | si_blurry | DeepSLDA_Plastic_Q15Q7    | AIA=80.62+/-1.02 | Last=73.05+/-3.50 | Fail=0/21
+  kws_all35  | si_blurry | DeepSLDA_Plastic_Q7Q7     | AIA=80.38+/-0.89 | Last=72.89+/-3.51 | Fail=12/21
+  kws_all35  | si_blurry | FeCAM_Shared_FP32         | AIA=78.90+/-1.18 | Last=71.03+/-3.85 | Fail=0/21
+  kws_all35  | si_blurry | FeCAM_PerClass_OOM        | AIA=81.42+/-0.56 | Last=75.24+/-3.62 | Fail=0/21
+  kws_all35  | si_blurry | TinyACL_v3_QA-OAS_Q15Q7   | AIA=83.03+/-1.04 | Last=76.58+/-2.42 | Fail=0/21
+  kws_all35  | si_blurry | TinyACL_v3_QA-OAS_Q15Q15  | AIA=83.12+/-1.00 | Last=76.52+/-2.37 | Fail=0/21
+  kws_all35  | si_blurry | TinyACL_v3_FP32_Ref       | AIA=83.19+/-0.98 | Last=76.62+/-2.36 | Fail=0/21
+  kws_zero20 | cil       | O-FSCIL_Proto_INT8        | AIA=72.03+/-1.12 | Last=60.44+/-0.14 | Fail=0/12
+  kws_zero20 | cil       | SeedRP512_CORE-ACL_r32    | AIA=76.99+/-0.96 | Last=66.05+/-1.18 | Fail=0/12
+  kws_zero20 | cil       | Raw_Ridge_M=D_Q15         | AIA=58.27+/-3.49 | Last=42.39+/-1.56 | Fail=0/12
+  kws_zero20 | cil       | DeepSLDA_Fixed_FP32       | AIA=80.21+/-0.91 | Last=70.72+/-0.68 | Fail=0/12
+  kws_zero20 | cil       | DeepSLDA_Plastic_FP32     | AIA=81.39+/-0.44 | Last=72.74+/-0.01 | Fail=0/12
+  kws_zero20 | cil       | DeepSLDA_Plastic_Q15Q7    | AIA=81.27+/-0.32 | Last=72.50+/-0.02 | Fail=0/12
+  kws_zero20 | cil       | DeepSLDA_Plastic_Q7Q7     | AIA=79.98+/-0.30 | Last=70.77+/-0.12 | Fail=12/12
+  kws_zero20 | cil       | FeCAM_Shared_FP32         | AIA=78.14+/-0.17 | Last=68.57+/-0.04 | Fail=0/12
+  kws_zero20 | cil       | FeCAM_PerClass_OOM        | AIA=81.70+/-0.31 | Last=73.60+/-0.01 | Fail=0/12
+  kws_zero20 | cil       | TinyACL_v3_QA-OAS_Q15Q7   | AIA=84.04+/-0.69 | Last=76.24+/-0.05 | Fail=0/12
+  kws_zero20 | cil       | TinyACL_v3_QA-OAS_Q15Q15  | AIA=84.46+/-0.60 | Last=76.62+/-0.07 | Fail=0/12
+  kws_zero20 | cil       | TinyACL_v3_FP32_Ref       | AIA=84.54+/-0.59 | Last=76.69+/-0.01 | Fail=0/12
+  kws_zero20 | si_blurry | O-FSCIL_Proto_INT8        | AIA=64.85+/-0.86 | Last=58.51+/-1.90 | Fail=0/12
+  kws_zero20 | si_blurry | SeedRP512_CORE-ACL_r32    | AIA=65.89+/-1.87 | Last=63.66+/-2.63 | Fail=0/12
+  kws_zero20 | si_blurry | Raw_Ridge_M=D_Q15         | AIA=52.12+/-1.13 | Last=44.49+/-3.76 | Fail=0/12
+  kws_zero20 | si_blurry | DeepSLDA_Fixed_FP32       | AIA=73.91+/-0.51 | Last=68.47+/-0.73 | Fail=0/12
+  kws_zero20 | si_blurry | DeepSLDA_Plastic_FP32     | AIA=76.09+/-0.07 | Last=71.54+/-0.25 | Fail=0/12
+  kws_zero20 | si_blurry | DeepSLDA_Plastic_Q15Q7    | AIA=76.01+/-0.16 | Last=71.39+/-0.31 | Fail=0/12
+  kws_zero20 | si_blurry | DeepSLDA_Plastic_Q7Q7     | AIA=74.46+/-0.50 | Last=69.68+/-0.44 | Fail=12/12
+  kws_zero20 | si_blurry | FeCAM_Shared_FP32         | AIA=72.50+/-0.33 | Last=67.18+/-0.52 | Fail=0/12
+  kws_zero20 | si_blurry | FeCAM_PerClass_OOM        | AIA=75.31+/-0.61 | Last=72.11+/-0.67 | Fail=0/12
+  kws_zero20 | si_blurry | TinyACL_v3_QA-OAS_Q15Q7   | AIA=79.33+/-0.27 | Last=75.41+/-0.47 | Fail=0/12
+  kws_zero20 | si_blurry | TinyACL_v3_QA-OAS_Q15Q15  | AIA=79.60+/-0.13 | Last=75.69+/-0.51 | Fail=0/12
+  kws_zero20 | si_blurry | TinyACL_v3_FP32_Ref       | AIA=79.74+/-0.14 | Last=75.71+/-0.54 | Fail=0/12
+[2026-12-15 19:24:43] >>> START [p1_3_kws_ridge]
+[2026-12-15 19:25:01] <<< DONE  [p1_3_kws_ridge] (OK, 18s) | log=results/p1_rectification_20261215_191339/p1_3_kws_ridge.log
+--- [R-P1-3 AUDIO RAW RIDGE DIAGNOSIS (kws_all35 CIL, 3 Seeds)] ---
+  raw_fp32               | lam= 0.01 | AIA=86.59+/-1.74 | Last=74.17+/-1.78
+  raw_fp32               | lam=  0.1 | AIA=86.43+/-1.81 | Last=73.90+/-1.81
+  raw_fp32               | lam=  1.0 | AIA=85.28+/-2.03 | Last=72.08+/-2.00
+  raw_fp32               | lam= 10.0 | AIA=81.41+/-2.68 | Last=65.65+/-2.59
+  raw_fp32               | lam=100.0 | AIA=74.23+/-3.28 | Last=54.11+/-3.20
+  raw_fp32               | lam=500.0 | AIA=71.04+/-3.85 | Last=49.40+/-3.36
+  raw_q15                | lam= 0.01 | AIA=82.10+/-1.67 | Last=72.56+/-1.81
+  raw_q15                | lam=  0.1 | AIA=84.42+/-1.87 | Last=72.60+/-1.80
+  raw_q15                | lam=  1.0 | AIA=84.82+/-2.04 | Last=71.49+/-2.02
+  raw_q15                | lam= 10.0 | AIA=81.32+/-2.71 | Last=65.41+/-2.59
+  raw_q15                | lam=100.0 | AIA=74.22+/-3.30 | Last=54.09+/-3.20
+  raw_q15                | lam=500.0 | AIA=71.05+/-3.85 | Last=49.42+/-3.36
+  cos_head_q15           | lam= 0.01 | AIA=83.08+/-1.66 | Last=76.63+/-0.89
+  cos_head_q15           | lam=  0.1 | AIA=85.38+/-1.82 | Last=76.78+/-1.01
+  cos_head_q15           | lam=  1.0 | AIA=86.51+/-1.74 | Last=76.35+/-1.19
+  cos_head_q15           | lam= 10.0 | AIA=81.42+/-2.11 | Last=68.74+/-1.81
+  cos_head_q15           | lam=100.0 | AIA=75.43+/-2.68 | Last=56.81+/-2.62
+  cos_head_q15           | lam=500.0 | AIA=81.18+/-3.42 | Last=67.03+/-1.61
+  balanced_q15           | lam= 0.01 | AIA=86.42+/-1.58 | Last=75.75+/-1.32
+  balanced_q15           | lam=  0.1 | AIA=85.52+/-1.75 | Last=73.49+/-1.52
+  balanced_q15           | lam=  1.0 | AIA=79.92+/-1.93 | Last=63.42+/-2.33
+  balanced_q15           | lam= 10.0 | AIA=72.19+/-2.73 | Last=49.57+/-3.33
+  balanced_q15           | lam=100.0 | AIA=69.75+/-4.15 | Last=47.38+/-3.41
+  balanced_q15           | lam=500.0 | AIA=70.76+/-4.31 | Last=49.09+/-3.31
+  TinyACL_QA-OAS_Q15Q7   | lam=  0.0 | AIA=88.26+/-1.66 | Last=78.98+/-0.74
+[2026-12-15 19:25:01] ======================================================================
+[2026-12-15 19:25:01] PHASE P1 COMPLETE! All CSVs saved in: results/p1_rectification_20261215_191339
+-rw-r--r-- 1 root root 117K Dec 15 19:17 results/p1_rectification_20261215_191339/p1_1_oas_ablation_raw.csv
+-rw-r--r-- 1 root root  33K Dec 15 19:17 results/p1_rectification_20261215_191339/p1_1_oas_ablation_summary.csv
+-rw-r--r-- 1 root root 9.1K Dec 15 19:24 results/p1_rectification_20261215_191339/p1_2_kws_slda_fecam_raw.csv
+-rw-r--r-- 1 root root 4.2K Dec 15 19:24 results/p1_rectification_20261215_191339/p1_2_kws_slda_fecam_summary.csv
+-rw-r--r-- 1 root root  21K Dec 15 19:23 results/p1_rectification_20261215_191339/p1_2_vision_multiorder_raw.csv
+-rw-r--r-- 1 root root 8.4K Dec 15 19:23 results/p1_rectification_20261215_191339/p1_2_vision_multiorder_summary.csv
+-rw-r--r-- 1 root root 6.8K Dec 15 19:23 results/p1_rectification_20261215_191339/p1_2_vision_std_b50inc50_raw.csv
+-rw-r--r-- 1 root root 2.7K Dec 15 19:23 results/p1_rectification_20261215_191339/p1_2_vision_std_b50inc50_summary.csv
+-rw-r--r-- 1 root root  17K Dec 15 19:25 results/p1_rectification_20261215_191339/p1_3_kws_ridge_diag_raw.csv
+-rw-r--r-- 1 root root 7.7K Dec 15 19:25 results/p1_rectification_20261215_191339/p1_3_kws_ridge_diag_summary.csv
+[2026-12-15 19:25:01] View full summary: cat results/p1_rectification_20261215_191339/SUMMARY_P1.txt
+[2026-12-15 19:25:01] ======================================================================

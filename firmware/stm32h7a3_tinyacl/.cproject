@@ -44,6 +44,9 @@
 									<listOptionValue builtIn="false" value="STM32H7A3xxQ"/>
 									<listOptionValue builtIn="false" value="TINYACL_MAX_D=179"/>
 									<listOptionValue builtIn="false" value="TINYACL_MAX_K=100"/>
+									<listOptionValue builtIn="false" value="TINYACL_PROTO_BITS=7"/>
+									<listOptionValue builtIn="false" value="TINYACL_BENCH_NO_W_RAM"/>
+									<listOptionValue builtIn="false" value="TINYACL_ENABLE_E8_REAL_STREAM"/>
 								</option>
 								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.option.includepaths.1905310986" name="Include paths (-I)" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.option.includepaths" useByScannerDiscovery="false" valueType="includePath">
 									<listOptionValue builtIn="false" value="../Core/Inc"/>
@@ -132,6 +135,9 @@
 									<listOptionValue builtIn="false" value="STM32H7A3xxQ"/>
 									<listOptionValue builtIn="false" value="TINYACL_MAX_D=179"/>
 									<listOptionValue builtIn="false" value="TINYACL_MAX_K=100"/>
+									<listOptionValue builtIn="false" value="TINYACL_PROTO_BITS=7"/>
+									<listOptionValue builtIn="false" value="TINYACL_BENCH_NO_W_RAM"/>
+									<listOptionValue builtIn="false" value="TINYACL_ENABLE_E8_REAL_STREAM"/>
 								</option>
 								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.option.includepaths.1763533892" name="Include paths (-I)" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.option.includepaths" useByScannerDiscovery="false" valueType="includePath">
 									<listOptionValue builtIn="false" value="../Core/Inc"/>

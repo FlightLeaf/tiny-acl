@@ -7,7 +7,14 @@
 
 ---
 
-## 0. 阶段依赖总览
+## 0. 阶段依赖总览与实时销号台账
+
+| 阶段 | 工单覆盖 | 当前状态（2026-12-15 更新） | 关键验收证据 |
+| :---: | :--- | :---: | :--- |
+| **Phase P0** | `R-P0-1 ~ R-P0-5` | ✅ **100% 完成** | 统一 Peak SRAM 公式、`e0_verdict.json`、E1 同 ckpt 复验、H7A3 原始日志与 `results_summary/` 入库（commit `5b8502b`） |
+| **Phase P1** | `R-P1-1 ~ R-P1-4` | ✅ **100% 完成** | `OAS-only (c_q=0)` Q7 **72/72 失败 vs `QA-OAS (c_q=2)` 0/72**；补齐 `Deep SLDA` + `FeCAM` + 视觉多类序 3-Seed + 标准 `B50-Inc50` + 音频 KWS 3-Seed + `Raw Ridge` 归因审计；Fig.1–4 & Table 1–4 一键重生成 |
+| **Phase P2** | `R-P2-1 ~ R-P2-4` | ✅ **代码与 5 套 Host 门控 + E8-Full 仿真全过**<br>⏳ **待 H7A3 板载烧录回传日志** | 真 Bank-2 Flash HAL（`tinyacl_flash_h7.{h,c}`, MPU Non-Cacheable）、零 W-RAM XIP、`Q15/Q15` C99 (`1.51e-5`)、`0xA5` 栈涂色、10 任务真实 CIFAR-100 `E8-Full` Host Flash 仿真 `d=0.000 pp` |
+| **Phase P3** | `R-P3-1 ~ R-P3-3` | ⏳ **待硬件到货** | `NUCLEO-F412ZG (256 KB SRAM1) + INA219` 终测与英文投稿定稿 |
 
 ```mermaid
 flowchart LR

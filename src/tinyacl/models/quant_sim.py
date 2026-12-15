@@ -111,7 +111,10 @@ def quantize_tensor_fixed_point(
         return torch.clamp(torch.round(x / scale), -qmax, qmax) * scale
     if p == "q15":
         qmax = float((1 << 15) - 1)
-        scale = x.detach().abs().max().clamp(min=1e-12) / qmax
+        if x.ndim >= 2 and block_dim is not None:
+            scale = x.detach().abs().amax(dim=block_dim, keepdim=True).clamp(min=1e-12) / qmax
+        else:
+            scale = x.detach().abs().max().clamp(min=1e-12) / qmax
         return torch.clamp(torch.round(x / scale), -qmax, qmax) * scale
     if p == "q12":
         qmax = float((1 << 11) - 1)

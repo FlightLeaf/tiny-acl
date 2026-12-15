@@ -52,6 +52,7 @@ def run_pytorch_reference_and_export(
     samples_per_task: int = 48,
     num_test: int = 32,
     c_q: float = 2.0,
+    proto_bits: int = 7,
     seed: int = 42,
 ) -> dict:
     """Run exact Chan/Welford PSD Q15/Q7 + Wigner QA-OAS reference in PyTorch and emit C99 header.
@@ -122,7 +123,8 @@ def run_pytorch_reference_and_export(
                 delta_S = delta_S + (n_old * m_c / (n_old + m_c)) * torch.outer(diff, diff)
 
         A = quantize_tensor_fixed_point(A + delta_S, precision="q15")
-        C = quantize_tensor_fixed_point(C + zf.T @ Y, precision="q7", block_dim=0)
+        gamma_prec = "q15" if proto_bits == 15 else "q7"
+        C = quantize_tensor_fixed_point(C + zf.T @ Y, precision=gamma_prec, block_dim=0)
         counts = counts + Y.sum(dim=0)
         N_total += float(zf.shape[0])
 
@@ -168,6 +170,7 @@ def run_pytorch_reference_and_export(
         "",
         f"#define TINYACL_GOLDEN_D          ({D}u)",
         f"#define TINYACL_GOLDEN_K          ({K}u)",
+        f"#define TINYACL_GOLDEN_PROTO_BITS ({proto_bits}u)",
         f"#define TINYACL_GOLDEN_CQ         ({c_q:.6e}f)",
         f"#define TINYACL_GOLDEN_NUM_TASKS  ({num_tasks}u)",
         f"#define TINYACL_GOLDEN_NUM_TEST   ({num_test}u)",
@@ -203,6 +206,7 @@ def main() -> None:
     parser.add_argument("--samples-per-task", type=int, default=48)
     parser.add_argument("--num-test", type=int, default=32)
     parser.add_argument("--cq", type=float, default=2.0)
+    parser.add_argument("--proto-bits", type=int, default=7, choices=[7, 15])
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
 
@@ -214,6 +218,7 @@ def main() -> None:
         samples_per_task=args.samples_per_task,
         num_test=args.num_test,
         c_q=args.cq,
+        proto_bits=args.proto_bits,
         seed=args.seed,
     )
     print("[export_v3_golden] Exported:", info)

@@ -1,9 +1,12 @@
 /*
- * Host Gate G4 Bit-Exact Verification Harness for TinyACL v3.0 C99 Engine.
+ * Host Gate G4 Bit-Exact & Dual-Sector A/B NOR Flash Verification Harness (TinyACL v3.0).
  * Verifies:
- *   1. Exact static SRAM footprint (<256 KB budget audit, 0 malloc).
- *   2. Bit-exactness vs PyTorch golden vectors (W, bias, logits, Top-1, alpha_eff).
- *   3. Dual-Sector A/B Ping-Pong Flash CRC32 integrity round-trip.
+ *   1. Exact static SRAM footprint (<256 KB budget audit, 0 malloc, 0 W RAM buffer!).
+ *   2. Supports BOTH Q15/Q7 (TINYACL_PROTO_BITS=7) and Q15/Q15 (TINYACL_PROTO_BITS=15).
+ *   3. Real NOR Flash streaming commit (erase-before-write + 16-byte word alignment) & XIP W inference.
+ *   4. Bit-exactness vs PyTorch golden vectors (alpha_eff, W, bias, logits, Top-1).
+ *   5. Dual-Sector A/B Ping-Pong generation advance (Slot 0 -> Slot 1) + torn-write fault injection
+ *      proving automatic power-loss rollback to the intact prior slot.
  */
 
 #include <math.h>
@@ -11,41 +14,37 @@
 #include <string.h>
 #include <time.h>
 
-#include "tinyacl_v3_golden.h"
+#include "tinyacl_flash_sim.h"
 #include "tinyacl_v3.h"
+#include "tinyacl_v3_golden.h"
 
-/* Static allocation (zero heap / zero malloc — mirrors STM32 .bss placement) */
+/* Static MCU SRAM allocation (zero heap / zero malloc / ZERO W RAM buffer!) */
 static tinyacl_state_t     g_state;
 static tinyacl_workspace_t g_workspace;
-static float               g_W_flash_sim[TINYACL_MAX_K * TINYACL_MAX_D];
 
-static void emit_to_flash_sim(
-    uint16_t class_id,
-    const float *w_col,
-    float bias_c,
-    uint16_t feat_dim,
-    void *user_ctx
-) {
-    (void)bias_c;
-    float *dst = (float *)user_ctx;
-    memcpy(&dst[(size_t)class_id * (size_t)feat_dim], w_col, (size_t)feat_dim * sizeof(float));
-}
+/* Simulated external NOR Flash memory (models STM32 Flash Bank 2 A/B slots, NOT SRAM!) */
+static tinyacl_flash_sim_t g_flash_sim;
 
 int main(void) {
     const uint16_t D = TINYACL_GOLDEN_D;
     const uint16_t K = TINYACL_GOLDEN_K;
 
     printf("================ [Host Gate G4: TinyACL v3.0 C99 Verification] ================\n");
-    printf("Compile-time bounds: MAX_D=%u, MAX_K=%u | Active: D=%u, K=%u\n",
-           (unsigned)TINYACL_MAX_D, (unsigned)TINYACL_MAX_K, (unsigned)D, (unsigned)K);
-    printf("Static SRAM Audit (ZERO malloc):\n");
+    printf("Config: MAX_D=%u, MAX_K=%u, PROTO_BITS=%d (Q15_S + Q%d_C) | Active: D=%u, K=%u\n",
+           (unsigned)TINYACL_MAX_D, (unsigned)TINYACL_MAX_K,
+           (int)TINYACL_PROTO_BITS, (int)TINYACL_PROTO_BITS,
+           (unsigned)D, (unsigned)K);
+    printf("Static SRAM Audit (ZERO malloc, ZERO W RAM buffer):\n");
     printf("  sizeof(tinyacl_state_t)     = %7zu B (%.2f KB) [Persistent]\n",
            sizeof(tinyacl_state_t), (double)sizeof(tinyacl_state_t) / 1024.0);
     printf("  sizeof(tinyacl_workspace_t) = %7zu B (%.2f KB) [Overlays Forward Arena]\n",
            sizeof(tinyacl_workspace_t), (double)sizeof(tinyacl_workspace_t) / 1024.0);
-    printf("  Combined (Worst-Case No-Overlay) = %.2f KB (< 256 KB: %s)\n",
-           (double)(sizeof(tinyacl_state_t) + sizeof(tinyacl_workspace_t)) / 1024.0,
-           (sizeof(tinyacl_state_t) + sizeof(tinyacl_workspace_t) < 256u * 1024u) ? "PASS" : "FAIL");
+    printf("  State + Workspace (+ 13 KB Stack/HAL) = %.2f KB (< 256 KB: %s)\n",
+           (double)(sizeof(tinyacl_state_t) + sizeof(tinyacl_workspace_t)) / 1024.0 + 13.0,
+           (sizeof(tinyacl_state_t) + sizeof(tinyacl_workspace_t) + 13u * 1024u < 256u * 1024u) ? "PASS" : "FAIL");
+
+    tinyacl_flash_hal_t flash_hal;
+    tinyacl_flash_sim_init(&g_flash_sim, &flash_hal);
 
     if (tinyacl_init(&g_state, D, K, TINYACL_GOLDEN_CQ) != 0) {
         fprintf(stderr, "ERROR: tinyacl_init failed!\n");
@@ -68,23 +67,35 @@ int main(void) {
         offset += n_t;
     }
 
+    /* Commit Gen 1 to Flash Slot 0 (Bank A) via zero-W-RAM streaming */
     tinyacl_solve_info_t info;
     memset(&info, 0, sizeof(info));
+    uint8_t slot1 = 255u;
+    uint32_t gen1 = 0u;
+    const float *w_xip = NULL;
+
     clock_t t0 = clock();
-    if (tinyacl_consolidate(&g_state, &g_workspace, emit_to_flash_sim, g_W_flash_sim, &info) != 0) {
-        fprintf(stderr, "ERROR: tinyacl_consolidate failed!\n");
+    int rc = tinyacl_flash_consolidate_and_commit(
+        &g_state, &g_workspace, &flash_hal, &info, &slot1, &gen1, &w_xip
+    );
+    double solve_ms = 1000.0 * (double)(clock() - t0) / (double)CLOCKS_PER_SEC;
+    if (rc != 0 || w_xip == NULL) {
+        fprintf(stderr, "ERROR: tinyacl_flash_consolidate_and_commit (Gen 1) failed: rc=%d\n", rc);
         return 1;
     }
-    double solve_ms = 1000.0 * (double)(clock() - t0) / (double)CLOCKS_PER_SEC;
 
-    printf("Consolidation Diagnostics:\n");
-    printf("  alpha_oas   = %.6e | alpha_quant = %.6e | alpha_eff = %.6e (PyTorch: %.6e)\n",
-           (double)info.alpha_oas, (double)info.alpha_quant,
-           (double)info.alpha_eff, (double)TINYACL_GOLDEN_ALPHA_EFF);
-    printf("  chol_retries = %u | host_solve_time = %.3f ms\n",
-           (unsigned)info.chol_retries, solve_ms);
+    /* Simulate cold reboot: zero RAM state and recover strictly from NOR Flash */
+    memset(&g_state, 0, sizeof(g_state));
+    uint8_t rec_slot = 255u;
+    uint32_t rec_gen = 0u;
+    const float *rec_w_xip = NULL;
+    if (tinyacl_flash_recover(&flash_hal, &g_state, &rec_slot, &rec_gen, &rec_w_xip) != 0 ||
+        rec_slot != slot1 || rec_gen != gen1 || rec_w_xip == NULL) {
+        fprintf(stderr, "ERROR: Cold-boot Flash recovery failed!\n");
+        return 1;
+    }
 
-    /* Compare W (column-major [K x D]) and bias [K] against PyTorch golden */
+    /* Compare Flash-XIP W_cols and recovered bias against PyTorch golden */
     float max_w_err = 0.0f;
     float max_b_err = 0.0f;
     for (uint16_t c = 0u; c < K; ++c) {
@@ -94,21 +105,21 @@ int main(void) {
         }
         for (uint16_t i = 0u; i < D; ++i) {
             size_t idx = (size_t)c * (size_t)D + (size_t)i;
-            float we = fabsf(g_W_flash_sim[idx] - TINYACL_GOLDEN_W_COLS[idx]);
+            float we = fabsf(rec_w_xip[idx] - TINYACL_GOLDEN_W_COLS[idx]);
             if (we > max_w_err) {
                 max_w_err = we;
             }
         }
     }
 
-    /* Compare test logits and Top-1 predictions */
+    /* Predict strictly from Flash XIP pointer `rec_w_xip` (NEVER golden W!) */
     float logits[TINYACL_MAX_K];
     float max_logit_err = 0.0f;
     float max_logit_mag = 1.0f;
     uint32_t top1_match = 0u;
     for (uint32_t n = 0u; n < TINYACL_GOLDEN_NUM_TEST; ++n) {
         int32_t pred = tinyacl_predict_one(
-            &g_state, g_W_flash_sim,
+            &g_state, rec_w_xip,
             &TINYACL_GOLDEN_TEST_FEATS[(size_t)n * (size_t)D],
             logits
         );
@@ -136,26 +147,52 @@ int main(void) {
     }
     const float max_rel_logit_err = max_logit_err / max_logit_mag;
 
-    /* Verify Ping-Pong Flash CRC32 record integrity */
-    tinyacl_flash_header_t hdr;
-    tinyacl_make_flash_header(&g_state, 1u, &hdr);
-    int crc_ok = tinyacl_verify_flash_record(&hdr, &g_state);
+    /* Dual-Sector A/B Ping-Pong Power-Loss Rollback Test:
+     * Commit Gen 2 to Slot 1 (Bank B), then corrupt a byte inside Slot 1 (torn write)
+     * and verify `tinyacl_flash_recover` cleanly rolls back to Slot 0 (Gen 1)! */
+    uint8_t slot2 = 255u;
+    uint32_t gen2 = 0u;
+    const float *w_xip2 = NULL;
+    int rc2 = tinyacl_flash_consolidate_and_commit(
+        &g_state, &g_workspace, &flash_hal, NULL, &slot2, &gen2, &w_xip2
+    );
+    int pingpong_ok = (rc2 == 0) && (slot2 != slot1) && (gen2 == gen1 + 1u);
 
-    printf("Bit-Exactness vs PyTorch Golden:\n");
-    printf("  max_abs_W_err     = %.6e\n", (double)max_w_err);
-    printf("  max_abs_bias_err  = %.6e\n", (double)max_b_err);
-    printf("  max_abs_logit_err = %.6e | max_rel_logit_err = %.6e (Gate G4 target: rel < 1e-4)\n",
+    /* Inject simulated torn-write bit flip into Slot 1 W payload */
+    tinyacl_flash_sim_corrupt_byte(&g_flash_sim, slot2, tinyacl_flash_w_offset() + 64u);
+    uint8_t rb_slot = 255u;
+    uint32_t rb_gen = 0u;
+    const float *rb_w = NULL;
+    int rb_rc = tinyacl_flash_recover(&flash_hal, &g_state, &rb_slot, &rb_gen, &rb_w);
+    int rollback_ok = (rb_rc == 0) && (rb_slot == slot1) && (rb_gen == gen1) && (rb_w != NULL);
+
+    printf("Consolidation & Flash A/B Diagnostics:\n");
+    printf("  alpha_oas   = %.6e | alpha_quant = %.6e | alpha_eff = %.6e (PyTorch: %.6e)\n",
+           (double)info.alpha_oas, (double)info.alpha_quant,
+           (double)info.alpha_eff, (double)TINYACL_GOLDEN_ALPHA_EFF);
+    printf("  chol_retries = %u | host_solve+flash_time = %.3f ms\n",
+           (unsigned)info.chol_retries, solve_ms);
+    printf("  A/B Ping-Pong (Slot %u Gen %u -> Slot %u Gen %u): %s | Torn-Write Rollback -> Slot %u Gen %u: %s\n",
+           (unsigned)slot1, (unsigned)gen1, (unsigned)slot2, (unsigned)gen2,
+           pingpong_ok ? "PASS" : "FAIL",
+           (unsigned)rb_slot, (unsigned)rb_gen,
+           rollback_ok ? "PASS" : "FAIL");
+    printf("  Flash stats: erases=[A:%u, B:%u] | programmed=[A:%u B, B:%u B]\n",
+           (unsigned)g_flash_sim.erase_count[0], (unsigned)g_flash_sim.erase_count[1],
+           (unsigned)g_flash_sim.program_bytes[0], (unsigned)g_flash_sim.program_bytes[1]);
+    printf("Bit-Exactness vs PyTorch Golden (Cold-Boot Flash XIP Readback):\n");
+    printf("  max_abs_W_err     = %.6e | max_abs_bias_err = %.6e\n", (double)max_w_err, (double)max_b_err);
+    printf("  max_abs_logit_err = %.6e | max_rel_logit_err = %.6e (Gate G4 target: < 1e-4)\n",
            (double)max_logit_err, (double)max_rel_logit_err);
     printf("  top1_match        = %u / %u (%.2f%%)\n",
            (unsigned)top1_match, (unsigned)TINYACL_GOLDEN_NUM_TEST,
            100.0 * (double)top1_match / (double)TINYACL_GOLDEN_NUM_TEST);
-    printf("  flash_crc32_check = %s (crc=0x%08X, payload=%u B)\n",
-           crc_ok ? "PASS" : "FAIL", (unsigned)hdr.crc32, (unsigned)hdr.payload_bytes);
 
     int pass = (info.chol_retries == 0u) &&
                (max_rel_logit_err < 1.0e-4f) &&
                (top1_match == TINYACL_GOLDEN_NUM_TEST) &&
-               (crc_ok == 1);
+               pingpong_ok &&
+               rollback_ok;
     printf("================ [Gate G4 Result: %s] ================\n", pass ? "PASS" : "FAIL");
     return pass ? 0 : 1;
 }

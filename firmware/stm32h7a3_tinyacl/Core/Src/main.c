@@ -22,6 +22,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include <stdio.h>
+#include "tinyacl_flash_h7.h"
 #include "tinyacl_stm32_bench.h"
 #include "vcp_printf.h"
 
@@ -81,6 +82,9 @@ static void tinyacl_energy_gpio_trigger(int level)
   }
 }
 
+static tinyacl_flash_h7_ctx_t g_flash_h7_ctx;
+static tinyacl_flash_hal_t    g_flash_hal;
+
 static void tinyacl_run_once_with_leds(void)
 {
   tinyacl_bench_result_t bench_res;
@@ -88,15 +92,49 @@ static void tinyacl_run_once_with_leds(void)
   BSP_LED_Off(LED_YELLOW);
   BSP_LED_Off(LED_RED);
 
+  tinyacl_flash_h7_init(&g_flash_h7_ctx, &g_flash_hal);
+
   int rc = tinyacl_run_stm32_benchmark(
       SystemCoreClock,
       tinyacl_vcp_print,
       tinyacl_energy_gpio_trigger,
+      &g_flash_hal,
       500u,
       &bench_res
   );
 
-  if (rc == 0)
+  const uint32_t g7_commits = g_flash_h7_ctx.erase_count[0] + g_flash_h7_ctx.erase_count[1];
+  const double g7_div = (g7_commits > 0u) ? (double)g7_commits : 1.0;
+  printf("[H7A3 Bank2 Flash G7a] erases=[A:%lu, B:%lu] | prog=[A:%lu B, B:%lu B] | avg_erase=%.2f ms | avg_prog=%.2f ms | err=0x%08lX\r\n",
+         (unsigned long)g_flash_h7_ctx.erase_count[0],
+         (unsigned long)g_flash_h7_ctx.erase_count[1],
+         (unsigned long)g_flash_h7_ctx.program_bytes[0],
+         (unsigned long)g_flash_h7_ctx.program_bytes[1],
+         (double)g_flash_h7_ctx.total_erase_cycles * 1000.0 / ((double)SystemCoreClock * g7_div),
+         (double)g_flash_h7_ctx.total_program_cycles * 1000.0 / ((double)SystemCoreClock * g7_div),
+         (unsigned long)g_flash_h7_ctx.last_hal_error);
+
+  int rc_e8 = 0;
+#ifdef TINYACL_ENABLE_E8_REAL_STREAM
+  tinyacl_flash_h7_reset_stats(&g_flash_h7_ctx);
+  tinyacl_e8_result_t e8_res;
+  rc_e8 = tinyacl_run_e8_real_stream(
+      SystemCoreClock,
+      tinyacl_vcp_print,
+      &g_flash_hal,
+      &e8_res
+  );
+  printf("[H7A3 Bank2 Flash E8]  erases=[A:%lu, B:%lu] | prog=[A:%lu B, B:%lu B] | avg_erase=%.2f ms | avg_prog=%.2f ms | err=0x%08lX\r\n",
+         (unsigned long)g_flash_h7_ctx.erase_count[0],
+         (unsigned long)g_flash_h7_ctx.erase_count[1],
+         (unsigned long)g_flash_h7_ctx.program_bytes[0],
+         (unsigned long)g_flash_h7_ctx.program_bytes[1],
+         (double)g_flash_h7_ctx.total_erase_cycles * 1000.0 / ((double)SystemCoreClock * 10.0),
+         (double)g_flash_h7_ctx.total_program_cycles * 1000.0 / ((double)SystemCoreClock * 10.0),
+         (unsigned long)g_flash_h7_ctx.last_hal_error);
+#endif
+
+  if (rc == 0 && rc_e8 == 0)
   {
     BSP_LED_On(LED_GREEN);
   }
@@ -175,7 +213,7 @@ int main(void)
   /* printf already reaches USART3 / ST-LINK VCP through BSP COM1 (115200 8N1),
    * so only stdout unbuffering is needed before running TinyACL v3.0. */
   vcp_printf_init();
-  printf("\r\n[NUCLEO-H7A3ZI-Q] TinyACL v3.0 Bare-Metal Verification (280 MHz, SMPS)\r\n");
+  printf("\r\n[NUCLEO-H7A3ZI-Q] TinyACL v3.0 Phase P2 Bare-Metal Verification (280 MHz, SMPS, Bank2 Flash XIP)\r\n");
   printf("fmt-check: [%.6f] (must read 1.500000)\r\n", 1.5);
 
   tinyacl_run_once_with_leds();
@@ -321,6 +359,24 @@ void MPU_Config(void)
   MPU_InitStruct.IsBufferable = MPU_ACCESS_NOT_BUFFERABLE;
 
   HAL_MPU_ConfigRegion(&MPU_InitStruct);
+
+  /* Region 1: Bank 2 Dual-Sector Ping-Pong Flash slots (0x08180000..0x081FFFFF, 512 KB)
+   * Configured as Normal Non-Cacheable (TEX=1, C=0, B=0) per ST AN4838/AN4839 so 128-bit
+   * HAL_FLASH_Program flashwords bypass Cortex-M7 Write-Back D-Cache and XIP reads are
+   * always coherent without speculative cache-line fills during erase/program. */
+  MPU_InitStruct.Enable           = MPU_REGION_ENABLE;
+  MPU_InitStruct.Number           = MPU_REGION_NUMBER1;
+  MPU_InitStruct.BaseAddress      = 0x08180000UL;
+  MPU_InitStruct.Size             = MPU_REGION_SIZE_512KB;
+  MPU_InitStruct.SubRegionDisable = 0x00;
+  MPU_InitStruct.TypeExtField     = MPU_TEX_LEVEL1;
+  MPU_InitStruct.AccessPermission = MPU_REGION_FULL_ACCESS;
+  MPU_InitStruct.DisableExec      = MPU_INSTRUCTION_ACCESS_DISABLE;
+  MPU_InitStruct.IsShareable      = MPU_ACCESS_NOT_SHAREABLE;
+  MPU_InitStruct.IsCacheable      = MPU_ACCESS_NOT_CACHEABLE;
+  MPU_InitStruct.IsBufferable     = MPU_ACCESS_NOT_BUFFERABLE;
+  HAL_MPU_ConfigRegion(&MPU_InitStruct);
+
   /* Enables the MPU */
   HAL_MPU_Enable(MPU_PRIVILEGED_DEFAULT);
 

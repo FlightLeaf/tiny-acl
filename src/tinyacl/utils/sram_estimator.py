@@ -272,7 +272,20 @@ def unified_method_sram_kb(
     if method in ("TinyACL_v3_QA-OAS_Q15Q15", "TinyACL_v3_QA-Cond_Q15Q15"):
         st, _, pk = estimate_welford_tinyacl_sram(feat_dim, num_classes, forward_arena_kb, "q15", "q15", stack_kb, hal_kb)
         return st, pk
-    if method == "TinyACL_v3_FP32_Upper":
+    if method in ("TinyACL_v3_FP32_Upper", "TinyACL_v3_FP32_Ref", "DeepSLDA_Plastic_FP32", "DeepSLDA_Fixed_FP32", "FeCAM_Shared_FP32"):
         st, _, pk = estimate_welford_tinyacl_sram(feat_dim, num_classes, forward_arena_kb, "fp32", "fp32", stack_kb, hal_kb)
         return st, pk
+    if method == "DeepSLDA_Plastic_Q15Q7":
+        st, _, pk = estimate_welford_tinyacl_sram(feat_dim, num_classes, forward_arena_kb, "q15", "q7", stack_kb, hal_kb)
+        return st, pk
+    if method == "DeepSLDA_Plastic_Q7Q7":
+        st, _, pk = estimate_welford_tinyacl_sram(feat_dim, num_classes, forward_arena_kb, "q7", "q7", stack_kb, hal_kb)
+        return st, pk
+    if method == "FeCAM_PerClass_OOM":
+        # Per-class FP32 covariance matrices: K * D*(D+1)/2 * 4 B + prototypes K*D*4 B
+        tri = (feat_dim * (feat_dim + 1)) // 2
+        st_kb = round((num_classes * (tri + feat_dim) * 4) / 1024.0, 1)
+        ws_kb = round(((tri + 3 * feat_dim) * 4) / 1024.0, 2)
+        pk_kb = round(st_kb + max(forward_arena_kb, ws_kb) + overhead_kb, 1)
+        return st_kb, pk_kb
     return None, None
