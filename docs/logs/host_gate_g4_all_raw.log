@@ -1,0 +1,279 @@
+# Offline C99 Host Gate G4/G7a/E8-Val Verbatim Verification Log (Gate A — Round 2)
+# Generated strictly offline from committed independent golden headers (zero Python regeneration).
+
+======================================================================
+COMPILER: GCC (gcc.exe (MinGW-W64 x86_64-ucrt-posix-seh, built by Brecht Sanders, r3) 16.2.0)
+======================================================================
+
+>>> [GCC :: test_d179]
+================ [Host Gate G4: TinyACL v3.0 C99 Verification] ================
+Config: MAX_D=179, MAX_K=100, PROTO_BITS=7 (Q15_S + Q7_C) | Active: D=179, K=100 | Golden: tinyacl_v3_golden_d179_q7.h (D=179, Q7)
+Static SRAM Audit (ZERO malloc, ZERO W RAM buffer):
+  sizeof(tinyacl_state_t)     =   51336 B (50.13 KB) [Persistent]
+  sizeof(tinyacl_workspace_t) =   66588 B (65.03 KB) [Overlays Forward Arena]
+  State + Workspace (+ 13 KB Stack/HAL) = 128.16 KB (< 256 KB: PASS)
+Consolidation & Flash A/B Diagnostics:
+  alpha_oas   = 6.960268e-05 | alpha_quant = 9.904248e-07 | alpha_eff = 7.059311e-05 (PyTorch: 7.059315e-05)
+  chol_retries = 0 | host_solve+flash_time = 4.000 ms
+  A/B Ping-Pong (Slot 0 Gen 1 -> Slot 1 Gen 2): PASS | Torn-Write Rollback -> Slot 0 Gen 1: PASS
+  Flash stats: erases=[A:1, B:1] | programmed=[A:122976 B, B:122976 B]
+Bit-Exactness vs PyTorch Golden (Cold-Boot Flash XIP Readback):
+  max_abs_W_err     = 3.491211e-02 | max_abs_bias_err = 4.882812e-03
+  max_abs_logit_err = 1.623535e-02 | max_rel_logit_err = 8.052569e-06 (Gate G4 target: < 1e-4)
+  top1_match        = 32 / 32 (100.00%)
+================ [Gate G4 Result: PASS] ================
+
+>>> [GCC :: test_d192]
+================ [Host Gate G4: TinyACL v3.0 C99 Verification] ================
+Config: MAX_D=192, MAX_K=100, PROTO_BITS=7 (Q15_S + Q7_C) | Active: D=192, K=100 | Golden: tinyacl_v3_golden_d192_q7.h (D=192, Q7)
+Static SRAM Audit (ZERO malloc, ZERO W RAM buffer):
+  sizeof(tinyacl_state_t)     =   57472 B (56.12 KB) [Persistent]
+  sizeof(tinyacl_workspace_t) =   76416 B (74.62 KB) [Overlays Forward Arena]
+  State + Workspace (+ 13 KB Stack/HAL) = 143.75 KB (< 256 KB: PASS)
+Consolidation & Flash A/B Diagnostics:
+  alpha_oas   = 6.145242e-05 | alpha_quant = 8.852790e-07 | alpha_eff = 6.233770e-05 (PyTorch: 6.233765e-05)
+  chol_retries = 0 | host_solve+flash_time = 5.000 ms
+  A/B Ping-Pong (Slot 0 Gen 1 -> Slot 1 Gen 2): PASS | Torn-Write Rollback -> Slot 0 Gen 1: PASS
+  Flash stats: erases=[A:1, B:1] | programmed=[A:134304 B, B:134304 B]
+Bit-Exactness vs PyTorch Golden (Cold-Boot Flash XIP Readback):
+  max_abs_W_err     = 4.819336e-01 | max_abs_bias_err = 5.004883e-02
+  max_abs_logit_err = 1.192627e-01 | max_rel_logit_err = 4.786926e-05 (Gate G4 target: < 1e-4)
+  top1_match        = 32 / 32 (100.00%)
+================ [Gate G4 Result: PASS] ================
+
+>>> [GCC :: test_d192_q15]
+================ [Host Gate G4: TinyACL v3.0 C99 Verification] ================
+Config: MAX_D=192, MAX_K=100, PROTO_BITS=15 (Q15_S + Q15_C) | Active: D=192, K=100 | Golden: tinyacl_v3_golden_d192_q15.h (D=192, Q15)
+Static SRAM Audit (ZERO malloc, ZERO W RAM buffer):
+  sizeof(tinyacl_state_t)     =   76672 B (74.88 KB) [Persistent]
+  sizeof(tinyacl_workspace_t) =   76416 B (74.62 KB) [Overlays Forward Arena]
+  State + Workspace (+ 13 KB Stack/HAL) = 162.50 KB (< 256 KB: PASS)
+Consolidation & Flash A/B Diagnostics:
+  alpha_oas   = 6.136292e-05 | alpha_quant = 8.846997e-07 | alpha_eff = 6.224761e-05 (PyTorch: 6.224740e-05)
+  chol_retries = 0 | host_solve+flash_time = 7.000 ms
+  A/B Ping-Pong (Slot 0 Gen 1 -> Slot 1 Gen 2): PASS | Torn-Write Rollback -> Slot 0 Gen 1: PASS
+  Flash stats: erases=[A:1, B:1] | programmed=[A:153504 B, B:153504 B]
+Bit-Exactness vs PyTorch Golden (Cold-Boot Flash XIP Readback):
+  max_abs_W_err     = 8.997002e-01 | max_abs_bias_err = 1.452637e-02
+  max_abs_logit_err = 3.759766e-02 | max_rel_logit_err = 1.506075e-05 (Gate G4 target: < 1e-4)
+  top1_match        = 32 / 32 (100.00%)
+================ [Gate G4 Result: PASS] ================
+
+>>> [GCC :: test_bench_nowram]
+
+
+================ [TinyACL v3.0 STM32 Bare-Metal Benchmark (P2)] ================
+
+CPU_HZ=100000000 | D=179 | K=100 | Q15_S + Q7_C + FP32_FPU + QA-OAS | W_mode=NOR_FLASH_XIP (0 B W RAM)
+
+[E5 SRAM] state=51336 B (50.13 KB) | workspace=66588 B (65.03 KB) | sum=115.16 KB (<256KB: PASS)
+
+[E5/E7 FLASH] A/B Commit Slot 0(Gen 1)->Slot 1(Gen 2) | full_commit=5.00 ms | XIP=PASS | PingPong=PASS
+
+[E5 STACK] TinyACL call-stack peak watermark = 2800 B (2.73 KB)
+
+[E6 DWT] sample_update = 0 cyc (0.000 ms) | batch_update(48) = 1 cyc (1.000 ms)
+
+[E6 DWT] consolidate   = 2 cyc (2.000 ms) | predict_head = 0 cyc (0.0000 ms)
+
+[Gate G7a] alpha_eff=7.059311e-05 | chol_retries=0 | max_rel_err=8.052569e-06 | top1=32/32 | XIP=PASS
+
+================ [STM32 Gate G7a Result: PASS] ================
+
+Host Flash Sim Totals: erases=[A:1, B:1] | programmed=[A:122976 B, B:122976 B]
+
+>>> [GCC :: test_e8_val]
+
+
+================ [TinyACL v3.0 STM32 Bare-Metal Benchmark (P2)] ================
+
+CPU_HZ=100000000 | D=179 | K=100 | Q15_S + Q7_C + FP32_FPU + QA-OAS | W_mode=NOR_FLASH_XIP (0 B W RAM)
+
+[E5 SRAM] state=51336 B (50.13 KB) | workspace=66588 B (65.03 KB) | sum=115.16 KB (<256KB: PASS)
+
+[E5/E7 FLASH] A/B Commit Slot 0(Gen 1)->Slot 1(Gen 2) | full_commit=4.00 ms | XIP=PASS | PingPong=PASS
+
+[E5 STACK] TinyACL call-stack peak watermark = 3264 B (3.19 KB)
+
+[E6 DWT] sample_update = 0 cyc (0.000 ms) | batch_update(48) = 0 cyc (0.000 ms)
+
+[E6 DWT] consolidate   = 2 cyc (2.000 ms) | predict_head = 0 cyc (0.0000 ms)
+
+[Gate G7a] alpha_eff=7.059311e-05 | chol_retries=0 | max_rel_err=8.052569e-06 | top1=32/32 | XIP=PASS
+
+================ [STM32 Gate G7a Result: PASS] ================
+
+
+
+================ [E8-Full: Real 10-Task CIFAR-100 On-Board Stream] ================
+
+Backbone=MobileNetV2-Tiny(W8A8) | D=179 K=100 | 10 tasks x 200 tr / 100 te | Zero-W-RAM Flash XIP
+
+  [E8 T0] Slot=A Gen= 3 | alpha=3.074e-04 ret=0 | Acc=80.00% (PT=80.00%, d=0.00) | upd=0.0ms commit=6.0ms
+
+  [E8 T1] Slot=B Gen= 4 | alpha=1.566e-04 ret=0 | Acc=80.00% (PT=80.00%, d=0.00) | upd=1.0ms commit=6.0ms
+
+  [E8 T2] Slot=A Gen= 5 | alpha=1.077e-04 ret=0 | Acc=79.67% (PT=79.67%, d=0.00) | upd=1.0ms commit=7.0ms
+
+  [E8 T3] Slot=B Gen= 6 | alpha=8.231e-05 ret=0 | Acc=76.50% (PT=76.50%, d=0.00) | upd=1.0ms commit=7.0ms
+
+  [E8 T4] Slot=A Gen= 7 | alpha=6.584e-05 ret=0 | Acc=74.40% (PT=74.40%, d=0.00) | upd=1.0ms commit=7.0ms
+
+  [E8 T5] Slot=B Gen= 8 | alpha=5.739e-05 ret=0 | Acc=67.17% (PT=67.17%, d=0.00) | upd=3.0ms commit=7.0ms
+
+  [E8 T6] Slot=A Gen= 9 | alpha=5.070e-05 ret=0 | Acc=59.86% (PT=59.86%, d=0.00) | upd=1.0ms commit=8.0ms
+
+  [E8 T7] Slot=B Gen=10 | alpha=4.555e-05 ret=0 | Acc=54.00% (PT=54.00%, d=0.00) | upd=1.0ms commit=8.0ms
+
+  [E8 T8] Slot=A Gen=11 | alpha=4.146e-05 ret=0 | Acc=50.11% (PT=50.11%, d=0.00) | upd=1.0ms commit=7.0ms
+
+  [E8 T9] Slot=B Gen=12 | alpha=3.823e-05 ret=0 | Acc=46.20% (PT=46.20%, d=0.00) | upd=1.0ms commit=8.0ms
+
+[E8-Full Summary] AIA=66.79% (PT=66.79%, d=0.000) | Last=46.20% (PT=46.20%, d=0.000)
+
+[E8-Full Flash] 10x A/B PingPong=PASS | ColdBootRecovery(Slot B Gen 12)=46.20% (PASS) | Retries=0
+
+================ [E8-Full Real CIFAR-100 Gate: PASS] ================
+
+Host Flash Sim Totals: erases=[A:6, B:6] | programmed=[A:737856 B, B:737856 B]
+
+>>> [GCC :: negative_mismatch_guard] PASS (rejected at compile time: D:\Desktop\L-model\tiny-acl\firmware\tinyacl_mcu\test_host_bitexact.c:25:2: error: #error "TINYACL_GOLDEN_D mismatches TINYACL_MAX_D! Bind the matching golden header.")
+
+======================================================================
+COMPILER: Clang ((built by Brecht Sanders, r3) clang version 23.1.3)
+======================================================================
+
+>>> [Clang :: test_d179]
+================ [Host Gate G4: TinyACL v3.0 C99 Verification] ================
+Config: MAX_D=179, MAX_K=100, PROTO_BITS=7 (Q15_S + Q7_C) | Active: D=179, K=100 | Golden: tinyacl_v3_golden_d179_q7.h (D=179, Q7)
+Static SRAM Audit (ZERO malloc, ZERO W RAM buffer):
+  sizeof(tinyacl_state_t)     =   51336 B (50.13 KB) [Persistent]
+  sizeof(tinyacl_workspace_t) =   66588 B (65.03 KB) [Overlays Forward Arena]
+  State + Workspace (+ 13 KB Stack/HAL) = 128.16 KB (< 256 KB: PASS)
+Consolidation & Flash A/B Diagnostics:
+  alpha_oas   = 6.960268e-05 | alpha_quant = 9.904248e-07 | alpha_eff = 7.059311e-05 (PyTorch: 7.059315e-05)
+  chol_retries = 0 | host_solve+flash_time = 4.000 ms
+  A/B Ping-Pong (Slot 0 Gen 1 -> Slot 1 Gen 2): PASS | Torn-Write Rollback -> Slot 0 Gen 1: PASS
+  Flash stats: erases=[A:1, B:1] | programmed=[A:122976 B, B:122976 B]
+Bit-Exactness vs PyTorch Golden (Cold-Boot Flash XIP Readback):
+  max_abs_W_err     = 3.491211e-02 | max_abs_bias_err = 4.882812e-03
+  max_abs_logit_err = 1.623535e-02 | max_rel_logit_err = 8.052569e-06 (Gate G4 target: < 1e-4)
+  top1_match        = 32 / 32 (100.00%)
+================ [Gate G4 Result: PASS] ================
+
+>>> [Clang :: test_d192]
+================ [Host Gate G4: TinyACL v3.0 C99 Verification] ================
+Config: MAX_D=192, MAX_K=100, PROTO_BITS=7 (Q15_S + Q7_C) | Active: D=192, K=100 | Golden: tinyacl_v3_golden_d192_q7.h (D=192, Q7)
+Static SRAM Audit (ZERO malloc, ZERO W RAM buffer):
+  sizeof(tinyacl_state_t)     =   57472 B (56.12 KB) [Persistent]
+  sizeof(tinyacl_workspace_t) =   76416 B (74.62 KB) [Overlays Forward Arena]
+  State + Workspace (+ 13 KB Stack/HAL) = 143.75 KB (< 256 KB: PASS)
+Consolidation & Flash A/B Diagnostics:
+  alpha_oas   = 6.145242e-05 | alpha_quant = 8.852790e-07 | alpha_eff = 6.233770e-05 (PyTorch: 6.233765e-05)
+  chol_retries = 0 | host_solve+flash_time = 4.000 ms
+  A/B Ping-Pong (Slot 0 Gen 1 -> Slot 1 Gen 2): PASS | Torn-Write Rollback -> Slot 0 Gen 1: PASS
+  Flash stats: erases=[A:1, B:1] | programmed=[A:134304 B, B:134304 B]
+Bit-Exactness vs PyTorch Golden (Cold-Boot Flash XIP Readback):
+  max_abs_W_err     = 4.819336e-01 | max_abs_bias_err = 5.004883e-02
+  max_abs_logit_err = 1.192627e-01 | max_rel_logit_err = 4.786926e-05 (Gate G4 target: < 1e-4)
+  top1_match        = 32 / 32 (100.00%)
+================ [Gate G4 Result: PASS] ================
+
+>>> [Clang :: test_d192_q15]
+================ [Host Gate G4: TinyACL v3.0 C99 Verification] ================
+Config: MAX_D=192, MAX_K=100, PROTO_BITS=15 (Q15_S + Q15_C) | Active: D=192, K=100 | Golden: tinyacl_v3_golden_d192_q15.h (D=192, Q15)
+Static SRAM Audit (ZERO malloc, ZERO W RAM buffer):
+  sizeof(tinyacl_state_t)     =   76672 B (74.88 KB) [Persistent]
+  sizeof(tinyacl_workspace_t) =   76416 B (74.62 KB) [Overlays Forward Arena]
+  State + Workspace (+ 13 KB Stack/HAL) = 162.50 KB (< 256 KB: PASS)
+Consolidation & Flash A/B Diagnostics:
+  alpha_oas   = 6.136292e-05 | alpha_quant = 8.846997e-07 | alpha_eff = 6.224761e-05 (PyTorch: 6.224740e-05)
+  chol_retries = 0 | host_solve+flash_time = 6.000 ms
+  A/B Ping-Pong (Slot 0 Gen 1 -> Slot 1 Gen 2): PASS | Torn-Write Rollback -> Slot 0 Gen 1: PASS
+  Flash stats: erases=[A:1, B:1] | programmed=[A:153504 B, B:153504 B]
+Bit-Exactness vs PyTorch Golden (Cold-Boot Flash XIP Readback):
+  max_abs_W_err     = 8.997002e-01 | max_abs_bias_err = 1.452637e-02
+  max_abs_logit_err = 3.759766e-02 | max_rel_logit_err = 1.506075e-05 (Gate G4 target: < 1e-4)
+  top1_match        = 32 / 32 (100.00%)
+================ [Gate G4 Result: PASS] ================
+
+>>> [Clang :: test_bench_nowram]
+
+
+================ [TinyACL v3.0 STM32 Bare-Metal Benchmark (P2)] ================
+
+CPU_HZ=100000000 | D=179 | K=100 | Q15_S + Q7_C + FP32_FPU + QA-OAS | W_mode=NOR_FLASH_XIP (0 B W RAM)
+
+[E5 SRAM] state=51336 B (50.13 KB) | workspace=66588 B (65.03 KB) | sum=115.16 KB (<256KB: PASS)
+
+[E5/E7 FLASH] A/B Commit Slot 0(Gen 1)->Slot 1(Gen 2) | full_commit=4.00 ms | XIP=PASS | PingPong=PASS
+
+[E5 STACK] TinyACL call-stack peak watermark = 3264 B (3.19 KB)
+
+[E6 DWT] sample_update = 0 cyc (0.000 ms) | batch_update(48) = 0 cyc (0.000 ms)
+
+[E6 DWT] consolidate   = 2 cyc (2.000 ms) | predict_head = 0 cyc (0.0000 ms)
+
+[Gate G7a] alpha_eff=7.059311e-05 | chol_retries=0 | max_rel_err=8.052569e-06 | top1=32/32 | XIP=PASS
+
+================ [STM32 Gate G7a Result: PASS] ================
+
+Host Flash Sim Totals: erases=[A:1, B:1] | programmed=[A:122976 B, B:122976 B]
+
+>>> [Clang :: test_e8_val]
+
+
+================ [TinyACL v3.0 STM32 Bare-Metal Benchmark (P2)] ================
+
+CPU_HZ=100000000 | D=179 | K=100 | Q15_S + Q7_C + FP32_FPU + QA-OAS | W_mode=NOR_FLASH_XIP (0 B W RAM)
+
+[E5 SRAM] state=51336 B (50.13 KB) | workspace=66588 B (65.03 KB) | sum=115.16 KB (<256KB: PASS)
+
+[E5/E7 FLASH] A/B Commit Slot 0(Gen 1)->Slot 1(Gen 2) | full_commit=4.00 ms | XIP=PASS | PingPong=PASS
+
+[E5 STACK] TinyACL call-stack peak watermark = 3264 B (3.19 KB)
+
+[E6 DWT] sample_update = 1 cyc (1.000 ms) | batch_update(48) = 0 cyc (0.000 ms)
+
+[E6 DWT] consolidate   = 2 cyc (2.000 ms) | predict_head = 0 cyc (0.0000 ms)
+
+[Gate G7a] alpha_eff=7.059311e-05 | chol_retries=0 | max_rel_err=8.052569e-06 | top1=32/32 | XIP=PASS
+
+================ [STM32 Gate G7a Result: PASS] ================
+
+
+
+================ [E8-Full: Real 10-Task CIFAR-100 On-Board Stream] ================
+
+Backbone=MobileNetV2-Tiny(W8A8) | D=179 K=100 | 10 tasks x 200 tr / 100 te | Zero-W-RAM Flash XIP
+
+  [E8 T0] Slot=A Gen= 3 | alpha=3.074e-04 ret=0 | Acc=80.00% (PT=80.00%, d=0.00) | upd=1.0ms commit=4.0ms
+
+  [E8 T1] Slot=B Gen= 4 | alpha=1.566e-04 ret=0 | Acc=80.00% (PT=80.00%, d=0.00) | upd=1.0ms commit=3.0ms
+
+  [E8 T2] Slot=A Gen= 5 | alpha=1.077e-04 ret=0 | Acc=79.67% (PT=79.67%, d=0.00) | upd=1.0ms commit=5.0ms
+
+  [E8 T3] Slot=B Gen= 6 | alpha=8.231e-05 ret=0 | Acc=76.50% (PT=76.50%, d=0.00) | upd=1.0ms commit=5.0ms
+
+  [E8 T4] Slot=A Gen= 7 | alpha=6.584e-05 ret=0 | Acc=74.40% (PT=74.40%, d=0.00) | upd=1.0ms commit=7.0ms
+
+  [E8 T5] Slot=B Gen= 8 | alpha=5.739e-05 ret=0 | Acc=67.17% (PT=67.17%, d=0.00) | upd=0.0ms commit=6.0ms
+
+  [E8 T6] Slot=A Gen= 9 | alpha=5.070e-05 ret=0 | Acc=59.86% (PT=59.86%, d=0.00) | upd=0.0ms commit=7.0ms
+
+  [E8 T7] Slot=B Gen=10 | alpha=4.555e-05 ret=0 | Acc=54.00% (PT=54.00%, d=0.00) | upd=1.0ms commit=9.0ms
+
+  [E8 T8] Slot=A Gen=11 | alpha=4.146e-05 ret=0 | Acc=50.11% (PT=50.11%, d=0.00) | upd=2.0ms commit=7.0ms
+
+  [E8 T9] Slot=B Gen=12 | alpha=3.823e-05 ret=0 | Acc=46.20% (PT=46.20%, d=0.00) | upd=1.0ms commit=8.0ms
+
+[E8-Full Summary] AIA=66.79% (PT=66.79%, d=0.000) | Last=46.20% (PT=46.20%, d=0.000)
+
+[E8-Full Flash] 10x A/B PingPong=PASS | ColdBootRecovery(Slot B Gen 12)=46.20% (PASS) | Retries=0
+
+================ [E8-Full Real CIFAR-100 Gate: PASS] ================
+
+Host Flash Sim Totals: erases=[A:6, B:6] | programmed=[A:737856 B, B:737856 B]
+
+>>> [Clang :: negative_mismatch_guard] PASS (rejected at compile time: D:\Desktop\L-model\tiny-acl\firmware\tinyacl_mcu\test_host_bitexact.c:25:2: error: "TINYACL_GOLDEN_D mismatches TINYACL_MAX_D! Bind the matching golden header.")
+

@@ -38,6 +38,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from run_e0c_adaptive_shrinkage import (
     compute_oas_alpha,
     compute_quant_noise_floor,
+    estimate_lmax_power_iter,
     extract_all_features,
 )
 from run_kws_v3 import (
@@ -273,6 +274,11 @@ def _eval_welford_detailed(
             alpha_oas = compute_oas_alpha(S, N_total)
             alpha_q = float(c_q) * qfloor
             alpha_eff = alpha_oas + alpha_q
+        elif shrink_mode == "qa_cond":
+            lmax = estimate_lmax_power_iter(S, iters=8)
+            alpha_oas = lmax / max(float(fixed_alpha), 1.0)
+            alpha_q = float(c_q) * qfloor
+            alpha_eff = max(alpha_oas, alpha_q)
         else:
             raise ValueError(f"Unknown shrink_mode: {shrink_mode}")
 

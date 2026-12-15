@@ -55,16 +55,28 @@ class _BaseLinearCL(nn.Module):
         raise NotImplementedError
 
 
+def _iter_minibatches(feats: torch.Tensor, labels: torch.Tensor, batch_size: int, shuffle: bool = True):
+    """Fast GPU-resident minibatch slicer (avoids Python TensorDataset per-sample collation overhead)."""
+    n = feats.shape[0]
+    if shuffle:
+        perm = torch.randperm(n, device=feats.device)
+        for i in range(0, n, batch_size):
+            idx = perm[i : i + batch_size]
+            yield feats[idx], labels[idx]
+    else:
+        for i in range(0, n, batch_size):
+            yield feats[i : i + batch_size], labels[i : i + batch_size]
+
+
 class SequentialFinetuneCL(_BaseLinearCL):
     """Lower bound: naive sequential SGD with zero forgetting protection."""
 
     def fit_task(self, feats: torch.Tensor, labels: torch.Tensor) -> None:
         self._record_classes(labels)
-        loader = DataLoader(TensorDataset(feats, labels), batch_size=self.batch_size, shuffle=True)
         opt = torch.optim.SGD(self.head.parameters(), lr=self.lr, momentum=0.9, weight_decay=1e-4)
         self.head.train()
         for _ in range(self.epochs):
-            for xb, yb in loader:
+            for xb, yb in _iter_minibatches(feats, labels, self.batch_size, shuffle=True):
                 opt.zero_grad()
                 F.cross_entropy(self.head(xb), yb).backward()
                 opt.step()
@@ -89,10 +101,9 @@ class LightEWCCL(_BaseLinearCL):
         self.prev_params: Dict[str, torch.Tensor] = {}
 
     def _estimate_fisher(self, feats: torch.Tensor, labels: torch.Tensor) -> None:
-        loader = DataLoader(TensorDataset(feats, labels), batch_size=self.batch_size, shuffle=False)
         acc = {n: torch.zeros_like(p) for n, p in self.head.named_parameters()}
         self.head.eval()
-        for xb, yb in loader:
+        for xb, yb in _iter_minibatches(feats, labels, self.batch_size, shuffle=False):
             self.head.zero_grad()
             F.cross_entropy(self.head(xb), yb).backward()
             for n, p in self.head.named_parameters():
@@ -106,11 +117,10 @@ class LightEWCCL(_BaseLinearCL):
 
     def fit_task(self, feats: torch.Tensor, labels: torch.Tensor) -> None:
         self._record_classes(labels)
-        loader = DataLoader(TensorDataset(feats, labels), batch_size=self.batch_size, shuffle=True)
         opt = torch.optim.SGD(self.head.parameters(), lr=self.lr, momentum=0.9, weight_decay=1e-4)
         self.head.train()
         for _ in range(self.epochs):
-            for xb, yb in loader:
+            for xb, yb in _iter_minibatches(feats, labels, self.batch_size, shuffle=True):
                 opt.zero_grad()
                 loss = F.cross_entropy(self.head(xb), yb)
                 if self.fisher:
@@ -143,11 +153,10 @@ class LightLwFCL(_BaseLinearCL):
     def fit_task(self, feats: torch.Tensor, labels: torch.Tensor) -> None:
         prev_classes = list(self.seen_classes)
         self._record_classes(labels)
-        loader = DataLoader(TensorDataset(feats, labels), batch_size=self.batch_size, shuffle=True)
         opt = torch.optim.SGD(self.head.parameters(), lr=self.lr, momentum=0.9, weight_decay=1e-4)
         self.head.train()
         for _ in range(self.epochs):
-            for xb, yb in loader:
+            for xb, yb in _iter_minibatches(feats, labels, self.batch_size, shuffle=True):
                 opt.zero_grad()
                 logits = self.head(xb)
                 loss = F.cross_entropy(logits, yb)
@@ -214,11 +223,10 @@ class CompressedReplayCL(_BaseLinearCL):
             tr_y = torch.cat([labels, self.buf_labels.to(labels.device)], dim=0)
         else:
             tr_f, tr_y = feats, labels
-        loader = DataLoader(TensorDataset(tr_f, tr_y), batch_size=self.batch_size, shuffle=True)
         opt = torch.optim.SGD(self.head.parameters(), lr=self.lr, momentum=0.9, weight_decay=1e-4)
         self.head.train()
         for _ in range(self.epochs):
-            for xb, yb in loader:
+            for xb, yb in _iter_minibatches(tr_f, tr_y, self.batch_size, shuffle=True):
                 opt.zero_grad()
                 F.cross_entropy(self.head(xb), yb).backward()
                 opt.step()
@@ -246,11 +254,10 @@ class SparseLastKCL(_BaseLinearCL):
 
     def fit_task(self, feats: torch.Tensor, labels: torch.Tensor) -> None:
         self._record_classes(labels)
-        loader = DataLoader(TensorDataset(feats, labels), batch_size=self.batch_size, shuffle=True)
         opt = torch.optim.SGD(self.head.parameters(), lr=self.lr, weight_decay=1e-4)
         self.head.train()
         for _ in range(self.epochs):
-            for xb, yb in loader:
+            for xb, yb in _iter_minibatches(feats, labels, self.batch_size, shuffle=True):
                 opt.zero_grad()
                 F.cross_entropy(self.head(xb), yb).backward()
                 if self.head.weight.grad is not None:
@@ -442,6 +449,8 @@ class FeCAMCL(nn.Module):
         gamma1: float = 1.0,
         gamma2: float = 1.0,
         per_class_cov: bool = False,
+        cov_precision: str = "fp32",
+        proto_precision: str = "fp32",
     ) -> None:
         super().__init__()
         self.feat_dim = feat_dim
@@ -450,6 +459,8 @@ class FeCAMCL(nn.Module):
         self.gamma1 = float(gamma1)
         self.gamma2 = float(gamma2)
         self.per_class_cov = bool(per_class_cov)
+        self.cov_precision = cov_precision.lower()
+        self.proto_precision = proto_precision.lower()
         self.register_buffer("mu_k", torch.zeros(num_classes, feat_dim, dtype=torch.float32))
         self.register_buffer("c_k", torch.zeros(num_classes, dtype=torch.float32))
         self.register_buffer("shared_S", torch.zeros(feat_dim, feat_dim, dtype=torch.float32))
@@ -457,6 +468,10 @@ class FeCAMCL(nn.Module):
         self.cls_S: Dict[int, torch.Tensor] = {}
         self.cls_prec: Dict[int, torch.Tensor] = {}
         self.shared_prec: Optional[torch.Tensor] = None
+        self._W: Optional[torch.Tensor] = None
+        self._b: Optional[torch.Tensor] = None
+        self.init_chol_failures: int = 0
+        self.total_solves: int = 0
 
     def _tukey(self, x: torch.Tensor) -> torch.Tensor:
         if abs(self.tukey_beta - 1.0) < 1e-6:
@@ -502,26 +517,58 @@ class FeCAMCL(nn.Module):
                 diff = mean_b - self.mu_k[c_i]
                 delta_c = delta_c + (n_old * m_c / (n_old + m_c)) * torch.outer(diff, diff)
 
-            self.mu_k[c_i] = (self.mu_k[c_i] * n_old + xc.sum(dim=0)) / (n_old + m_c)
+            new_mu = (self.mu_k[c_i] * n_old + xc.sum(dim=0)) / (n_old + m_c)
+            if self.proto_precision != "fp32":
+                new_mu = quantize_tensor_fixed_point(new_mu, precision=self.proto_precision)
+            self.mu_k[c_i] = new_mu
             self.c_k[c_i] = n_old + m_c
             self.shared_S = self.shared_S + delta_c
             if self.per_class_cov:
                 prev = self.cls_S.get(c_i, torch.zeros(D, D, device=dev, dtype=torch.float32))
                 self.cls_S[c_i] = prev + delta_c
 
+        if (not self.per_class_cov) and self.cov_precision != "fp32":
+            q_s = quantize_tensor_fixed_point(self.shared_S, precision=self.cov_precision)
+            self.shared_S.copy_(0.5 * (q_s + q_s.T))
+
         self.n_total += int(x.shape[0])
 
-        # Invert shrunk normalized covariance(s)
+        # Invert / Cholesky-solve shrunk normalized covariance(s)
         if self.per_class_cov:
             self.cls_prec.clear()
             for c_i, S_c in self.cls_S.items():
                 cov_c = S_c / max(float(self.c_k[c_i].item()) - 1.0, 1.0)
                 reg_c = self._shrink_and_norm_cov(cov_c, self.gamma1, self.gamma2)
                 self.cls_prec[c_i] = torch.linalg.pinv(reg_c)
+        elif self.cov_precision != "fp32":
+            # MCU-feasible quantized shared FeCAM: Cholesky-solve W directly (no resident shared_prec!)
+            cov_s = self.shared_S / max(float(self.n_total) - 1.0, 1.0)
+            reg_s = self._shrink_and_norm_cov(cov_s, self.gamma1, self.gamma2)
+            eye = torch.eye(D, device=dev, dtype=torch.float32)
+            self.total_solves += 1
+            L = None
+            try:
+                L = torch.linalg.cholesky(reg_s)
+            except RuntimeError:
+                self.init_chol_failures += 1
+                jitter = 1e-4
+                for _ in range(8):
+                    try:
+                        L = torch.linalg.cholesky(reg_s + jitter * eye)
+                        break
+                    except RuntimeError:
+                        jitter *= 4.0
+            rhs = self.mu_k.T  # [D, K]
+            PW = torch.cholesky_solve(rhs, L) if L is not None else (torch.linalg.pinv(reg_s) @ rhs)
+            self._W = 2.0 * PW
+            self._b = -(rhs * PW).sum(dim=0)
+            self.shared_prec = None
         else:
             cov_s = self.shared_S / max(float(self.n_total) - 1.0, 1.0)
             reg_s = self._shrink_and_norm_cov(cov_s, self.gamma1, self.gamma2)
             self.shared_prec = torch.linalg.pinv(reg_s)
+            self._W = None
+            self._b = None
 
     @torch.no_grad()
     def predict(self, feats: torch.Tensor) -> torch.Tensor:
@@ -532,11 +579,14 @@ class FeCAMCL(nn.Module):
 
         seen_ids = torch.where(self.c_k > 0)[0].tolist()
         if not self.per_class_cov:
-            P = self.shared_prec
-            # Equivalent to -(x - mu_c)^T P (x - mu_c) up to class-independent x^T P x
-            PW = P @ self.mu_k.T  # [D, K]
-            quad = (self.mu_k.T * PW).sum(dim=0)  # [K]
-            logits = 2.0 * (x @ PW) - quad.unsqueeze(0)
+            if self._W is not None and self._b is not None:
+                logits = x @ self._W + self._b.unsqueeze(0)
+            else:
+                P = self.shared_prec
+                # Equivalent to -(x - mu_c)^T P (x - mu_c) up to class-independent x^T P x
+                PW = P @ self.mu_k.T  # [D, K]
+                quad = (self.mu_k.T * PW).sum(dim=0)  # [K]
+                logits = 2.0 * (x @ PW) - quad.unsqueeze(0)
             unseen = self.c_k <= 0
             logits = logits.masked_fill(unseen.unsqueeze(0), -1e9)
         else:

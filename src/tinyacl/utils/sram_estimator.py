@@ -228,6 +228,43 @@ def estimate_welford_tinyacl_sram(
     )
 
 
+def estimate_dense_baseline_sram(
+    feat_dim: int,
+    num_classes: int,
+    forward_arena_kb: float,
+    cov_prec: str = "fp32",
+    proto_prec: str = "fp32",
+    num_cov_matrices: int = 1,
+    per_class_cov: bool = False,
+    stack_kb: float = DEFAULT_STACK_KB,
+    hal_kb: float = DEFAULT_HAL_KB,
+) -> Tuple[float, float]:
+    """Exact SRAM estimate matching actual dense-matrix baseline implementations in `baselines.py`.
+
+    Assumes linear head `W` is streamed to Flash XIP (same deployment assumption as TinyACL)
+    while retaining the baseline's actual persistent covariance tensor layout:
+      - DeepSLDA (Dense FP32): 1 full D*D FP32 `sigma` + K*D FP32 `mu_k` + counts/bias.
+      - DeepSLDA (Dense Q15/Q7): 1 full D*D Q15 `sigma` + K*D Q7 `mu_k` + scales/counts/bias.
+      - FeCAM-Shared (Original Dense+Prec FP32): 2 full D*D FP32 (`shared_S` + `shared_prec`) + `mu_k`.
+      - FeCAM-Shared (Quantized Cholesky-XIP Q15/Q7): 1 full D*D Q15 `shared_S` + K*D Q7 `mu_k` (no resident `shared_prec`).
+      - FeCAM-PerClass (Original Dense+Prec FP32): 2*K full D*D FP32 (`cls_S` + `cls_prec`) + `mu_k`.
+    """
+    cb = PRECISION_BYTES[cov_prec.lower()]
+    pb = PRECISION_BYTES[proto_prec.lower()]
+    cov_count = (num_cov_matrices * num_classes) if per_class_cov else num_cov_matrices
+    cov_bytes = int(round(cov_count * feat_dim * feat_dim * cb))
+    proto_bytes = int(round(num_classes * feat_dim * pb))
+    meta_bytes = num_classes * (12 if proto_prec.lower() != "fp32" else 8)
+    state_bytes = cov_bytes + proto_bytes + meta_bytes
+
+    tri = (feat_dim * (feat_dim + 1)) // 2
+    ws_bytes = (tri + 3 * feat_dim) * 4
+    arena_bytes = int(round(forward_arena_kb * 1024.0))
+    overhead_bytes = int(round((stack_kb + hal_kb) * 1024.0))
+    peak_bytes = state_bytes + max(arena_bytes, ws_bytes) + overhead_bytes
+    return round(state_bytes / 1024.0, 2), round(peak_bytes / 1024.0, 2)
+
+
 def unified_method_sram_kb(
     method: str,
     feat_dim: int,
@@ -236,15 +273,31 @@ def unified_method_sram_kb(
     backbone_params: int = 81648,
     stack_kb: float = DEFAULT_STACK_KB,
     hal_kb: float = DEFAULT_HAL_KB,
+    baseline_mode: str = "impl",
 ) -> Tuple[Optional[float], Optional[float]]:
     """Canonical unified (state_kb, peak_sram_kb) lookup for every benchmarked method.
 
-    Ensures identical runtime overhead (`stack_kb + hal_kb = 13.0 KB`) and exact
-    `max(forward_arena, solver_workspace)` across all baselines and TinyACL variants.
+    Args:
+        baseline_mode:
+            - "impl" (default, Round 2 CRITICAL-2 fix): reflects actual data structures in
+              `src/tinyacl/algorithms/baselines.py` (dense D*D matrices; FeCAM FP32 keeps
+              resident inverse; W assumed Flash-XIP uniformly across methods).
+            - "packed_lb": theoretical lower bound assuming baselines are manually re-engineered
+              with TinyACL's packed lower-triangle storage and no resident inverse.
     """
     overhead_kb = stack_kb + hal_kb
     if method == "LifeLearner_Lite_64KB":
         return 64.0, round(64.0 + forward_arena_kb + overhead_kb, 2)
+    if method in ("Light_EWC", "Light_LwF", "Finetune_LowerBound"):
+        # Head-only SGD/regularized head: W + b (+ Fisher diag for EWC / old logits buffer for LwF)
+        head_kb = round((num_classes * (feat_dim + 1) * 4) / 1024.0, 2)
+        extra_kb = head_kb if method == "Light_EWC" else 0.0
+        st_kb = round(head_kb + extra_kb, 2)
+        return st_kb, round(st_kb + forward_arena_kb + overhead_kb, 2)
+    if method == "TTE_SparseCL_25pct":
+        # Sparse top-25% head + gradient buffer
+        st_kb = round((num_classes * (feat_dim + 1) * 4 * 1.25) / 1024.0, 2)
+        return st_kb, round(st_kb + forward_arena_kb + overhead_kb, 2)
     if method == "O-FSCIL_Proto_INT8":
         mem = estimate_tinyacl_memory(
             backbone_params, 8, forward_arena_kb, feat_dim, feat_dim, num_classes,
@@ -259,7 +312,7 @@ def unified_method_sram_kb(
             stack_kb=stack_kb, hal_kb=hal_kb,
         )
         return round(mem.persistent_state_sram_bytes / 1024.0, 2), round(mem.peak_sram_kb, 2)
-    if method == "Raw_Ridge_M=D_Q15":
+    if method in ("Raw_Ridge_M=D_Q15", "Raw_Ridge_Clean_Q15"):
         mem = estimate_tinyacl_memory(
             backbone_params, 8, forward_arena_kb, feat_dim, feat_dim, num_classes,
             "none", "full_cholesky", "q15", gamma_precision="q7",
@@ -272,20 +325,47 @@ def unified_method_sram_kb(
     if method in ("TinyACL_v3_QA-OAS_Q15Q15", "TinyACL_v3_QA-Cond_Q15Q15"):
         st, _, pk = estimate_welford_tinyacl_sram(feat_dim, num_classes, forward_arena_kb, "q15", "q15", stack_kb, hal_kb)
         return st, pk
-    if method in ("TinyACL_v3_FP32_Upper", "TinyACL_v3_FP32_Ref", "DeepSLDA_Plastic_FP32", "DeepSLDA_Fixed_FP32", "FeCAM_Shared_FP32"):
+    if method in ("TinyACL_v3_FP32_Upper", "TinyACL_v3_FP32_Ref"):
         st, _, pk = estimate_welford_tinyacl_sram(feat_dim, num_classes, forward_arena_kb, "fp32", "fp32", stack_kb, hal_kb)
         return st, pk
+
+    # --- Deep SLDA & FeCAM: exact impl vs packed lower-bound ---
+    if method in ("DeepSLDA_Plastic_FP32", "DeepSLDA_Fixed_FP32"):
+        if baseline_mode == "packed_lb":
+            st, _, pk = estimate_welford_tinyacl_sram(feat_dim, num_classes, forward_arena_kb, "fp32", "fp32", stack_kb, hal_kb)
+            return st, pk
+        return estimate_dense_baseline_sram(feat_dim, num_classes, forward_arena_kb, "fp32", "fp32", 1, False, stack_kb, hal_kb)
     if method == "DeepSLDA_Plastic_Q15Q7":
-        st, _, pk = estimate_welford_tinyacl_sram(feat_dim, num_classes, forward_arena_kb, "q15", "q7", stack_kb, hal_kb)
-        return st, pk
+        if baseline_mode == "packed_lb":
+            st, _, pk = estimate_welford_tinyacl_sram(feat_dim, num_classes, forward_arena_kb, "q15", "q7", stack_kb, hal_kb)
+            return st, pk
+        return estimate_dense_baseline_sram(feat_dim, num_classes, forward_arena_kb, "q15", "q7", 1, False, stack_kb, hal_kb)
     if method == "DeepSLDA_Plastic_Q7Q7":
-        st, _, pk = estimate_welford_tinyacl_sram(feat_dim, num_classes, forward_arena_kb, "q7", "q7", stack_kb, hal_kb)
-        return st, pk
+        if baseline_mode == "packed_lb":
+            st, _, pk = estimate_welford_tinyacl_sram(feat_dim, num_classes, forward_arena_kb, "q7", "q7", stack_kb, hal_kb)
+            return st, pk
+        return estimate_dense_baseline_sram(feat_dim, num_classes, forward_arena_kb, "q7", "q7", 1, False, stack_kb, hal_kb)
+    if method == "FeCAM_Shared_FP32":
+        if baseline_mode == "packed_lb":
+            st, _, pk = estimate_welford_tinyacl_sram(feat_dim, num_classes, forward_arena_kb, "fp32", "fp32", stack_kb, hal_kb)
+            return st, pk
+        return estimate_dense_baseline_sram(feat_dim, num_classes, forward_arena_kb, "fp32", "fp32", 2, False, stack_kb, hal_kb)
+    if method == "FeCAM_Shared_Q15Q7":
+        if baseline_mode == "packed_lb":
+            st, _, pk = estimate_welford_tinyacl_sram(feat_dim, num_classes, forward_arena_kb, "q15", "q7", stack_kb, hal_kb)
+            return st, pk
+        # Quantized FeCAM solves W via Cholesky during consolidation (no resident inverse matrix!)
+        return estimate_dense_baseline_sram(feat_dim, num_classes, forward_arena_kb, "q15", "q7", 1, False, stack_kb, hal_kb)
+    if method == "FeCAM_Shared_Q7Q7":
+        if baseline_mode == "packed_lb":
+            st, _, pk = estimate_welford_tinyacl_sram(feat_dim, num_classes, forward_arena_kb, "q7", "q7", stack_kb, hal_kb)
+            return st, pk
+        return estimate_dense_baseline_sram(feat_dim, num_classes, forward_arena_kb, "q7", "q7", 1, False, stack_kb, hal_kb)
     if method == "FeCAM_PerClass_OOM":
-        # Per-class FP32 covariance matrices: K * D*(D+1)/2 * 4 B + prototypes K*D*4 B
-        tri = (feat_dim * (feat_dim + 1)) // 2
-        st_kb = round((num_classes * (tri + feat_dim) * 4) / 1024.0, 1)
-        ws_kb = round(((tri + 3 * feat_dim) * 4) / 1024.0, 2)
-        pk_kb = round(st_kb + max(forward_arena_kb, ws_kb) + overhead_kb, 1)
-        return st_kb, pk_kb
+        if baseline_mode == "packed_lb":
+            tri = (feat_dim * (feat_dim + 1)) // 2
+            st_kb = round((num_classes * (tri + feat_dim) * 4) / 1024.0, 1)
+            ws_kb = round(((tri + 3 * feat_dim) * 4) / 1024.0, 2)
+            return st_kb, round(st_kb + max(forward_arena_kb, ws_kb) + overhead_kb, 1)
+        return estimate_dense_baseline_sram(feat_dim, num_classes, forward_arena_kb, "fp32", "fp32", 2, True, stack_kb, hal_kb)
     return None, None
