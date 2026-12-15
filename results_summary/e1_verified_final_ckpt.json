@@ -1,0 +1,50 @@
+[
+  {
+    "name": "MV2 C100 B50",
+    "backbone": "mobilenetv2_tiny",
+    "dataset": "cifar100",
+    "base_classes": 50,
+    "params": 264520,
+    "fp32_final_acc": 75.82,
+    "int8_ptq_acc": 75.72,
+    "int4_ptq_acc": 67.12,
+    "int8_drop_pp": 0.1,
+    "int4_drop_pp": 8.7
+  },
+  {
+    "name": "DSCNN C100 B50",
+    "backbone": "tiny_dscnn",
+    "dataset": "cifar100",
+    "base_classes": 50,
+    "params": 81648,
+    "fp32_final_acc": 71.36,
+    "int8_ptq_acc": 71.48,
+    "int4_ptq_acc": 52.76,
+    "int8_drop_pp": -0.12,
+    "int4_drop_pp": 18.6
+  },
+  {
+    "name": "MV2 C10 all10",
+    "backbone": "mobilenetv2_tiny",
+    "dataset": "cifar10",
+    "base_classes": 0,
+    "params": 264520,
+    "fp32_final_acc": 91.81,
+    "int8_ptq_acc": 91.76,
+    "int4_ptq_acc": 83.76,
+    "int8_drop_pp": 0.05,
+    "int4_drop_pp": 8.05
+  },
+  {
+    "name": "DSCNN C10 all10",
+    "backbone": "tiny_dscnn",
+    "dataset": "cifar10",
+    "base_classes": 0,
+    "params": 81648,
+    "fp32_final_acc": 88.13,
+    "int8_ptq_acc": 88.26,
+    "int4_ptq_acc": 60.92,
+    "int8_drop_pp": -0.13,
+    "int4_drop_pp": 27.21
+  }
+]

@@ -1,14 +1,20 @@
-"""MCU bare-metal SRAM & Flash budget accountant (<256 KB / <128 KB gate).
+"""MCU bare-metal SRAM & Flash budget accountant (sub-256 KB SRAM gate).
+
+Unified symmetric peak SRAM model across ALL methods (TinyACL and baselines):
+    Peak SRAM = Persistent_State + max(Forward_Arena, Solver_Workspace) + Stack(8 KB) + HAL(5 KB)
 
 Supports decoupled `state_precision` (covariance/sketch), `gamma_precision` (M x C),
-`o_fscil_prototype` (Wibowo et al., DATE 2024), and `M = D` direct exact RLS.
+`o_fscil_prototype` (Wibowo et al., DATE 2024), and `M = D` direct exact Chan/Welford Cholesky.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Dict, Optional
+from typing import Dict, Optional, Tuple
 
+
+DEFAULT_STACK_KB: float = 8.0
+DEFAULT_HAL_KB: float = 5.0  # Measured STM32H7A3 HAL/BSP/startup static overhead = 5,120 B (5.00 KB)
 
 PRECISION_BYTES: Dict[str, float] = {
     "fp32": 4.0,
@@ -16,7 +22,10 @@ PRECISION_BYTES: Dict[str, float] = {
     "bfp16": 2.0,
     "q31": 4.0,
     "q15": 2.0,
+    "q12": 1.5,
+    "q10": 1.25,
     "q7": 1.0,
+    "q7_global": 1.0,
     "int8": 1.0,
     "int4": 0.5,
 }
@@ -36,6 +45,7 @@ class MCUMemoryBudget:
     classifier_sram_bytes: int
     update_scratch_sram_bytes: int
     stack_overhead_sram_bytes: int
+    hal_overhead_sram_bytes: int = int(DEFAULT_HAL_KB * 1024)
     arena_reuse_enabled: bool = True
 
     @property
@@ -53,7 +63,12 @@ class MCUMemoryBudget:
             transient = max(self.forward_arena_sram_bytes, transient_update)
         else:
             transient = self.forward_arena_sram_bytes + transient_update
-        return self.persistent_state_sram_bytes + transient + self.stack_overhead_sram_bytes
+        return (
+            self.persistent_state_sram_bytes
+            + transient
+            + self.stack_overhead_sram_bytes
+            + self.hal_overhead_sram_bytes
+        )
 
     @property
     def peak_sram_kb(self) -> float:
@@ -102,7 +117,8 @@ def estimate_tinyacl_memory(
     packed_symmetric: bool = True,
     arena_reuse: bool = True,
     classifier_in_flash: bool = True,
-    stack_kb: float = 8.0,
+    stack_kb: float = DEFAULT_STACK_KB,
+    hal_kb: float = DEFAULT_HAL_KB,
 ) -> MCUMemoryBudget:
     """Analytically compute exact MCU SRAM/Flash bytes for any TinyACL / O-FSCIL configuration."""
     b_state = PRECISION_BYTES[state_precision.lower()]
@@ -114,7 +130,10 @@ def estimate_tinyacl_memory(
     if st == "core_acl":
         st = "lowrank_nystrom"
 
-    if proj_type in ("rademacher_seed", "topk_sparse_seed", "hadamard_seed", "none"):
+    if proj_type == "none":
+        proj_flash = 0
+        proj_scratch = 0
+    elif proj_type in ("rademacher_seed", "topk_sparse_seed", "hadamard_seed"):
         proj_flash = 16
         tile_dim = block_size if st == "block_cholesky" else min(eff_dim, 64)
         proj_scratch = int((feat_dim + tile_dim) * 4)
@@ -133,7 +152,8 @@ def estimate_tinyacl_memory(
         if st in ("full_woodbury", "full_cholesky"):
             elems = (eff_dim * (eff_dim + 1) // 2) if (packed_symmetric and st == "full_cholesky") else (eff_dim * eff_dim)
             state_bytes = int(elems * b_state)
-            upd_scratch = int((3 * eff_dim) * 4)
+            # Exact FP32 packed lower-triangular Cholesky workspace L_packed + 3 scratch vectors
+            upd_scratch = int((elems + 3 * eff_dim) * 4) if st == "full_cholesky" else int((3 * eff_dim) * 4)
         elif st == "block_cholesky":
             n_blocks = max(1, (eff_dim + block_size - 1) // block_size)
             per_block = (block_size * (block_size + 1) // 2) if packed_symmetric else (block_size * block_size)
@@ -160,5 +180,99 @@ def estimate_tinyacl_memory(
         classifier_sram_bytes=cls_sram_bytes,
         update_scratch_sram_bytes=upd_scratch,
         stack_overhead_sram_bytes=int(stack_kb * 1024),
+        hal_overhead_sram_bytes=int(hal_kb * 1024),
         arena_reuse_enabled=arena_reuse,
     )
+
+
+def estimate_welford_tinyacl_sram(
+    feat_dim: int,
+    num_classes: int,
+    forward_arena_kb: float,
+    state_prec: str = "q15",
+    gamma_prec: str = "q7",
+    stack_kb: float = DEFAULT_STACK_KB,
+    hal_kb: float = DEFAULT_HAL_KB,
+) -> Tuple[float, float, float]:
+    """Exact C99-aligned SRAM breakdown for TinyACL v3.0 (Chan/Welford PSD + Packed FP32 Cholesky).
+
+    Matches `sizeof(tinyacl_state_t)` and `sizeof(tinyacl_workspace_t)` in `tinyacl_v3.h`
+    to the exact byte (including 16 B scalar header and 4-byte struct alignment padding):
+      - D=179, K=100, Q15/Q7 -> state = 51,336 B (50.13 KB), workspace = 66,588 B (65.03 KB)
+      - D=192, K=100, Q15/Q7 -> state = 57,472 B (56.12 KB), workspace = 76,416 B (74.62 KB)
+
+    Returns:
+        (state_kb, workspace_kb, peak_sram_kb) under the unified formula:
+        peak_sram = state + max(forward_arena, workspace) + stack (8 KB) + HAL (5 KB).
+    """
+    sb = PRECISION_BYTES[state_prec.lower()]
+    gb = PRECISION_BYTES[gamma_prec.lower()]
+    tri = (feat_dim * (feat_dim + 1)) // 2
+
+    # 16 B header (feat_dim, num_classes, n_total, c_q, scale_S) + packed S + C
+    raw_prefix = 16 + int(round(tri * sb)) + int(round(feat_dim * num_classes * gb))
+    # 4-byte alignment padding before float scale_C[K]
+    aligned_prefix = ((raw_prefix + 3) // 4) * 4
+    state_bytes = aligned_prefix + num_classes * 12  # scale_C (4K) + counts (4K) + bias (4K)
+
+    # Exact sizeof(tinyacl_workspace_t): float L_packed[tri] + 3 * float[D]
+    ws_bytes = (tri + 3 * feat_dim) * 4
+
+    arena_bytes = int(round(forward_arena_kb * 1024.0))
+    overhead_bytes = int(round((stack_kb + hal_kb) * 1024.0))
+    peak_bytes = state_bytes + max(arena_bytes, ws_bytes) + overhead_bytes
+    return (
+        round(state_bytes / 1024.0, 2),
+        round(ws_bytes / 1024.0, 2),
+        round(peak_bytes / 1024.0, 2),
+    )
+
+
+def unified_method_sram_kb(
+    method: str,
+    feat_dim: int,
+    num_classes: int,
+    forward_arena_kb: float,
+    backbone_params: int = 81648,
+    stack_kb: float = DEFAULT_STACK_KB,
+    hal_kb: float = DEFAULT_HAL_KB,
+) -> Tuple[Optional[float], Optional[float]]:
+    """Canonical unified (state_kb, peak_sram_kb) lookup for every benchmarked method.
+
+    Ensures identical runtime overhead (`stack_kb + hal_kb = 13.0 KB`) and exact
+    `max(forward_arena, solver_workspace)` across all baselines and TinyACL variants.
+    """
+    overhead_kb = stack_kb + hal_kb
+    if method == "LifeLearner_Lite_64KB":
+        return 64.0, round(64.0 + forward_arena_kb + overhead_kb, 2)
+    if method == "O-FSCIL_Proto_INT8":
+        mem = estimate_tinyacl_memory(
+            backbone_params, 8, forward_arena_kb, feat_dim, feat_dim, num_classes,
+            "none", "o_fscil_prototype", "q7", gamma_precision="q7",
+            stack_kb=stack_kb, hal_kb=hal_kb,
+        )
+        return round(mem.persistent_state_sram_bytes / 1024.0, 2), round(mem.peak_sram_kb, 2)
+    if method == "SeedRP512_CORE-ACL_r32":
+        mem = estimate_tinyacl_memory(
+            backbone_params, 8, forward_arena_kb, feat_dim, 512, num_classes,
+            "rademacher_seed", "core_acl", "q15", gamma_precision="q7", rank=32,
+            stack_kb=stack_kb, hal_kb=hal_kb,
+        )
+        return round(mem.persistent_state_sram_bytes / 1024.0, 2), round(mem.peak_sram_kb, 2)
+    if method == "Raw_Ridge_M=D_Q15":
+        mem = estimate_tinyacl_memory(
+            backbone_params, 8, forward_arena_kb, feat_dim, feat_dim, num_classes,
+            "none", "full_cholesky", "q15", gamma_precision="q7",
+            stack_kb=stack_kb, hal_kb=hal_kb,
+        )
+        return round(mem.persistent_state_sram_bytes / 1024.0, 2), round(mem.peak_sram_kb, 2)
+    if method in ("TinyACL_v3_QA-OAS_Q15Q7", "TinyACL_v3_QA-Cond_Q15Q7"):
+        st, _, pk = estimate_welford_tinyacl_sram(feat_dim, num_classes, forward_arena_kb, "q15", "q7", stack_kb, hal_kb)
+        return st, pk
+    if method in ("TinyACL_v3_QA-OAS_Q15Q15", "TinyACL_v3_QA-Cond_Q15Q15"):
+        st, _, pk = estimate_welford_tinyacl_sram(feat_dim, num_classes, forward_arena_kb, "q15", "q15", stack_kb, hal_kb)
+        return st, pk
+    if method == "TinyACL_v3_FP32_Upper":
+        st, _, pk = estimate_welford_tinyacl_sram(feat_dim, num_classes, forward_arena_kb, "fp32", "fp32", stack_kb, hal_kb)
+        return st, pk
+    return None, None

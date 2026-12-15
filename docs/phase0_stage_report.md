@@ -40,12 +40,14 @@ flowchart LR
 
 ### 2.1 实验 E1：面向 <256 KB MCU 的极小骨干预训练与 PTQ 量化验证
 
-| 骨干网络 | 预训练数据集 | 参数量 | INT8 Flash 估算 | 特征维度 $D$ | FP32 精度 | INT8 PTQ 精度（掉点） | INT4 PTQ 精度（掉点） | 权重文件 |
+> **⚠️ 勘误说明（2026-12-15 独立评审复核后补注）**：下方 `20261214_200144_tiny_dscnn_cifar10` 旧 run 使用了默认配置 `configs/e1_pretrain_cifar10.yaml` 中的 `base_classes: 4`，因此其测试集实际为 **CIFAR-10 的 4 类子集**（并非全 10 类），由此得出的“INT4 掉点 2.95 pp”不代表全 10 类表现。全 10 类修正实验（`base_classes: 0`）已于 Phase 1 补齐：**`tiny_dscnn` CIFAR-10 全 10 类实测为 FP32 `88.13%` / INT8 `88.26%` / INT4 `60.92%`（掉点 `27.21 pp`）**，详见 [phase1_stage_report.md](phase1_stage_report.md)。
+
+| 骨干网络 | 实际预训练与测试集 | 参数量 | INT8 Flash 估算 | 特征维度 $D$ | FP32 精度 | INT8 PTQ 精度（掉点） | INT4 PTQ 精度（掉点） | 权重文件 |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| `tiny_dscnn` | CIFAR-10（全 10 类） | 81,648 | ~79.7 KB | 192 | 94.18% | **94.23%**（`-0.05 pp`） | 91.23%（`2.95 pp`） | `e1_pretrain_cifar10/20261214_200144_tiny_dscnn_cifar10/backbone_fp32.pt` |
+| `tiny_dscnn` | **CIFAR-10（4 类子集，旧配置 `base_classes=4`）** | 81,648 | ~79.7 KB | 192 | 94.18% | **94.23%**（`-0.05 pp`） | 91.23%（`2.95 pp`，仅 4 类） | `e1_pretrain_cifar10/20261214_200144_tiny_dscnn_cifar10/backbone_fp32.pt` |
 | `mobilenetv2_tiny` | CIFAR-100（Base-50 类） | 264,520 | ~258.3 KB | 179 | 75.82% | **75.72%**（`+0.10 pp`） | 67.12%（`8.70 pp`） | `e1_pretrain_cifar100/20261214_200847_mobilenetv2_tiny_cifar100/backbone_fp32.pt` |
 
-**E1 小结**：INT8 权重量化对两款极小骨干几乎完全无损（≤0.10 pp），完全适合作为冻结端侧特征提取器；INT4 存在 3–8.7 pp 显著掉点，后续仅作为极限压缩消融对照组。
+**E1 小结**：INT8 权重量化对两款极小骨干几乎完全无损（≤0.10 pp），完全适合作为冻结端侧特征提取器；INT4 在真实 10–50 类任务上存在 `8.7–27.2 pp` 显著掉点，后续仅作为极限压缩消融对照组。
 
 ---
 

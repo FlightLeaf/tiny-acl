@@ -116,11 +116,13 @@ def main() -> None:
     n_params = count_backbone_params(model)
     print(f"[E1] Backbone={cfg['backbone']} | backbone_params={n_params:,} | INT8_flash~{n_params/1024:.1f} KB")
 
-    fp32_acc = train_backbone(
+    best_epoch_acc = train_backbone(
         model, tr_loader, te_loader,
         epochs=cfg["epochs"], lr=cfg["lr"], weight_decay=cfg["weight_decay"], device=device,
     )
 
+    # Evaluate FP32, INT8, and INT4 strictly on the EXACT SAME saved final checkpoint
+    fp32_acc = evaluate_cls(model, te_loader, device)
     int8_model = fake_quantize_model_weights(model, weight_bits=8).to(device)
     int4_model = fake_quantize_model_weights(model, weight_bits=4).to(device)
     int8_acc = evaluate_cls(int8_model, te_loader, device)
@@ -133,6 +135,7 @@ def main() -> None:
         "backbone": cfg["backbone"],
         "dataset": cfg["dataset"],
         "backbone_params": n_params,
+        "best_epoch_test_acc": round(best_epoch_acc, 3),
         "fp32_acc": round(fp32_acc, 3),
         "int8_ptq_acc": round(int8_acc, 3),
         "int4_ptq_acc": round(int4_acc, 3),

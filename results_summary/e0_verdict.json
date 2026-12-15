@@ -1,0 +1,60 @@
+{
+  "selected_branch": "BRANCH_B_LESS_IS_MORE_NATIVE_D_WINS",
+  "analytic_budget_kb": 96.0,
+  "A0_baseline": {
+    "state_kb": 49.64,
+    "hard_aia_mean": 56.94,
+    "all_cil_aia_mean": 55.99,
+    "blurry_fgt_mean": 17.59
+  },
+  "eligible_projected_arms": [
+    {
+      "arm": "A2",
+      "state_kb": 85.06,
+      "state_ratio_vs_A0": 1.71,
+      "hard_aia_mean": 55.13,
+      "all_cil_aia_mean": 54.17,
+      "hard_gain_vs_A0_pp": -1.8,
+      "hard_gain_ci95_pp": [
+        -1.94,
+        -1.68
+      ],
+      "blurry_fgt_delta_vs_A0_pp": -0.72
+    },
+    {
+      "arm": "A3",
+      "state_kb": 84.5,
+      "state_ratio_vs_A0": 1.7,
+      "hard_aia_mean": 54.77,
+      "all_cil_aia_mean": 53.86,
+      "hard_gain_vs_A0_pp": -2.17,
+      "hard_gain_ci95_pp": [
+        -2.27,
+        -2.1
+      ],
+      "blurry_fgt_delta_vs_A0_pp": 1.41
+    }
+  ],
+  "best_projected_arm": {
+    "arm": "A2",
+    "state_kb": 85.06,
+    "state_ratio_vs_A0": 1.71,
+    "hard_aia_mean": 55.13,
+    "all_cil_aia_mean": 54.17,
+    "hard_gain_vs_A0_pp": -1.8,
+    "hard_gain_ci95_pp": [
+      -1.94,
+      -1.68
+    ],
+    "blurry_fgt_delta_vs_A0_pp": -0.72
+  },
+  "branch_checks": {
+    "branch_a_pass": false,
+    "branch_b_triggered": true,
+    "branch_c_triggered": false,
+    "best_frozen_cil_aia": 59.88,
+    "joint_upper_gap_pp": -6.94,
+    "tte_sparse_gap_pp": -50.66,
+    "note": "Far-domain CORE50 Branch C check not yet executed; CIFAR-100 Branch C check passed cleanly."
+  }
+}

@@ -55,7 +55,7 @@ from tinyacl.algorithms.baselines import (
 from tinyacl.models.backbones import build_backbone, count_backbone_params
 from tinyacl.models.quant_sim import QuantizedFeatureExtractor, fake_quantize_model_weights
 from tinyacl.utils.seed import create_run_dir, get_device, set_seed
-from tinyacl.utils.sram_estimator import estimate_tinyacl_memory
+from tinyacl.utils.sram_estimator import DEFAULT_HAL_KB, DEFAULT_STACK_KB, estimate_tinyacl_memory
 
 SPEECH_COMMANDS_URL = "http://download.tensorflow.org/data/speech_commands_v0.02.tar.gz"
 
@@ -471,7 +471,7 @@ def run_kws_benchmark_scenario(
                     LightEWCCL, {"feat_dim": D, "num_classes": K, "ewc_lambda": 50.0}, tr_f, te_f, None, device)),
                 ("Light_LwF", "N/A", "N/A", lambda: _eval_grad_arm(
                     LightLwFCL, {"feat_dim": D, "num_classes": K, "kd_alpha": 1.0}, tr_f, te_f, None, device)),
-                ("LifeLearner_Lite_64KB", 64.0, round(arena_kb + 64.0 + 16.0, 2), lambda: _eval_grad_arm(
+                ("LifeLearner_Lite_64KB", 64.0, round(arena_kb + 64.0 + DEFAULT_STACK_KB + DEFAULT_HAL_KB, 2), lambda: _eval_grad_arm(
                     CompressedReplayCL, {"feat_dim": D, "num_classes": K, "buffer_kb": 64.0}, tr_f, te_f, None, device)),
                 ("TTE_SparseCL_25pct", "N/A", "N/A", lambda: _eval_grad_arm(
                     SparseLastKCL, {"feat_dim": D, "num_classes": K, "active_ratio": 0.25}, tr_f, te_f, None, device)),

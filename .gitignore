@@ -63,6 +63,7 @@ cifar-100-python/
 /runs/
 wandb/
 *.log
+!docs/logs/*.log
 events.out.tfevents.*
 
 # === STM32 / Embedded C Build Artifacts (Phase 2) ===
@@ -79,6 +80,7 @@ Release/
 *.out
 *.exe
 firmware/tinyacl_mcu/test_host_bitexact
+firmware/tinyacl_mcu/test_host_bitexact_d*
 firmware/tinyacl_mcu/tinyacl_v3_golden.h
 
 # === IDE, OS & Secrets ===

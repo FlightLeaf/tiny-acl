@@ -52,7 +52,12 @@ from tinyacl.models.backbones import build_backbone, count_backbone_params
 from tinyacl.models.quant_sim import QuantizedFeatureExtractor
 from tinyacl.utils.metrics import compute_cl_metrics
 from tinyacl.utils.seed import create_run_dir, get_device, set_seed
-from tinyacl.utils.sram_estimator import estimate_tinyacl_memory
+from tinyacl.utils.sram_estimator import (
+    DEFAULT_HAL_KB,
+    DEFAULT_STACK_KB,
+    estimate_tinyacl_memory,
+    estimate_welford_tinyacl_sram,
+)
 
 
 def _load_ckpt_safe(backbone: torch.nn.Module, ckpt: Optional[dict]) -> None:
@@ -208,14 +213,17 @@ def _estimate_welford_sram_kb(
     state_prec: str,
     gamma_prec: str,
 ) -> Tuple[float, float]:
-    bytes_map = {"fp32": 4.0, "q15": 2.0, "q12": 1.5, "q10": 1.25, "q7": 1.0, "q7_global": 1.0}
-    sb = bytes_map.get(state_prec, 2.0)
-    gb = bytes_map.get(gamma_prec, 1.0)
-    # Packed upper-triangular S_within + C + per-class scales/counts/bias (12 bytes/class)
-    state_bytes = (D * (D + 1) / 2.0) * sb + (D * K) * gb + K * 12.0
-    state_kb = round(state_bytes / 1024.0, 2)
-    peak_sram_kb = round(arena_kb + state_kb + 16.0, 2)  # +16 KB runtime/stack overhead
-    return state_kb, peak_sram_kb
+    """Unified Peak SRAM: state + max(forward_arena, FP32_Cholesky_workspace) + stack(8) + HAL(5)."""
+    st_kb, _ws_kb, pk_kb = estimate_welford_tinyacl_sram(
+        feat_dim=D,
+        num_classes=K,
+        forward_arena_kb=arena_kb,
+        state_prec=state_prec,
+        gamma_prec=gamma_prec,
+        stack_kb=DEFAULT_STACK_KB,
+        hal_kb=DEFAULT_HAL_KB,
+    )
+    return st_kb, pk_kb
 
 
 def main() -> None:
@@ -292,7 +300,7 @@ def main() -> None:
                         LightEWCCL, {"feat_dim": D, "num_classes": K, "ewc_lambda": 50.0}, tr_f, te_f, base_classes_set, device)),
                     ("Light_LwF", "N/A", "N/A", lambda: _eval_grad_arm(
                         LightLwFCL, {"feat_dim": D, "num_classes": K, "kd_alpha": 1.0}, tr_f, te_f, base_classes_set, device)),
-                    ("LifeLearner_Lite_64KB", 64.0, round(arena_kb + 64.0 + 16.0, 2), lambda: _eval_grad_arm(
+                    ("LifeLearner_Lite_64KB", 64.0, round(arena_kb + 64.0 + DEFAULT_STACK_KB + DEFAULT_HAL_KB, 2), lambda: _eval_grad_arm(
                         CompressedReplayCL, {"feat_dim": D, "num_classes": K, "buffer_kb": 64.0}, tr_f, te_f, base_classes_set, device)),
                     ("TTE_SparseCL_25pct", "N/A", "N/A", lambda: _eval_grad_arm(
                         SparseLastKCL, {"feat_dim": D, "num_classes": K, "active_ratio": 0.25}, tr_f, te_f, base_classes_set, device)),
