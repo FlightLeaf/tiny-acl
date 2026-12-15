@@ -7,6 +7,8 @@ Includes:
   - CompressedReplayCL:   LifeLearner-Lite style INT8 quantized latent-feature replay
   - SparseLastKCL:        TTE-style static sparse channel update baseline
   - OFSCILPrototypeCL:    O-FSCIL (Wibowo et al., IEEE DATE 2024) expandable quantized prototypes
+  - DeepSLDACL:           Deep SLDA (Hayes & Kanan, CVPRW 2020) streaming LDA (plastic/fixed, FP32/quant)
+  - FeCAMCL:              FeCAM (Goswami et al., NeurIPS 2023) Tukey + Mahalanobis covariance baseline
 """
 
 from __future__ import annotations
@@ -298,4 +300,249 @@ class OFSCILPrototypeCL(nn.Module):
         logits = self.temperature * (f @ p.T)
         unseen = self.class_counts <= 0
         logits = logits.masked_fill(unseen.unsqueeze(0), -1e9)
+        return logits
+
+
+class DeepSLDACL(nn.Module):
+    """Deep SLDA (Hayes & Kanan, CVPRW 2020): Streaming Linear Discriminant Analysis.
+
+    Supports:
+      - `plastic=True`:  online running within-class covariance update (Hayes & Kanan Eq. 2-3)
+      - `plastic=False`: fixed covariance estimated on the first task/base session only
+      - `cov_precision`: `'fp32'` (original paper) or fixed-point `'q15'`/`'q10'`/`'q7_global'`
+      - `proto_precision`: `'fp32'` (original paper) or `'q7'`/`'q15'`
+      - `shrinkage`: fixed scalar shrinkage (paper default `1e-4`: `(1 - eps) * Sigma + eps * I`)
+    """
+
+    def __init__(
+        self,
+        feat_dim: int,
+        num_classes: int,
+        shrinkage: float = 1e-4,
+        plastic: bool = True,
+        cov_precision: str = "fp32",
+        proto_precision: str = "fp32",
+    ) -> None:
+        super().__init__()
+        self.feat_dim = feat_dim
+        self.num_classes = num_classes
+        self.shrinkage = float(shrinkage)
+        self.plastic = bool(plastic)
+        self.cov_precision = cov_precision.lower()
+        self.proto_precision = proto_precision.lower()
+        self.register_buffer("mu_k", torch.zeros(num_classes, feat_dim, dtype=torch.float32))
+        self.register_buffer("c_k", torch.zeros(num_classes, dtype=torch.float32))
+        self.register_buffer("sigma", torch.zeros(feat_dim, feat_dim, dtype=torch.float32))
+        self.num_updates: int = 0
+        self.cov_frozen: bool = False
+        self.init_chol_failures: int = 0
+        self.total_solves: int = 0
+        self._W: Optional[torch.Tensor] = None
+        self._b: Optional[torch.Tensor] = None
+
+    @torch.no_grad()
+    def fit_task(self, feats: torch.Tensor, labels: torch.Tensor) -> None:
+        dev = self.mu_k.device
+        x = feats.to(dev, dtype=torch.float32)
+        y = labels.to(dev, dtype=torch.long)
+        D = self.feat_dim
+
+        # Exact batch-equivalent Chan/Welford update of running mean & within-class covariance
+        # (matches Hayes & Kanan plastic online covariance while running in O(N*D^2) vectorized ops)
+        if not self.cov_frozen:
+            S_prev = self.sigma * float(self.num_updates)
+            delta_S = torch.zeros(D, D, device=dev, dtype=torch.float32)
+            for c in torch.unique(y).tolist():
+                c_i = int(c)
+                xc = x[y == c_i]
+                m_c = float(xc.shape[0])
+                mean_b = xc.mean(dim=0)
+                xc_cent = xc - mean_b.unsqueeze(0)
+                delta_S = delta_S + xc_cent.T @ xc_cent
+                n_old = float(self.c_k[c_i].item())
+                if n_old > 0.0:
+                    diff = mean_b - self.mu_k[c_i]
+                    delta_S = delta_S + (n_old * m_c / (n_old + m_c)) * torch.outer(diff, diff)
+            new_total = self.num_updates + int(x.shape[0])
+            sigma_new = (S_prev + delta_S) / float(max(new_total, 1))
+            if self.cov_precision != "fp32":
+                sigma_new = quantize_tensor_fixed_point(sigma_new, precision=self.cov_precision)
+            self.sigma.copy_(0.5 * (sigma_new + sigma_new.T))
+            self.num_updates = new_total
+            if not self.plastic:
+                self.cov_frozen = True
+
+        # Update class running means
+        for c in torch.unique(y).tolist():
+            c_i = int(c)
+            xc = x[y == c_i]
+            m_c = float(xc.shape[0])
+            n_old = float(self.c_k[c_i].item())
+            new_mu = (self.mu_k[c_i] * n_old + xc.sum(dim=0)) / (n_old + m_c)
+            if self.proto_precision != "fp32":
+                new_mu = quantize_tensor_fixed_point(new_mu, precision=self.proto_precision)
+            self.mu_k[c_i] = new_mu
+            self.c_k[c_i] = n_old + m_c
+
+        self._solve_head()
+
+    @torch.no_grad()
+    def _solve_head(self) -> None:
+        dev = self.sigma.device
+        D = self.feat_dim
+        eye = torch.eye(D, device=dev, dtype=torch.float32)
+        eps = self.shrinkage
+        reg = (1.0 - eps) * self.sigma + eps * eye
+        reg = 0.5 * (reg + reg.T)
+
+        self.total_solves += 1
+        L = None
+        try:
+            L = torch.linalg.cholesky(reg)
+        except RuntimeError:
+            self.init_chol_failures += 1
+            jitter = max(1e-5, eps * 0.5)
+            for _ in range(8):
+                try:
+                    L = torch.linalg.cholesky(reg + jitter * eye)
+                    break
+                except RuntimeError:
+                    jitter *= 4.0
+
+        rhs = self.mu_k.T  # [D, K]
+        if L is not None:
+            W = torch.cholesky_solve(rhs, L)
+        else:
+            W = torch.linalg.pinv(reg) @ rhs
+        self._W = W  # [D, K]
+        self._b = -0.5 * (rhs * W).sum(dim=0)  # [K]
+
+    @torch.no_grad()
+    def predict(self, feats: torch.Tensor) -> torch.Tensor:
+        x = feats.to(self.mu_k.device, dtype=torch.float32)
+        logits = x @ self._W + self._b.unsqueeze(0)
+        unseen = self.c_k <= 0
+        return logits.masked_fill(unseen.unsqueeze(0), -1e9)
+
+
+class FeCAMCL(nn.Module):
+    """FeCAM (Goswami et al., NeurIPS 2023): Tukey transform + shrunk correlation-normalized Mahalanobis.
+
+    Supports:
+      - `per_class_cov=False` (`FeCAM-Shared`): MCU-comparable single shared covariance matrix.
+      - `per_class_cov=True`  (`FeCAM-Full`):   Original paper per-class covariance reference
+        (requires K * D*(D+1)/2 * 4 B -> ~7.4 MB for K=100, D=192: ~30x OOM on 256 KB MCU).
+    """
+
+    def __init__(
+        self,
+        feat_dim: int,
+        num_classes: int,
+        tukey_beta: float = 0.5,
+        gamma1: float = 1.0,
+        gamma2: float = 1.0,
+        per_class_cov: bool = False,
+    ) -> None:
+        super().__init__()
+        self.feat_dim = feat_dim
+        self.num_classes = num_classes
+        self.tukey_beta = float(tukey_beta)
+        self.gamma1 = float(gamma1)
+        self.gamma2 = float(gamma2)
+        self.per_class_cov = bool(per_class_cov)
+        self.register_buffer("mu_k", torch.zeros(num_classes, feat_dim, dtype=torch.float32))
+        self.register_buffer("c_k", torch.zeros(num_classes, dtype=torch.float32))
+        self.register_buffer("shared_S", torch.zeros(feat_dim, feat_dim, dtype=torch.float32))
+        self.n_total: int = 0
+        self.cls_S: Dict[int, torch.Tensor] = {}
+        self.cls_prec: Dict[int, torch.Tensor] = {}
+        self.shared_prec: Optional[torch.Tensor] = None
+
+    def _tukey(self, x: torch.Tensor) -> torch.Tensor:
+        if abs(self.tukey_beta - 1.0) < 1e-6:
+            return x
+        # Safe signed Tukey power transform followed by L2 norm (non-negative ReLU features keep exact x^beta)
+        y = torch.sign(x) * torch.pow(x.abs().clamp(min=1e-12), self.tukey_beta)
+        return F.normalize(y, p=2, dim=1)
+
+    @staticmethod
+    def _shrink_and_norm_cov(cov: torch.Tensor, gamma1: float, gamma2: float) -> torch.Tensor:
+        """Goswami et al. (NeurIPS 2023) Eq. 3-5: covariance shrinkage + correlation normalization."""
+        D = cov.shape[0]
+        dev = cov.device
+        eye = torch.eye(D, device=dev, dtype=torch.float32)
+        diag = torch.diag(cov)
+        v1 = diag.mean().clamp(min=1e-8)
+        off_mask = ~eye.bool()
+        v2 = cov[off_mask].mean() if D > 1 else torch.tensor(0.0, device=dev)
+        shrunk = cov + gamma1 * v1 * eye + gamma2 * v2 * (1.0 - eye)
+        # Correlation normalization
+        std = torch.diag(shrunk).clamp(min=1e-8).sqrt()
+        corr = shrunk / torch.outer(std, std).clamp(min=1e-8)
+        corr = 0.5 * (corr + corr.T)
+        # Ensure strict PD for inversion
+        return corr + 1e-4 * eye
+
+    @torch.no_grad()
+    def fit_task(self, feats: torch.Tensor, labels: torch.Tensor) -> None:
+        dev = self.mu_k.device
+        x = self._tukey(feats.to(dev, dtype=torch.float32))
+        y = labels.to(dev, dtype=torch.long)
+        D = self.feat_dim
+
+        for c in torch.unique(y).tolist():
+            c_i = int(c)
+            xc = x[y == c_i]
+            m_c = float(xc.shape[0])
+            mean_b = xc.mean(dim=0)
+            xc_cent = xc - mean_b.unsqueeze(0)
+            delta_c = xc_cent.T @ xc_cent
+            n_old = float(self.c_k[c_i].item())
+            if n_old > 0.0:
+                diff = mean_b - self.mu_k[c_i]
+                delta_c = delta_c + (n_old * m_c / (n_old + m_c)) * torch.outer(diff, diff)
+
+            self.mu_k[c_i] = (self.mu_k[c_i] * n_old + xc.sum(dim=0)) / (n_old + m_c)
+            self.c_k[c_i] = n_old + m_c
+            self.shared_S = self.shared_S + delta_c
+            if self.per_class_cov:
+                prev = self.cls_S.get(c_i, torch.zeros(D, D, device=dev, dtype=torch.float32))
+                self.cls_S[c_i] = prev + delta_c
+
+        self.n_total += int(x.shape[0])
+
+        # Invert shrunk normalized covariance(s)
+        if self.per_class_cov:
+            self.cls_prec.clear()
+            for c_i, S_c in self.cls_S.items():
+                cov_c = S_c / max(float(self.c_k[c_i].item()) - 1.0, 1.0)
+                reg_c = self._shrink_and_norm_cov(cov_c, self.gamma1, self.gamma2)
+                self.cls_prec[c_i] = torch.linalg.pinv(reg_c)
+        else:
+            cov_s = self.shared_S / max(float(self.n_total) - 1.0, 1.0)
+            reg_s = self._shrink_and_norm_cov(cov_s, self.gamma1, self.gamma2)
+            self.shared_prec = torch.linalg.pinv(reg_s)
+
+    @torch.no_grad()
+    def predict(self, feats: torch.Tensor) -> torch.Tensor:
+        dev = self.mu_k.device
+        x = self._tukey(feats.to(dev, dtype=torch.float32))
+        N = x.shape[0]
+        logits = torch.full((N, self.num_classes), -1e9, device=dev, dtype=torch.float32)
+
+        seen_ids = torch.where(self.c_k > 0)[0].tolist()
+        if not self.per_class_cov:
+            P = self.shared_prec
+            # Equivalent to -(x - mu_c)^T P (x - mu_c) up to class-independent x^T P x
+            PW = P @ self.mu_k.T  # [D, K]
+            quad = (self.mu_k.T * PW).sum(dim=0)  # [K]
+            logits = 2.0 * (x @ PW) - quad.unsqueeze(0)
+            unseen = self.c_k <= 0
+            logits = logits.masked_fill(unseen.unsqueeze(0), -1e9)
+        else:
+            for c_i in seen_ids:
+                P = self.cls_prec[c_i]
+                diff = x - self.mu_k[c_i].unsqueeze(0)
+                dist = (diff @ P * diff).sum(dim=1)
+                logits[:, c_i] = -dist
         return logits
