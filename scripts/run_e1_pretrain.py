@@ -66,6 +66,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="E1: Pretrain TinyML backbone and evaluate PTQ INT8/INT4.")
     parser.add_argument("--config", type=str, default=str(ROOT / "configs" / "e1_pretrain_cifar10.yaml"))
     parser.add_argument("--backbone", type=str, default=None, choices=["tiny_dscnn", "mobilenetv2_tiny"])
+    parser.add_argument("--width-mult", type=float, default=None)
+    parser.add_argument("--base-classes", type=int, default=None)
     parser.add_argument("--epochs", type=int, default=None)
     parser.add_argument("--dataset", type=str, default=None)
     parser.add_argument("--device", type=str, default=None)
@@ -74,6 +76,10 @@ def main() -> None:
     cfg = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
     if args.backbone is not None:
         cfg["backbone"] = args.backbone
+    if args.width_mult is not None:
+        cfg["width_mult"] = args.width_mult
+    if args.base_classes is not None:
+        cfg["base_classes"] = args.base_classes
     if args.epochs is not None:
         cfg["epochs"] = args.epochs
     if args.dataset is not None:
@@ -83,7 +89,11 @@ def main() -> None:
 
     set_seed(cfg["seed"])
     device = get_device(cfg["device"])
-    run_dir = create_run_dir(ROOT / cfg["results_root"], cfg["exp_id"], tag=f"{cfg['backbone']}_{cfg['dataset']}")
+    run_dir = create_run_dir(
+        ROOT / cfg["results_root"],
+        cfg["exp_id"],
+        tag=f"{cfg['backbone']}_{cfg['dataset']}_b{cfg['base_classes']}",
+    )
     print(f"[E1] Device={device} | RunDir={run_dir}")
 
     builder = ContinualStreamBuilder(

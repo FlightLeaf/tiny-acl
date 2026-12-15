@@ -317,13 +317,21 @@ def main() -> None:
             download=False,
         )
         _, splits = builder.build_base_and_incremental_splits()
-        backbone = build_backbone(args.backbone, num_classes=builder.num_classes)
+        wm = float(ckpt.get("config", {}).get("width_mult", 1.0)) if ckpt is not None else 1.0
+        backbone = build_backbone(args.backbone, num_classes=builder.num_classes, width_mult=wm)
         if ckpt is not None:
             model_sd = backbone.state_dict()
             filtered_sd = {
                 k: v for k, v in ckpt["state_dict"].items()
-                if k in model_sd and v.shape == model_sd[k].shape
+                if k in model_sd and v.shape == model_sd[k].shape and not k.startswith("fc.")
             }
+            non_fc_keys = [k for k in model_sd if not k.startswith("fc.")]
+            load_ratio = len(filtered_sd) / max(1, len(non_fc_keys))
+            if load_ratio < 0.9:
+                raise RuntimeError(
+                    f"Checkpoint shape mismatch! Loaded only {len(filtered_sd)}/{len(non_fc_keys)} "
+                    f"non-fc keys (width_mult={wm}, backbone={args.backbone})."
+                )
             backbone.load_state_dict(filtered_sd, strict=False)
         extractor = QuantizedFeatureExtractor(backbone, weight_bits=8, act_bits=8, l2_normalize=True).to(device)
         tr_f, te_f = extract_all_features(extractor, splits, device)

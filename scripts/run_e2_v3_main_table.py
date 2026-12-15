@@ -61,8 +61,14 @@ def _load_ckpt_safe(backbone: torch.nn.Module, ckpt: Optional[dict]) -> None:
     model_sd = backbone.state_dict()
     filtered = {
         k: v for k, v in ckpt["state_dict"].items()
-        if k in model_sd and v.shape == model_sd[k].shape
+        if k in model_sd and v.shape == model_sd[k].shape and not k.startswith("fc.")
     }
+    non_fc_keys = [k for k in model_sd if not k.startswith("fc.")]
+    load_ratio = len(filtered) / max(1, len(non_fc_keys))
+    if load_ratio < 0.9:
+        raise RuntimeError(
+            f"Checkpoint shape mismatch! Loaded only {len(filtered)}/{len(non_fc_keys)} non-fc keys."
+        )
     backbone.load_state_dict(filtered, strict=False)
 
 
@@ -260,7 +266,8 @@ def main() -> None:
                     download=False,
                 )
                 _, splits = builder.build_base_and_incremental_splits()
-                backbone = build_backbone(args.backbone, num_classes=builder.num_classes)
+                wm = float(ckpt.get("config", {}).get("width_mult", 1.0)) if ckpt is not None else 1.0
+                backbone = build_backbone(args.backbone, num_classes=builder.num_classes, width_mult=wm)
                 _load_ckpt_safe(backbone, ckpt)
                 n_params = count_backbone_params(backbone)
                 arena_kb = float(getattr(backbone, "estimated_int8_arena_kb", 48.0))
@@ -297,12 +304,12 @@ def main() -> None:
                         tr_f, te_f, D, K, base_classes_set, "none", D, "full_cholesky", 32, seed, device)),
                     ("TinyACL_v3_QA-OAS_Q15Q7", st_q15q7, pk_q15q7, lambda: eval_config(
                         tr_f, te_f, K, base_classes_set, "QA-OAS", "within_direct", "lda", "qa_oas", 0.0, 2.0, "q15", "q7", device)),
+                    ("TinyACL_v3_QA-OAS_Q15Q15", st_q15q15, pk_q15q15, lambda: eval_config(
+                        tr_f, te_f, K, base_classes_set, "QA-OAS15", "within_direct", "lda", "qa_oas", 0.0, 2.0, "q15", "q15", device)),
                     ("TinyACL_v3_QA-Cond_Q15Q7", st_q15q7, pk_q15q7, lambda: eval_config(
                         tr_f, te_f, K, base_classes_set, "QA-Cond", "within_direct", "lda", "qa_cond", 200.0, 2.0, "q15", "q7", device)),
-                    ("TinyACL_v3_QA-Cond_Q15Q15", st_q15q15, pk_q15q15, lambda: eval_config(
-                        tr_f, te_f, K, base_classes_set, "QA-Cond15", "within_direct", "lda", "qa_cond", 200.0, 2.0, "q15", "q15", device)),
                     ("TinyACL_v3_FP32_Upper", st_fp32, pk_fp32, lambda: eval_config(
-                        tr_f, te_f, K, base_classes_set, "FP32", "within_direct", "lda", "qa_cond", 200.0, 0.0, "fp32", "fp32", device)),
+                        tr_f, te_f, K, base_classes_set, "FP32", "within_direct", "lda", "qa_oas", 0.0, 0.0, "fp32", "fp32", device)),
                 ]
 
                 for method_name, st_kb, pk_kb, fn in specs:
@@ -355,7 +362,8 @@ def main() -> None:
                     download=False,
                 )
                 _, splits = builder.build_base_and_incremental_splits()
-                backbone = build_backbone(args.backbone, num_classes=builder.num_classes)
+                wm = float(ckpt.get("config", {}).get("width_mult", 1.0)) if ckpt is not None else 1.0
+                backbone = build_backbone(args.backbone, num_classes=builder.num_classes, width_mult=wm)
                 _load_ckpt_safe(backbone, ckpt)
                 n_params = count_backbone_params(backbone)
                 arena_kb = float(getattr(backbone, "estimated_int8_arena_kb", 48.0))
