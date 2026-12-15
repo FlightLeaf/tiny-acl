@@ -206,10 +206,10 @@ flowchart LR
    - **音频 KWS（3-Seed，Table 2）**：`TinyACL Q15/Q7`（`43.2 KB` 状态）全面超越 FP32 Deep SLDA **`+2.51 ~ +3.87 pp`**（`Q15/Q15` 高达 **`+4.15 pp`**）、超越 FeCAM-Shared **`+4.43 ~ +8.51 pp`**，并**在全部 4 组划分上反超 60× 体积的 `FeCAM_PerClass_OOM`（~2.6 MB 协方差，`+0.63 ~ +3.58 pp`）**。
 3. **`R-P1-3` 音频 `Raw Ridge` 崩盘诚实归因**：诊断发现此前 `40.80%` 系 `LowRankQRLS` 对 `C` 采用全局单尺度 Q7 叠加 740 次 mini-batch 重定量引起的少数类下溢。修复为 Clean 按类缩放 `raw_q15`（$\lambda=1.0$：`71.49%`；最优调参 `raw_fp32` $\lambda=0.01$：`74.17%`；`cos_head_q15`：`76.78%`）后，**`TinyACL QA-OAS Q15/Q7`（`78.98%`）仍稳定领先全部调优 Ridge 变体 `+2.20 ~ +7.49 pp`**。
 
-### 5.2 Phase P2 固件工程闭环进展（Host 全过，待 H7A3 真机烧录）
-- **`R-P2-1` 双扇区 A/B NOR Flash HAL**：新增通用 `tinyacl_flash_hal_t`（`commit_magic` 末写原子提交 + CRC32 掉电回滚）、Host 严格 NOR Flash 物理仿真器 `tinyacl_flash_sim.{h,c}`、以及 STM32H7A3 真 Bank-2 驱动 `tinyacl_flash_h7.{h,c}`（Slot A `0x08180000` / Slot B `0x081C0000`，各 192 KB，MPU Region 1 Non-Cacheable 防止 Cortex-M7 Write-Back D-Cache 写穿陷阱）。
-- **`R-P2-2 & R-P2-3` 零 W-RAM XIP + `Q15/Q15` C99 + `0xA5` 栈涂色**：彻底删除 `NO_W_RAM` 下的 golden `W` 假回退；补齐 `TINYACL_PROTO_BITS=7|15` 并修复 Python `quant_sim.py` `q15` 按列量化对齐；5 套主机配置（`D=179 Q15/Q7`、`D=192 Q15/Q7`、`D=192 Q15/Q15` GCC & Clang、`NO_W_RAM` 基准仿真）均 `0 warnings` 通过（相对误差 `8.05e-6 ~ 2.06e-5`，`top1=32/32`，掉电撕裂自动回滚 `PASS`）。
-- **`R-P2-4` 真实 10 任务 CIFAR-100 `E8-Full`**：`scripts/export_e8_real_stream.py` 导出真实冻结 INT8 `MobileNetV2-Tiny` 100 类特征流（`2,000` 训 / `1,000` 测，`539.1 KB` `.rodata`），在 Host NOR Flash 仿真中跑通 10 次连续 A/B Ping-Pong 切换 + XIP 推理 + 冷启动恢复，10 个任务与 PyTorch 逐任务完全一致（`AIA=66.79%`, `Last=46.20%`, **`d=0.000 pp`**, `0` 重试），已全部同步至 `firmware/stm32h7a3_tinyacl/` 等待板载烧录。
+### 5.2 Phase P2 固件工程与 H7A3 真机全闭环实测（✅ 100% PASS，日志见 [h7a3_p2_serial_raw_20261215.log](logs/h7a3_p2_serial_raw_20261215.log)）
+- **`R-P2-1` 真双扇区 A/B NOR Flash HAL**：通用 `tinyacl_flash_hal_t`（`commit_magic` 原子提交 + CRC32 回滚）+ Host 物理仿真器 `tinyacl_flash_sim.{h,c}` + STM32H7A3 真 Bank-2 驱动 `tinyacl_flash_h7.{h,c}`（Slot A `0x08180000` / Slot B `0x081C0000` 各 192 KB，MPU Region 1 Non-Cacheable）。H7A3 真机连续 2 轮跨复位实测 **`Gen 13 → Gen 36` 共 24 次 Bank-2 物理擦写提交**（`avg_erase=55.3 ms`、`avg_prog=167.9 ms`、`err=0x00000000`），证实跨硬件复位非易失恢复有效。
+- **`R-P2-2 & R-P2-3` 零 W-RAM XIP + `Q15/Q15` C99 + `0xA5` 栈水位线**：彻底删除 `NO_W_RAM` 假回退；补齐 `TINYACL_PROTO_BITS=7|15` 与 `D=192` 全覆盖（5 套 Host 配置 `0 warnings` PASS，误差 `8.05e-6 ~ 2.06e-5`）。H7A3 开启 `-DTINYACL_BENCH_NO_W_RAM` 后静态 RAM（`data+bss`）从 `190.08 KB` 骤降至 **`120.26 KB`**，实测 `0xA5` 调用栈峰值仅 **`864 B (0.84 KB)`**；Bank-2 Flash XIP 分类头推理仅 **`0.3266 ms`**（仅比 SRAM-W 多 `0.124 ms` 却省下 `71.6 KB` SRAM）。
+- **`R-P2-4` 真实 10 任务 CIFAR-100 `E8-Full` 真机闭环**：冻结 INT8 `MobileNetV2-Tiny` 100 类特征流（`2,000` 训 / `1,000` 测，`539.1 KB` Bank-1 `.rodata`）在 H7A3 真机 2 轮独立复测全部通过：**`AIA = 66.80%`（PyTorch `66.79%`, `d = 0.014 pp`）**、**`Last = 46.20%`（PyTorch `46.20%`, `d = 0.000 pp`）**、`update_batch_i8(200) = 123.1 ms`（`0.616 ms/样本`）、10 次连续 A/B Flash 切换 + 擦空 RAM 冷启动恢复 **`46.20% PASS`**、`0` 次 Cholesky 重试。
 
 ### 5.3 后续收官路线图
 
@@ -217,5 +217,5 @@ flowchart LR
 | :---: | :--- | :---: |
 | **Phase P0** | 统一 Peak SRAM 公式、消除手抄与口径冲突、固化 H7A3 首测原始日志与 `results_summary/` | ✅ **已完成** |
 | **Phase P1** | `OAS-only (c_q=0)` 生死消融 + `Deep SLDA` & `FeCAM` + 音频 `Raw Ridge` 审计 + 真多类序与标准 `B50-Inc50` + 重绘全套 Fig.1–4 & Table 1–4 | ✅ **已完成** |
-| **Phase P2** | 双扇区真 NOR Flash HAL + 零 W-RAM XIP + `Q15/Q15` C99 + 栈水位线 + 真实 10 任务 CIFAR-100 `E8-Full` | ✅ **代码与 Host 全过**<br>🔄 **待 H7A3 烧录回传日志** |
+| **Phase P2** | 双扇区真 NOR Flash HAL + 零 W-RAM XIP + `Q15/Q15` C99 + `0xA5` 栈水位线 + H7A3 真实 10 任务 CIFAR-100 `E8-Full` 2 轮真机实测闭环 | ✅ **已完成** |
 | **Phase P3** | `NUCLEO-F412ZG (256 KB SRAM1) + INA219` 终测 + 端到端骨干延迟 + 英文投稿成稿（首选 **IEEE DATE / DAC / ICCAD**，完整闭环后评估 **MLSys / SenSys**） | ⏳ **待硬件到货** |

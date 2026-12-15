@@ -1,0 +1,104 @@
+# Raw STM32CubeIDE Release Build, ST-LINK Flash & VCP Serial Output (Phase P2)
+# Board: ST NUCLEO-H7A3ZI-Q (STM32H7A3ZIT6Q, Cortex-M7 @ 280 MHz, PWR_DIRECT_SMPS_SUPPLY)
+# Config: -DTINYACL_MAX_D=179 -DTINYACL_MAX_K=100 -DTINYACL_PROTO_BITS=7 -DTINYACL_BENCH_NO_W_RAM -DTINYACL_ENABLE_E8_REAL_STREAM
+# Features: Real Bank-2 Dual-Sector A/B NOR Flash HAL (MPU Region 1 Non-Cacheable), 0xA5 Stack Watermark, 10-Task Real CIFAR-100 E8-Full
+# Date: 2026-12-15 19:59 - 20:01 CST
+
+19:59:21 **** Incremental Build of configuration Release for project stm32h7a3_tinyacl ****
+make -j8 all 
+arm-none-eabi-size  stm32h7a3_tinyacl.elf 
+   text	   data	    bss	    dec	    hex	filename
+ 767604	    476	 122672	 890752	  d9780	stm32h7a3_tinyacl.elf
+Finished building: default.size.stdout
+ 
+19:59:22 Build Finished. 0 errors, 0 warnings. (took 880ms)
+
+STMicroelectronics ST-LINK GDB server. Version 7.14.0
+Board       : NUCLEO-H7A3ZI-Q
+Voltage     : 3.27V
+SWD freq    : 8000 KHz
+Device ID   : 0x480
+Revision ID : Rev Z
+Device name : STM32H7A/B
+NVM size    : 2 MBytes
+Device CPU  : Cortex-M7
+File        : ST-LINK_GDB_server_a23028.srec
+Size        : 750.086 KB (768088 B)
+Address     : 0x08000000
+Erasing internal memory sectors [0 93]
+Download verified successfully
+
+--- Run 1 (Cold Reset after initial Flash boot, recovers Gen 12 from Bank 2 -> Gen 13..24) ---
+[20:00:57.919]
+[NUCLEO-H7A3ZI-Q] TinyACL v3.0 Phase P2 Bare-Metal Verification (280 MHz, SMPS, Bank2 Flash XIP)
+fmt-check: [1.500000] (must read 1.500000)
+
+================ [TinyACL v3.0 STM32 Bare-Metal Benchmark (P2)] ================
+CPU_HZ=280000000 | D=179 | K=100 | Q15_S + Q7_C + FP32_FPU + QA-OAS | W_mode=NOR_FLASH_XIP (0 B W RAM)
+[E5 SRAM] state=51336 B (50.13 KB) | workspace=66588 B (65.03 KB) | sum=115.16 KB (<256KB: PASS)
+
+[20:00:58.966]
+[E5/E7 FLASH] A/B Commit Slot 0(Gen 13)->Slot 1(Gen 14) | full_commit=379.16 ms | XIP=PASS | PingPong=PASS
+[E5 STACK] TinyACL call-stack peak watermark = 864 B (0.84 KB)
+[E6 DWT] sample_update = 1651001 cyc (5.896 ms) | batch_update(48) = 10080704 cyc (36.003 ms)
+[E6 DWT] consolidate   = 22562538 cyc (80.580 ms) | predict_head = 91434 cyc (0.3266 ms)
+[Gate G7a] alpha_eff=7.059311e-05 | chol_retries=0 | max_rel_err=8.173661e-06 | top1=32/32 | XIP=PASS
+[E7 INA219] Starting active window: N=500 back-to-back sample updates...
+
+[20:01:01.951]
+[E7 INA219] Window complete: total=825481301 cyc (2948.15 ms) | avg=5.896 ms/update
+================ [STM32 Gate G7a Result: PASS] ================
+[H7A3 Bank2 Flash G7a] erases=[A:1, B:1] | prog=[A:122976 B, B:122976 B] | avg_erase=55.29 ms | avg_prog=167.79 ms | err=0x00000000
+
+================ [E8-Full: Real 10-Task CIFAR-100 On-Board Stream] ================
+Backbone=MobileNetV2-Tiny(W8A8) | D=179 K=100 | 10 tasks x 200 tr / 100 te | Zero-W-RAM Flash XIP
+  [E8 T0] Slot=A Gen=15 | alpha=3.074e-04 ret=0 | Acc=80.00% (PT=80.00%, d=0.00) | upd=123.1ms commit=341.1ms
+  [E8 T1] Slot=B Gen=16 | alpha=1.566e-04 ret=0 | Acc=80.00% (PT=80.00%, d=0.00) | upd=123.1ms commit=353.8ms
+  [E8 T2] Slot=A Gen=17 | alpha=1.077e-04 ret=0 | Acc=79.67% (PT=79.67%, d=0.00) | upd=123.1ms commit=366.6ms
+  [E8 T3] Slot=B Gen=18 | alpha=8.231e-05 ret=0 | Acc=76.50% (PT=76.50%, d=0.00) | upd=123.1ms commit=379.2ms
+  [E8 T4] Slot=A Gen=19 | alpha=6.584e-05 ret=0 | Acc=74.40% (PT=74.40%, d=0.00) | upd=123.1ms commit=392.1ms
+  [E8 T5] Slot=B Gen=20 | alpha=5.739e-05 ret=0 | Acc=67.17% (PT=67.17%, d=0.00) | upd=123.1ms commit=404.6ms
+  [E8 T6] Slot=A Gen=21 | alpha=5.070e-05 ret=0 | Acc=60.00% (PT=59.86%, d=0.14) | upd=123.1ms commit=417.5ms
+  [E8 T7] Slot=B Gen=22 | alpha=4.555e-05 ret=0 | Acc=54.00% (PT=54.00%, d=0.00) | upd=123.1ms commit=430.0ms
+  [E8 T8] Slot=A Gen=23 | alpha=4.146e-05 ret=0 | Acc=50.11% (PT=50.11%, d=0.00) | upd=123.1ms commit=442.8ms
+  [E8 T9] Slot=B Gen=24 | alpha=3.823e-05 ret=0 | Acc=46.20% (PT=46.20%, d=0.00) | upd=123.1ms commit=455.4ms
+[E8-Full Summary] AIA=66.80% (PT=66.79%, d=0.014) | Last=46.20% (PT=46.20%, d=0.000)
+[E8-Full Flash] 10x A/B PingPong=PASS | ColdBootRecovery(Slot B Gen 24)=46.20% (PASS) | Retries=0
+================ [E8-Full Real CIFAR-100 Gate: PASS] ================
+[H7A3 Bank2 Flash E8]  erases=[A:5, B:5] | prog=[A:614880 B, B:614880 B] | avg_erase=55.32 ms | avg_prog=167.91 ms | err=0x00000000
+Press USER button (B1) to re-run benchmark...
+
+--- Run 2 (Triggered via USER Button B1, recovers Gen 24 -> Gen 25..36) ---
+================ [TinyACL v3.0 STM32 Bare-Metal Benchmark (P2)] ================
+CPU_HZ=280000000 | D=179 | K=100 | Q15_S + Q7_C + FP32_FPU + QA-OAS | W_mode=NOR_FLASH_XIP (0 B W RAM)
+[E5 SRAM] state=51336 B (50.13 KB) | workspace=66588 B (65.03 KB) | sum=115.16 KB (<256KB: PASS)
+
+[20:01:13.488]
+[E5/E7 FLASH] A/B Commit Slot 0(Gen 25)->Slot 1(Gen 26) | full_commit=379.23 ms | XIP=PASS | PingPong=PASS
+[E5 STACK] TinyACL call-stack peak watermark = 863 B (0.84 KB)
+[E6 DWT] sample_update = 1651209 cyc (5.897 ms) | batch_update(48) = 10084913 cyc (36.018 ms)
+[E6 DWT] consolidate   = 22564072 cyc (80.586 ms) | predict_head = 91441 cyc (0.3266 ms)
+[Gate G7a] alpha_eff=7.059311e-05 | chol_retries=0 | max_rel_err=8.173661e-06 | top1=32/32 | XIP=PASS
+[E7 INA219] Starting active window: N=500 back-to-back sample updates...
+
+[20:01:16.474]
+[E7 INA219] Window complete: total=825417856 cyc (2947.92 ms) | avg=5.896 ms/update
+================ [STM32 Gate G7a Result: PASS] ================
+[H7A3 Bank2 Flash G7a] erases=[A:1, B:1] | prog=[A:122976 B, B:122976 B] | avg_erase=55.28 ms | avg_prog=167.87 ms | err=0x00000000
+
+================ [E8-Full: Real 10-Task CIFAR-100 On-Board Stream] ================
+Backbone=MobileNetV2-Tiny(W8A8) | D=179 K=100 | 10 tasks x 200 tr / 100 te | Zero-W-RAM Flash XIP
+  [E8 T0] Slot=A Gen=27 | alpha=3.074e-04 ret=0 | Acc=80.00% (PT=80.00%, d=0.00) | upd=123.1ms commit=341.1ms
+  [E8 T1] Slot=B Gen=28 | alpha=1.566e-04 ret=0 | Acc=80.00% (PT=80.00%, d=0.00) | upd=123.1ms commit=353.8ms
+  [E8 T2] Slot=A Gen=29 | alpha=1.077e-04 ret=0 | Acc=79.67% (PT=79.67%, d=0.00) | upd=123.1ms commit=366.6ms
+  [E8 T3] Slot=B Gen=30 | alpha=8.231e-05 ret=0 | Acc=76.50% (PT=76.50%, d=0.00) | upd=123.1ms commit=379.2ms
+  [E8 T4] Slot=A Gen=31 | alpha=6.584e-05 ret=0 | Acc=74.40% (PT=74.40%, d=0.00) | upd=123.1ms commit=392.0ms
+  [E8 T5] Slot=B Gen=32 | alpha=5.739e-05 ret=0 | Acc=67.17% (PT=67.17%, d=0.00) | upd=123.1ms commit=404.6ms
+  [E8 T6] Slot=A Gen=33 | alpha=5.070e-05 ret=0 | Acc=60.00% (PT=59.86%, d=0.14) | upd=123.1ms commit=417.5ms
+  [E8 T7] Slot=B Gen=34 | alpha=4.555e-05 ret=0 | Acc=54.00% (PT=54.00%, d=0.00) | upd=123.1ms commit=430.0ms
+  [E8 T8] Slot=A Gen=35 | alpha=4.146e-05 ret=0 | Acc=50.11% (PT=50.11%, d=0.00) | upd=123.1ms commit=443.0ms
+  [E8 T9] Slot=B Gen=36 | alpha=3.823e-05 ret=0 | Acc=46.20% (PT=46.20%, d=0.00) | upd=123.1ms commit=455.5ms
+[E8-Full Summary] AIA=66.80% (PT=66.79%, d=0.014) | Last=46.20% (PT=46.20%, d=0.000)
+[E8-Full Flash] 10x A/B PingPong=PASS | ColdBootRecovery(Slot B Gen 36)=46.20% (PASS) | Retries=0
+================ [E8-Full Real CIFAR-100 Gate: PASS] ================
+[H7A3 Bank2 Flash E8]  erases=[A:5, B:5] | prog=[A:614880 B, B:614880 B] | avg_erase=55.31 ms | avg_prog=167.92 ms | err=0x00000000

@@ -8,10 +8,9 @@
 >   - **`R-P1-1` 生死消融（3-Seed 视觉 & 音频）**：纯 **`OAS-only (c_q=0)`** 在 `Q10` 与 `Q7` 下发生 **100% 初始 Cholesky 失败**（`Q7` 跨三场景 **`72/72` 失败 / 228 次抖动重试**）；固定 **`Deep SLDA (1e-4)`** 在 `Q15` 过正则掉点 `-1.8~-3.7 pp` 且在 `Q7` 仍大面积失败（`48/72`）；**`QA-OAS (c_q=2.0)`** 是唯一实现 **全精度、全模态 `0/72` 初始失败（0 重试）** 同时维持最高 `Q15` 精度的最小整数安全边界。
 >   - **`R-P1-2 & R-P1-4` 核心基线与多类序/标准协议**：补齐 **`Deep SLDA`（Hayes & Kanan, CVPRW 2020）** 与 **`FeCAM`（Goswami et al., NeurIPS 2023）**，完成 **真多类序 3-Seed 视觉 2×2**、**标准 `B50-Inc50`（`T0=50 + 10×5`）** 及 **3-Seed 音频 KWS** 评测。
 >   - **`R-P1-3` 音频 `Raw Ridge` 崩盘归因审计**：定位旧实现 `LowRankQRLS` 对 `C` 全局 Q7 缩放叠加 740 次 mini-batch 重定量导致的下溢 Bug；修复为按类独立缩放的 Clean `raw_q15`（`71.49%`）及最优调参 `raw_fp32`/`cos_head`（`74.17–76.78%`）后，TinyACL（`78.98–79.09%`）仍稳定领先 **`+2.20 ~ +7.49 pp`**。
-> - ✅ **Phase P2（C99 裸机引擎补完 + 双扇区真 NOR Flash HAL + 真实 10 任务 CIFAR-100 `E8-Full`）**：
->   - **5 套 Host Gate G4/G7a 全过（0 warnings）**：`D=179 Q15/Q7` (`8.05e-6`)、`D=192 Q15/Q7` (`2.06e-5`)、`D=192 Q15/Q15` GCC & Clang (`1.51e-5`)、以及 `-DTINYACL_BENCH_NO_W_RAM` 零 W-RAM + 严格 NOR Flash 掉电回滚仿真 + `0xA5` 栈涂色水位线实测。
->   - **真实 10 任务 CIFAR-100 `E8-Full`（`MobileNetV2-Tiny W8A8`, `2,000` 训 / `1,000` 测, `539.1 KB .rodata`）**：Host NOR Flash 仿真下 10 次连续 A/B Ping-Pong 切换 + XIP 推理 + 冷启动恢复，10 个任务与 PyTorch 逐任务误差 **`0.000 pp`**（`AIA=66.79%`, `Last=46.20%`, `0` 重试）。
->   - **STM32H7A3 真 Bank-2 Flash 驱动已集成**：[`tinyacl_flash_h7.{h,c}`](firmware/stm32h7a3_tinyacl/Core/Src/tinyacl_flash_h7.c)（Bank 2 Slot A `0x08180000` / Slot B `0x081C0000`，各 192 KB，MPU Region 1 Non-Cacheable 防 M7 Write-Back D-Cache 陷阱），现待 STM32CubeIDE 重新编译烧录回传终版实测日志。
+> - ✅ **Phase P2（C99 裸机引擎补完 + STM32H7A3 真 Bank-2 NOR Flash + 真实 10 任务 CIFAR-100 `E8-Full`，100% 真机闭环 PASS）**：
+>   - **5 套 Host Gate G4/G7a 全过（0 warnings）**：`D=179 Q15/Q7` (`8.05e-6`)、`D=192 Q15/Q7` (`2.06e-5`)、`D=192 Q15/Q15` GCC & Clang (`1.51e-5`)、以及 `-DTINYACL_BENCH_NO_W_RAM` 严格 NOR Flash 掉电回滚仿真。
+>   - **NUCLEO-H7A3ZI-Q @ 280 MHz 真机 2 轮全闭环实测**（Release `-O3`, `0 errors, 0 warnings`，完整原始日志见 [`docs/logs/h7a3_p2_serial_raw_20261215.log`](docs/logs/h7a3_p2_serial_raw_20261215.log)）：静态 RAM（`data+bss`）降至 **`120.26 KB`**（`0 B` W-RAM），`0xA5` 调用栈实测峰值仅 **`864 B (0.84 KB)`**；真 Bank-2 双扇区 Flash 连续执行 **`Gen 13→36`（24 次擦写切换，`avg_erase=55.3 ms`、`avg_prog=167.9 ms`、`err=0`）** + XIP 推理 **`0.3266 ms`**；**真实 10 任务 CIFAR-100 `E8-Full`** 达成 **`AIA=66.80%`（PyTorch `66.79%`, `d=0.014 pp`）**、**`Last=46.20%`（PyTorch `46.20%`, `d=0.000 pp`）**、擦空 RAM 冷启动恢复 **`46.20% PASS`**、`0` 次 Cholesky 重试！
 > - 🔄 **Phase P3（待硬件到货）**：在 **ST NUCLEO-F412ZG（`STM32F412ZGT6`，256 KB 连续 SRAM1 无 CCM，DS11581/RM0402）+ INA219** 上完成物理 `<256 KB` 端到端骨干延迟与活跃窗口能耗终测。
 
 ---
@@ -40,14 +39,14 @@
 
 - **R-P1-1 生死消融一锤定音**：在 3-Seed 视觉与 3-Seed 音频上，纯 **`OAS-only (c_q=0)`** 在 `Q10` 触发 `30/30`（视觉）与 `12/12`（音频）初始失败，在 `Q7` 触发 **`72/72`（100% 失败，228 次重试）**；固定 `Deep SLDA (1e-4)` 在 `Q15` 掉点 `-1.8~-3.7 pp` 且在 `Q7` 仍失败 `48/72`；只有 **`QA-OAS (c_q=2.0)`** 实现全位宽、全模态 **`0/72` 初始失败（0 重试）**！
 
-### STM32 裸机验证状态（Phase P2 已就绪待烧录复测）
+### STM32 裸机真机实测摘要（NUCLEO-H7A3ZI-Q @ 280 MHz，Phase P2 100% 实测闭环）
 
-| 验证维度（`D=179, K=100, Q15/Q7`） | 首测实测值（H7A3 v1，带 `s_W_buf`） | **Phase P2 升级后（零 W-RAM + 真 Bank-2 Flash + 真实 10 任务 E8-Full）** |
+| 验证维度（`D=179, K=100, Q15/Q7`, Release `-O3`） | 首测实测值（RAM `s_W_buf`） | **Phase P2 真机实测值（零 W-RAM + 真 Bank-2 Flash + `E8-Full`）** |
 | :--- | :---: | :--- |
-| **E5 静态 RAM (`data + bss`)** | `194,644 B (190.08 KB)` | 开启 `-DTINYACL_BENCH_NO_W_RAM` 去掉 `71.6 KB` `s_W_buf`，`.bss` 预计降至 **`~122 KB`（<256 KB 留足 >130 KB 裕量）**，并开启 `0xA5` 栈涂色水位线实测 |
-| **双扇区 A/B NOR Flash XIP** | 内存态 CRC32 校验 | **真 STM32H7A3 Bank 2 HAL 驱动**（Slot A `0x08180000` / Slot B `0x081C0000`, MPU Non-Cacheable），`W` 流式写 Flash + XIP 推理（`0 B` W-RAM） |
-| **E6 算子延迟（280 MHz DWT）** | `predict_head 0.203 ms` / `batch_update 0.751 ms/样` / `consolidate 81.75 ms` | 同上 + 独立输出 Bank-2 Flash `avg_erase_ms` 与 `avg_prog_ms` |
-| **Gate G7a + E8-Full（真实 CIFAR-100 10 任务）** | 合成特征 `max_rel_err=8.17e-6`, `top1=32/32` | 新增真实 `MobileNetV2-Tiny W8A8` 10 任务 CIFAR-100 流（`2,000` 训 / `1,000` 测）：Host Flash 仿真已过（`AIA=66.79%`, `Last=46.20%`, **`d=0.000 pp`**, 10× A/B 切换 + 冷启动恢复 `PASS`），**现待烧录 H7A3 真机确认** |
+| **E5 静态 RAM (`data + bss`) & `0xA5` 栈水位** | `194,644 B (190.08 KB)` | **`123,148 B (120.26 KB)`**（`-69.82 KB`）+ 实测 TinyACL 调用栈 **`864 B (0.84 KB)`**（总实测 `121.10 KB << 256 KB`） |
+| **双扇区 A/B Bank-2 NOR Flash 持久化与 XIP** | 内存态 CRC32 | 跨复位 **`Gen 13→36` 连续 24 次硬件擦写提交**（`avg_erase=55.3 ms`、`avg_prog=167.9 ms`、`err=0x00000000`），`XIP=PASS`, `PingPong=PASS` |
+| **E6 算子延迟（280 MHz DWT）** | `predict_head 0.203 ms` / `batch(48) 0.751 ms/样` / `consolidate 81.75 ms` | **`predict_head (Flash XIP) 0.3266 ms`**（仅 `+0.124 ms` 换省 `71.6 KB` RAM）/ `update_i8(200) 0.616 ms/样` / **`consolidate 80.58 ms`** |
+| **Gate G7a + `E8-Full`（真实 10 任务 CIFAR-100）** | 合成 `max_rel_err=8.17e-6`, `top1=32/32` | **Gate G7a PASS** (`8.17e-6`, `32/32`) + **真实 10 任务 `E8-Full` 2 轮真机 PASS**：**`AIA=66.80%` (PT `66.79%`, `d=0.014 pp`)**, **`Last=46.20%` (PT `46.20%`, `d=0.000 pp`)**, 擦空 RAM 冷启动恢复 **`46.20% PASS`**, `0` 重试 |
 
 ---
 
