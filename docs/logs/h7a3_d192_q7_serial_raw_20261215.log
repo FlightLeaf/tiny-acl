@@ -1,0 +1,46 @@
+=== STM32CubeIDE Release (-O3) Build & Size (D=192, K=100, Q15/Q7, Zero-W-RAM Bank2 Flash XIP) ===
+arm-none-eabi-size stm32h7a3_tinyacl.elf
+   text	   data	    bss	    dec	    hex	filename
+ 223292	    476	 138636	 362404	  587a4	stm32h7a3_tinyacl.elf
+21:38:44 Build Finished. 0 errors, 0 warnings. (took 753ms)
+
+=== NUCLEO-H7A3ZI-Q @ 280 MHz Serial VCP Output (2026-12-15 21:39) ===
+[21:39:26.811]
+[NUCLEO-H7A3ZI-Q] TinyACL v3.0 Phase P2 Bare-Metal Verification (280 MHz, SMPS, Bank2 Flash XIP)
+fmt-check: [1.500000] (must read 1.500000)
+
+================ [TinyACL v3.0 STM32 Bare-Metal Benchmark (P2)] ================
+CPU_HZ=280000000 | D=192 | K=100 | Q15_S + Q7_C + FP32_FPU + QA-OAS | W_mode=NOR_FLASH_XIP (0 B W RAM)
+[E5 SRAM] state=57472 B (56.12 KB) | workspace=76416 B (74.62 KB) | sum=130.75 KB (<256KB: PASS)
+
+[21:39:27.967]
+[E5/E7 FLASH] A/B Commit Slot 0(Gen 3)->Slot 1(Gen 4) | full_commit=415.89 ms | XIP=PASS | PingPong=PASS
+[E5 STACK] TinyACL call-stack peak watermark = 864 B (0.84 KB)
+[E6 DWT] sample_update = 1875522 cyc (6.698 ms) | batch_update(48) = 11541504 cyc (41.220 ms)
+[E6 DWT] consolidate   = 26601339 cyc (95.005 ms) | predict_head = 97906 cyc (0.3497 ms)
+[Gate G7a] alpha_eff=6.233770e-05 | chol_retries=0 | max_rel_err=4.801625e-05 | top1=32/32 | XIP=PASS
+[E7 INA219] Starting active window: N=500 back-to-back sample updates...
+
+[21:39:31.336]
+[E7 INA219] Window complete: total=937562604 cyc (3348.44 ms) | avg=6.697 ms/update
+================ [STM32 Gate G7a Result: PASS] ================
+[H7A3 Bank2 Flash G7a] erases=[A:1, B:1] | prog=[A:134304 B, B:134304 B] | avg_erase=55.48 ms | avg_prog=183.70 ms | err=0x00000000
+Press USER button (B1) to re-run benchmark...
+
+[21:39:33.188]
+================ [TinyACL v3.0 STM32 Bare-Metal Benchmark (P2)] ================
+CPU_HZ=280000000 | D=192 | K=100 | Q15_S + Q7_C + FP32_FPU + QA-OAS | W_mode=NOR_FLASH_XIP (0 B W RAM)
+[E5 SRAM] state=57472 B (56.12 KB) | workspace=76416 B (74.62 KB) | sum=130.75 KB (<256KB: PASS)
+
+[21:39:34.331]
+[E5/E7 FLASH] A/B Commit Slot 0(Gen 5)->Slot 1(Gen 6) | full_commit=415.44 ms | XIP=PASS | PingPong=PASS
+[E5 STACK] TinyACL call-stack peak watermark = 864 B (0.84 KB)
+[E6 DWT] sample_update = 1875453 cyc (6.698 ms) | batch_update(48) = 11543416 cyc (41.226 ms)
+[E6 DWT] consolidate   = 26599647 cyc (94.999 ms) | predict_head = 97901 cyc (0.3496 ms)
+[Gate G7a] alpha_eff=6.233770e-05 | chol_retries=0 | max_rel_err=4.801625e-05 | top1=32/32 | XIP=PASS
+[E7 INA219] Starting active window: N=500 back-to-back sample updates...
+
+[21:39:37.712]
+[E7 INA219] Window complete: total=937569091 cyc (3348.46 ms) | avg=6.697 ms/update
+================ [STM32 Gate G7a Result: PASS] ================
+[H7A3 Bank2 Flash G7a] erases=[A:1, B:1] | prog=[A:134304 B, B:134304 B] | avg_erase=55.44 ms | avg_prog=183.53 ms | err=0x00000000

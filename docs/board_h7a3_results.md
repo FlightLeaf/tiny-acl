@@ -1,12 +1,14 @@
 # NUCLEO-H7A3ZI-Q 真机实测记录（TinyACL v3.0 — Phase P0 首测 & Phase P2 全闭环）
 
-> **最新实测日期**：2026-12-15 20:01 CST（Phase P2 零 W-RAM + 真 Bank-2 双扇区 Flash + 10 任务真实 CIFAR-100 `E8-Full` 全项 PASS）  
+> **最新实测日期**：2026-12-15 21:42 CST（Phase P2 + Round 2 Gate D 三配置全真机矩阵 PASS：`D=179 Q15/Q7`、`D=192 Q15/Q7`、`D=192 Q15/Q15`）  
 > **硬件平台**：ST NUCLEO-H7A3ZI-Q（`STM32H7A3ZIT6Q`, Rev Z, Cortex-M7 @ **280 MHz**, FPv5-D16 hard-float, I/D-Cache 开启, MPU Region 1 Non-Cacheable on Bank 2, **`PWR_DIRECT_SMPS_SUPPLY`**, 3.27 V）  
 > **工程路径**：`firmware/stm32h7a3_tinyacl`  
-> **构建配置**：STM32CubeIDE **Release (`-O3`)**，`0 errors, 0 warnings`（`-DTINYACL_MAX_D=179 -DTINYACL_MAX_K=100 -DTINYACL_PROTO_BITS=7 -DTINYACL_BENCH_NO_W_RAM -DTINYACL_ENABLE_E8_REAL_STREAM`）  
+> **构建配置**：STM32CubeIDE **Release (`-O3`)**，`0 errors, 0 warnings`（通过 `TINYACL_MAX_D` / `TINYACL_PROTO_BITS` 宏自动分发 3 份独立提交的 Gate A Golden 头文件并启用编译期 `#error` 防错守卫）  
 > **原始串口与构建日志留档**：
-> - Phase P0 首测（带 RAM `s_W_buf`）：[logs/h7a3_serial_raw_20261215.log](logs/h7a3_serial_raw_20261215.log)
-> - **Phase P2 全闭环（真 Bank-2 Flash XIP + 栈水位 + 真实 10 任务 `E8-Full`）**：[logs/h7a3_p2_serial_raw_20261215.log](logs/h7a3_p2_serial_raw_20261215.log)
+> - Phase P0 首测（带 RAM `s_W_buf`, `D=179 Q15/Q7`）：[logs/h7a3_serial_raw_20261215.log](logs/h7a3_serial_raw_20261215.log)
+> - **Phase P2 全闭环（`D=179 Q15/Q7` + 真 Bank-2 Flash XIP + 真实 10 任务 `E8-Val` 头端校验）**：[logs/h7a3_p2_serial_raw_20261215.log](logs/h7a3_p2_serial_raw_20261215.log)
+> - **Round 2 Gate D 实测 1（`D=192 Q15/Q7` — 对应 `Tiny-DSCNN` 骨干）**：[logs/h7a3_d192_q7_serial_raw_20261215.log](logs/h7a3_d192_q7_serial_raw_20261215.log)
+> - **Round 2 Gate D 实测 2（`D=192 Q15/Q15` — 无损原型高精版）**：[logs/h7a3_d192_q15_serial_raw_20261215.log](logs/h7a3_d192_q15_serial_raw_20261215.log)
 
 ---
 
@@ -42,16 +44,18 @@
 | **完整原子提交（擦除 + 巩固 + 流式写 Flash + CRC32 校验）** | `341.1 → 455.4 ms` (10→100 类) | `341.1 → 455.5 ms` | 含双扇区 Bank A/B 切换与掉电原子 `commit_magic` |
 | **`E7 活跃窗口`（500 次连续更新，待接 INA219）** | `2948.15 ms` (`5.896 ms/次`) | `2947.92 ms` (`5.896 ms/次`) | 两次重复性误差 `< 0.008%` |
 
-> **跨硬件复位非易失持久化实证**：固件烧录重启后首次抓包即从 `Gen 13` 开始递增（自动从 Bank 2 恢复了上电首轮提交的 `Gen 12`），历经 2 轮完整测试连续执行 **`Gen 13 → Gen 36` 共 24 次 Bank-2 真 Flash 擦写切换**（总计擦除 A/B 各 12 次、编程 `2.95 MB`），全程 `HAL_FLASH_GetError() == 0x00000000`！
+> **跨硬件复位非易失持久化实证**：固件烧录重启后首次抓包即从 `Gen 13` 开始递增（自动从 Bank 2 恢复了上电首轮提交的 `Gen 12`），历经 2 轮完整测试连续执行 **`Gen 13 → Gen 36` 共 24 次 Bank-2 真 Flash 擦写切换**（总计擦除 A/B 各 12 次、编程 `2.95 MB`），全程 `HAL_FLASH_GetError() == 0x00000000`！（注：掉电原子回滚由协议设计 + Host 严格 NOR Flash 撕裂写注入仿真 PASS + H7A3 跨硬件复位恢复 PASS 共同支撑；物理擦写中途拉拔断电尚未在硅片实测。）
 
 ---
 
-## 3. Gate G7a（合成 Bit-Exact）与 `E8-Full`（真实 10 任务 CIFAR-100 全片上闭环）
+## 3. Gate G7a（合成 Bit-Exact）与 `E8-Val`（Real-Feature 10-Task Head Validation）
 
 ### 3.1 Gate G7a（零 W-RAM Flash XIP 校验）
 - `alpha_eff = 7.059311e-05`（PyTorch: `7.059315e-05`）| `chol_retries = 0` | **`max_rel_err = 8.173661e-06`** | **`top1 = 32/32`** | `XIP = PASS` | `PingPong = PASS`
 
-### 3.2 `E8-Full`：真实 10 任务 CIFAR-100 端到端板载持续学习流（`MobileNetV2-Tiny W8A8`, `D=179, K=100`, `2,000` 训 / `1,000` 测）
+### 3.2 `E8-Val`：真实 10 任务 CIFAR-100 板载头端校验流（`MobileNetV2-Tiny W8A8`, `D=179, K=100`, `2,000` 训 / `1,000` 测, `seed-42` 单类序）
+
+> **定位说明（R2-D2）**：本实验旨在验证真实 CIFAR-100 冻结 INT8 特征在 MCU 上历经 10 次连续增量更新 + Bank-2 真 Flash 乒乓持久化 + XIP 分类头推理后与 PyTorch 的数值等价性；采用 `2k/1k` 子集以容纳于 Bank 1 `.rodata`，不替代主表全量 `50k/10k` 的 3 随机类序评测。
 
 | Task | 活跃 Flash 槽位与代际 (Run 1 / Run 2) | `alpha_eff` | Cholesky 重试 | **H7A3 真机 `Acc_t` (%)** | PyTorch `Acc_t` (%) | 误差 `|Δ|` | `update(200)` / `commit` |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -68,3 +72,34 @@
 | **总评 (AIA / Last)** | **10× A/B Ping-Pong: PASS** | — | **`0`** | **`66.80% / 46.20%`** | `66.79% / 46.20%` | **`0.014 / 0.000 pp`** | **冷启动擦空 RAM 恢复 `46.20%` (PASS)** |
 
 > `*` T6 仅 1 个样本（`1/700 = 0.14%`）因 ARM Cortex-M7 硬件融合乘加（FMA）舍入边界差异反而比 PyTorch 多答对 1 题；两轮独立上板运行完全逐位复现。
+
+---
+
+## 4. Round 2 Gate D：三配置全真机硅验证矩阵（H7A3 @ 280 MHz, Zero-W-RAM Flash XIP）
+
+针对论文中使用的两个核心骨干（`MobileNetV2-Tiny` $D=179$ 与 `Tiny-DSCNN` $D=192$）及两种原型量化位宽（`Q15/Q7` 与 `Q15/Q15`），均已在 NUCLEO-H7A3ZI-Q 实板上逐一完成 `Release -O3` 编译（`0 errors, 0 warnings`）、真 Bank-2 NOR Flash 擦写 XIP、`0xA5` 栈涂色和 `DWT->CYCCNT` 周期测量：
+
+| 实测指标（NUCLEO-H7A3ZI-Q @ 280 MHz, `K=100`） | **`D=179, Q15/Q7`**<br>(MV2-Tiny) | **`D=192, Q15/Q7`**<br>(Tiny-DSCNN) | **`D=192, Q15/Q15`**<br>(Tiny-DSCNN Lossless) |
+| :--- | :---: | :---: | :---: |
+| **Flash 镜像 (`text + data`)** | `768,080 B` (含 539 KB E8 流) | `223,768 B` (218.52 KB) | `222,808 B` (217.59 KB) |
+| **Static RAM (`data + bss`, Zero W-RAM)** | **`123,148 B` (120.26 KB)** | **`139,112 B` (135.85 KB)** | **`158,312 B` (154.60 KB)** |
+| ↳ `tinyacl_state_t` (`sizeof`) | `51,336 B` (50.13 KB) | `57,472 B` (56.12 KB) | `76,672 B` (74.88 KB) |
+| ↳ `tinyacl_workspace_t` (`sizeof`) | `66,588 B` (65.03 KB) | `76,416 B` (74.62 KB) | `76,416 B` (74.62 KB) |
+| ↳ `s_W_buf`（RAM 分类头缓冲） | **`0 B`** | **`0 B`** | **`0 B`** |
+| **实测 `0xA5` 调用栈峰值水印** | **`864 B` (0.84 KB)** | **`864 B` (0.84 KB)** | **`864 B` (0.84 KB)** |
+| **实测总 RAM（含实测栈 / 含 8 KB 保守栈）** | `121.10 / 128.26 KB` | `136.69 / 143.85 KB` | `155.44 / 162.60 KB` |
+| **相对 `256 KB` 物理墙余量（STM32F412ZG）** | **`+127.7 KB` (`50.1%` 占用)** | **`+112.1 KB` (`56.2%` 占用)** | **`+93.4 KB` (`63.5%` 占用)** |
+| **`sample_update`（单样本更新）** | `5.896 ms` (`1.651M cyc`) | `6.698 ms` (`1.876M cyc`) | `6.695 ms` (`1.875M cyc`) |
+| **`batch_update(48)`（48 样本微批）** | `36.003 ms` (`0.750 ms/样本`) | `41.220 ms` (`0.859 ms/样本`) | `41.228–41.231 ms` (`0.859 ms/样本`) |
+| **`consolidate`（QA-OAS + 原地 Cholesky）** | `80.580 ms` (`22.56M cyc`) | `94.999–95.005 ms` (`26.60M cyc`) | `95.004–95.015 ms` (`26.60M cyc`) |
+| **`predict_head`（Bank-2 NOR Flash XIP）** | **`0.3266 ms`** (`91.4k cyc`) | **`0.3496–0.3497 ms`** (`97.9k cyc`) | **`0.3497 ms`** (`97.9k cyc`) |
+| **Bank-2 Flash 编程字节 / 槽位（192 KB 槽）** | `122,976 B` | `134,304 B` | `153,504 B` |
+| **Bank-2 Flash 擦除 / 编程均值 (`err=0`)** | `55.29 / 167.87 ms` | `55.46 / 183.62 ms` | `55.44 / 209.49 ms` |
+| **完整原子提交 `full_commit`（稳态）** | `379.2 ms` (G7a) / `455.4 ms` (E8) | `415.44–415.89 ms` | `452.85 ms` |
+| **`max_rel_err` / `top1` / `chol_retries`** | **`8.17e-6` / `32/32` / `0`** | **`4.80e-5` / `32/32` / `0`** | **`1.50e-5` / `32/32` / `0`** |
+| **跨配置槽位校验与双扇区 A/B Ping-Pong** | **`PASS`** (`Gen 13→36`) | **`PASS`** (`Gen 3→6`) | **`PASS`** (`Gen 1→4`, 自动作废旧 Q7 槽) |
+
+### 关键工程结论（支撑 Phase P3 移植至 STM32F412ZG）
+1. **`Q15/Q15` 相对 `Q15/Q7` 几乎零推理与算子延迟代价**：从 `D=192 Q15/Q7` 升级到 `Q15/Q15`，SRAM 仅严格增加 `19,200 B`（`18.75 KB`，恰好等于 `100 × 192 × 1 B`），`sample_update`（`6.695 ms`）、`consolidate`（`95.00 ms`）和 Flash XIP `predict_head`（`0.3497 ms`）几乎完全不变，但数值相对误差从 `4.80e-5` 收敛 **3.2×** 至 `1.50e-5`；
+2. **跨位宽掉电安全自动隔离实证**：从 `D=192 Q15/Q7` 切到 `Q15/Q15` 烧录启动后，`tinyacl_flash_verify_slot()` 凭 `hdr.proto_bits` 与 `hdr.state_bytes` 校验自动作废旧 Q7 槽位并从 `Gen 1→2` 洁净建链，证明了头校验机制的硬件级鲁棒性；
+3. **Phase P3（STM32F412ZG, DS11139）硬件映射规划**：STM32F412ZG 拥有 `256 KB` 连续 SRAM1（无 CCM）与 `1 MB` Flash（`4×16 KB + 1×64 KB + 7×128 KB` 扇区，32-bit `FLASH_TYPEPROGRAM_WORD`）。三种配置的静态 RAM（`120.3–154.6 KB`）均远低于 `256 KB` 硬件上限；在 Flash 端，`D=192` 的 A/B 槽位（`134.3–153.5 KB`）将各分配 `2×128 KB = 256 KB` 扇区，剩余 `512 KB` 容纳固件与 `80 KB Tiny-DSCNN` 骨干，测试特征流通过 VCP 串口实时灌入（`0 B` Flash `.rodata` 膨胀）。

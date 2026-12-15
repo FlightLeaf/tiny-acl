@@ -14,7 +14,7 @@ Static SRAM Audit (ZERO malloc, ZERO W RAM buffer):
   State + Workspace (+ 13 KB Stack/HAL) = 128.16 KB (< 256 KB: PASS)
 Consolidation & Flash A/B Diagnostics:
   alpha_oas   = 6.960268e-05 | alpha_quant = 9.904248e-07 | alpha_eff = 7.059311e-05 (PyTorch: 7.059315e-05)
-  chol_retries = 0 | host_solve+flash_time = 4.000 ms
+  chol_retries = 0 | host_solve+flash_time = 3.000 ms
   A/B Ping-Pong (Slot 0 Gen 1 -> Slot 1 Gen 2): PASS | Torn-Write Rollback -> Slot 0 Gen 1: PASS
   Flash stats: erases=[A:1, B:1] | programmed=[A:122976 B, B:122976 B]
 Bit-Exactness vs PyTorch Golden (Cold-Boot Flash XIP Readback):
@@ -50,7 +50,7 @@ Static SRAM Audit (ZERO malloc, ZERO W RAM buffer):
   State + Workspace (+ 13 KB Stack/HAL) = 162.50 KB (< 256 KB: PASS)
 Consolidation & Flash A/B Diagnostics:
   alpha_oas   = 6.136292e-05 | alpha_quant = 8.846997e-07 | alpha_eff = 6.224761e-05 (PyTorch: 6.224740e-05)
-  chol_retries = 0 | host_solve+flash_time = 7.000 ms
+  chol_retries = 0 | host_solve+flash_time = 5.000 ms
   A/B Ping-Pong (Slot 0 Gen 1 -> Slot 1 Gen 2): PASS | Torn-Write Rollback -> Slot 0 Gen 1: PASS
   Flash stats: erases=[A:1, B:1] | programmed=[A:153504 B, B:153504 B]
 Bit-Exactness vs PyTorch Golden (Cold-Boot Flash XIP Readback):
@@ -68,13 +68,13 @@ CPU_HZ=100000000 | D=179 | K=100 | Q15_S + Q7_C + FP32_FPU + QA-OAS | W_mode=NOR
 
 [E5 SRAM] state=51336 B (50.13 KB) | workspace=66588 B (65.03 KB) | sum=115.16 KB (<256KB: PASS)
 
-[E5/E7 FLASH] A/B Commit Slot 0(Gen 1)->Slot 1(Gen 2) | full_commit=5.00 ms | XIP=PASS | PingPong=PASS
+[E5/E7 FLASH] A/B Commit Slot 0(Gen 1)->Slot 1(Gen 2) | full_commit=4.00 ms | XIP=PASS | PingPong=PASS
 
-[E5 STACK] TinyACL call-stack peak watermark = 2800 B (2.73 KB)
+[E5 STACK] TinyACL call-stack peak watermark = 3264 B (3.19 KB)
 
-[E6 DWT] sample_update = 0 cyc (0.000 ms) | batch_update(48) = 1 cyc (1.000 ms)
+[E6 DWT] sample_update = 0 cyc (0.000 ms) | batch_update(48) = 0 cyc (0.000 ms)
 
-[E6 DWT] consolidate   = 2 cyc (2.000 ms) | predict_head = 0 cyc (0.0000 ms)
+[E6 DWT] consolidate   = 1 cyc (1.000 ms) | predict_head = 0 cyc (0.0000 ms)
 
 [Gate G7a] alpha_eff=7.059311e-05 | chol_retries=0 | max_rel_err=8.052569e-06 | top1=32/32 | XIP=PASS
 
@@ -91,9 +91,9 @@ CPU_HZ=100000000 | D=179 | K=100 | Q15_S + Q7_C + FP32_FPU + QA-OAS | W_mode=NOR
 
 [E5 SRAM] state=51336 B (50.13 KB) | workspace=66588 B (65.03 KB) | sum=115.16 KB (<256KB: PASS)
 
-[E5/E7 FLASH] A/B Commit Slot 0(Gen 1)->Slot 1(Gen 2) | full_commit=4.00 ms | XIP=PASS | PingPong=PASS
+[E5/E7 FLASH] A/B Commit Slot 0(Gen 1)->Slot 1(Gen 2) | full_commit=3.00 ms | XIP=PASS | PingPong=PASS
 
-[E5 STACK] TinyACL call-stack peak watermark = 3264 B (3.19 KB)
+[E5 STACK] TinyACL call-stack peak watermark = 2800 B (2.73 KB)
 
 [E6 DWT] sample_update = 0 cyc (0.000 ms) | batch_update(48) = 0 cyc (0.000 ms)
 
@@ -109,25 +109,25 @@ CPU_HZ=100000000 | D=179 | K=100 | Q15_S + Q7_C + FP32_FPU + QA-OAS | W_mode=NOR
 
 Backbone=MobileNetV2-Tiny(W8A8) | D=179 K=100 | 10 tasks x 200 tr / 100 te | Zero-W-RAM Flash XIP
 
-  [E8 T0] Slot=A Gen= 3 | alpha=3.074e-04 ret=0 | Acc=80.00% (PT=80.00%, d=0.00) | upd=0.0ms commit=6.0ms
+  [E8 T0] Slot=A Gen= 3 | alpha=3.074e-04 ret=0 | Acc=80.00% (PT=80.00%, d=0.00) | upd=1.0ms commit=5.0ms
 
-  [E8 T1] Slot=B Gen= 4 | alpha=1.566e-04 ret=0 | Acc=80.00% (PT=80.00%, d=0.00) | upd=1.0ms commit=6.0ms
+  [E8 T1] Slot=B Gen= 4 | alpha=1.566e-04 ret=0 | Acc=80.00% (PT=80.00%, d=0.00) | upd=1.0ms commit=5.0ms
 
-  [E8 T2] Slot=A Gen= 5 | alpha=1.077e-04 ret=0 | Acc=79.67% (PT=79.67%, d=0.00) | upd=1.0ms commit=7.0ms
+  [E8 T2] Slot=A Gen= 5 | alpha=1.077e-04 ret=0 | Acc=79.67% (PT=79.67%, d=0.00) | upd=0.0ms commit=6.0ms
 
   [E8 T3] Slot=B Gen= 6 | alpha=8.231e-05 ret=0 | Acc=76.50% (PT=76.50%, d=0.00) | upd=1.0ms commit=7.0ms
 
   [E8 T4] Slot=A Gen= 7 | alpha=6.584e-05 ret=0 | Acc=74.40% (PT=74.40%, d=0.00) | upd=1.0ms commit=7.0ms
 
-  [E8 T5] Slot=B Gen= 8 | alpha=5.739e-05 ret=0 | Acc=67.17% (PT=67.17%, d=0.00) | upd=3.0ms commit=7.0ms
+  [E8 T5] Slot=B Gen= 8 | alpha=5.739e-05 ret=0 | Acc=67.17% (PT=67.17%, d=0.00) | upd=1.0ms commit=7.0ms
 
-  [E8 T6] Slot=A Gen= 9 | alpha=5.070e-05 ret=0 | Acc=59.86% (PT=59.86%, d=0.00) | upd=1.0ms commit=8.0ms
+  [E8 T6] Slot=A Gen= 9 | alpha=5.070e-05 ret=0 | Acc=59.86% (PT=59.86%, d=0.00) | upd=0.0ms commit=7.0ms
 
-  [E8 T7] Slot=B Gen=10 | alpha=4.555e-05 ret=0 | Acc=54.00% (PT=54.00%, d=0.00) | upd=1.0ms commit=8.0ms
+  [E8 T7] Slot=B Gen=10 | alpha=4.555e-05 ret=0 | Acc=54.00% (PT=54.00%, d=0.00) | upd=1.0ms commit=7.0ms
 
-  [E8 T8] Slot=A Gen=11 | alpha=4.146e-05 ret=0 | Acc=50.11% (PT=50.11%, d=0.00) | upd=1.0ms commit=7.0ms
+  [E8 T8] Slot=A Gen=11 | alpha=4.146e-05 ret=0 | Acc=50.11% (PT=50.11%, d=0.00) | upd=0.0ms commit=8.0ms
 
-  [E8 T9] Slot=B Gen=12 | alpha=3.823e-05 ret=0 | Acc=46.20% (PT=46.20%, d=0.00) | upd=1.0ms commit=8.0ms
+  [E8 T9] Slot=B Gen=12 | alpha=3.823e-05 ret=0 | Acc=46.20% (PT=46.20%, d=0.00) | upd=0.0ms commit=8.0ms
 
 [E8-Full Summary] AIA=66.79% (PT=66.79%, d=0.000) | Last=46.20% (PT=46.20%, d=0.000)
 
@@ -152,7 +152,7 @@ Static SRAM Audit (ZERO malloc, ZERO W RAM buffer):
   State + Workspace (+ 13 KB Stack/HAL) = 128.16 KB (< 256 KB: PASS)
 Consolidation & Flash A/B Diagnostics:
   alpha_oas   = 6.960268e-05 | alpha_quant = 9.904248e-07 | alpha_eff = 7.059311e-05 (PyTorch: 7.059315e-05)
-  chol_retries = 0 | host_solve+flash_time = 4.000 ms
+  chol_retries = 0 | host_solve+flash_time = 3.000 ms
   A/B Ping-Pong (Slot 0 Gen 1 -> Slot 1 Gen 2): PASS | Torn-Write Rollback -> Slot 0 Gen 1: PASS
   Flash stats: erases=[A:1, B:1] | programmed=[A:122976 B, B:122976 B]
 Bit-Exactness vs PyTorch Golden (Cold-Boot Flash XIP Readback):
@@ -170,7 +170,7 @@ Static SRAM Audit (ZERO malloc, ZERO W RAM buffer):
   State + Workspace (+ 13 KB Stack/HAL) = 143.75 KB (< 256 KB: PASS)
 Consolidation & Flash A/B Diagnostics:
   alpha_oas   = 6.145242e-05 | alpha_quant = 8.852790e-07 | alpha_eff = 6.233770e-05 (PyTorch: 6.233765e-05)
-  chol_retries = 0 | host_solve+flash_time = 4.000 ms
+  chol_retries = 0 | host_solve+flash_time = 3.000 ms
   A/B Ping-Pong (Slot 0 Gen 1 -> Slot 1 Gen 2): PASS | Torn-Write Rollback -> Slot 0 Gen 1: PASS
   Flash stats: erases=[A:1, B:1] | programmed=[A:134304 B, B:134304 B]
 Bit-Exactness vs PyTorch Golden (Cold-Boot Flash XIP Readback):
@@ -188,7 +188,7 @@ Static SRAM Audit (ZERO malloc, ZERO W RAM buffer):
   State + Workspace (+ 13 KB Stack/HAL) = 162.50 KB (< 256 KB: PASS)
 Consolidation & Flash A/B Diagnostics:
   alpha_oas   = 6.136292e-05 | alpha_quant = 8.846997e-07 | alpha_eff = 6.224761e-05 (PyTorch: 6.224740e-05)
-  chol_retries = 0 | host_solve+flash_time = 6.000 ms
+  chol_retries = 0 | host_solve+flash_time = 4.000 ms
   A/B Ping-Pong (Slot 0 Gen 1 -> Slot 1 Gen 2): PASS | Torn-Write Rollback -> Slot 0 Gen 1: PASS
   Flash stats: erases=[A:1, B:1] | programmed=[A:153504 B, B:153504 B]
 Bit-Exactness vs PyTorch Golden (Cold-Boot Flash XIP Readback):
@@ -212,7 +212,7 @@ CPU_HZ=100000000 | D=179 | K=100 | Q15_S + Q7_C + FP32_FPU + QA-OAS | W_mode=NOR
 
 [E6 DWT] sample_update = 0 cyc (0.000 ms) | batch_update(48) = 0 cyc (0.000 ms)
 
-[E6 DWT] consolidate   = 2 cyc (2.000 ms) | predict_head = 0 cyc (0.0000 ms)
+[E6 DWT] consolidate   = 1 cyc (1.000 ms) | predict_head = 0 cyc (0.0000 ms)
 
 [Gate G7a] alpha_eff=7.059311e-05 | chol_retries=0 | max_rel_err=8.052569e-06 | top1=32/32 | XIP=PASS
 
@@ -229,13 +229,13 @@ CPU_HZ=100000000 | D=179 | K=100 | Q15_S + Q7_C + FP32_FPU + QA-OAS | W_mode=NOR
 
 [E5 SRAM] state=51336 B (50.13 KB) | workspace=66588 B (65.03 KB) | sum=115.16 KB (<256KB: PASS)
 
-[E5/E7 FLASH] A/B Commit Slot 0(Gen 1)->Slot 1(Gen 2) | full_commit=4.00 ms | XIP=PASS | PingPong=PASS
+[E5/E7 FLASH] A/B Commit Slot 0(Gen 1)->Slot 1(Gen 2) | full_commit=3.00 ms | XIP=PASS | PingPong=PASS
 
-[E5 STACK] TinyACL call-stack peak watermark = 3264 B (3.19 KB)
+[E5 STACK] TinyACL call-stack peak watermark = 2800 B (2.73 KB)
 
-[E6 DWT] sample_update = 1 cyc (1.000 ms) | batch_update(48) = 0 cyc (0.000 ms)
+[E6 DWT] sample_update = 0 cyc (0.000 ms) | batch_update(48) = 0 cyc (0.000 ms)
 
-[E6 DWT] consolidate   = 2 cyc (2.000 ms) | predict_head = 0 cyc (0.0000 ms)
+[E6 DWT] consolidate   = 1 cyc (1.000 ms) | predict_head = 0 cyc (0.0000 ms)
 
 [Gate G7a] alpha_eff=7.059311e-05 | chol_retries=0 | max_rel_err=8.052569e-06 | top1=32/32 | XIP=PASS
 
@@ -247,25 +247,25 @@ CPU_HZ=100000000 | D=179 | K=100 | Q15_S + Q7_C + FP32_FPU + QA-OAS | W_mode=NOR
 
 Backbone=MobileNetV2-Tiny(W8A8) | D=179 K=100 | 10 tasks x 200 tr / 100 te | Zero-W-RAM Flash XIP
 
-  [E8 T0] Slot=A Gen= 3 | alpha=3.074e-04 ret=0 | Acc=80.00% (PT=80.00%, d=0.00) | upd=1.0ms commit=4.0ms
+  [E8 T0] Slot=A Gen= 3 | alpha=3.074e-04 ret=0 | Acc=80.00% (PT=80.00%, d=0.00) | upd=0.0ms commit=4.0ms
 
-  [E8 T1] Slot=B Gen= 4 | alpha=1.566e-04 ret=0 | Acc=80.00% (PT=80.00%, d=0.00) | upd=1.0ms commit=3.0ms
+  [E8 T1] Slot=B Gen= 4 | alpha=1.566e-04 ret=0 | Acc=80.00% (PT=80.00%, d=0.00) | upd=0.0ms commit=4.0ms
 
-  [E8 T2] Slot=A Gen= 5 | alpha=1.077e-04 ret=0 | Acc=79.67% (PT=79.67%, d=0.00) | upd=1.0ms commit=5.0ms
+  [E8 T2] Slot=A Gen= 5 | alpha=1.077e-04 ret=0 | Acc=79.67% (PT=79.67%, d=0.00) | upd=0.0ms commit=4.0ms
 
-  [E8 T3] Slot=B Gen= 6 | alpha=8.231e-05 ret=0 | Acc=76.50% (PT=76.50%, d=0.00) | upd=1.0ms commit=5.0ms
+  [E8 T3] Slot=B Gen= 6 | alpha=8.231e-05 ret=0 | Acc=76.50% (PT=76.50%, d=0.00) | upd=0.0ms commit=5.0ms
 
-  [E8 T4] Slot=A Gen= 7 | alpha=6.584e-05 ret=0 | Acc=74.40% (PT=74.40%, d=0.00) | upd=1.0ms commit=7.0ms
+  [E8 T4] Slot=A Gen= 7 | alpha=6.584e-05 ret=0 | Acc=74.40% (PT=74.40%, d=0.00) | upd=1.0ms commit=4.0ms
 
-  [E8 T5] Slot=B Gen= 8 | alpha=5.739e-05 ret=0 | Acc=67.17% (PT=67.17%, d=0.00) | upd=0.0ms commit=6.0ms
+  [E8 T5] Slot=B Gen= 8 | alpha=5.739e-05 ret=0 | Acc=67.17% (PT=67.17%, d=0.00) | upd=1.0ms commit=5.0ms
 
-  [E8 T6] Slot=A Gen= 9 | alpha=5.070e-05 ret=0 | Acc=59.86% (PT=59.86%, d=0.00) | upd=0.0ms commit=7.0ms
+  [E8 T6] Slot=A Gen= 9 | alpha=5.070e-05 ret=0 | Acc=59.86% (PT=59.86%, d=0.00) | upd=1.0ms commit=5.0ms
 
-  [E8 T7] Slot=B Gen=10 | alpha=4.555e-05 ret=0 | Acc=54.00% (PT=54.00%, d=0.00) | upd=1.0ms commit=9.0ms
+  [E8 T7] Slot=B Gen=10 | alpha=4.555e-05 ret=0 | Acc=54.00% (PT=54.00%, d=0.00) | upd=1.0ms commit=7.0ms
 
-  [E8 T8] Slot=A Gen=11 | alpha=4.146e-05 ret=0 | Acc=50.11% (PT=50.11%, d=0.00) | upd=2.0ms commit=7.0ms
+  [E8 T8] Slot=A Gen=11 | alpha=4.146e-05 ret=0 | Acc=50.11% (PT=50.11%, d=0.00) | upd=0.0ms commit=7.0ms
 
-  [E8 T9] Slot=B Gen=12 | alpha=3.823e-05 ret=0 | Acc=46.20% (PT=46.20%, d=0.00) | upd=1.0ms commit=8.0ms
+  [E8 T9] Slot=B Gen=12 | alpha=3.823e-05 ret=0 | Acc=46.20% (PT=46.20%, d=0.00) | upd=1.0ms commit=6.0ms
 
 [E8-Full Summary] AIA=66.79% (PT=66.79%, d=0.000) | Last=46.20% (PT=46.20%, d=0.000)
 

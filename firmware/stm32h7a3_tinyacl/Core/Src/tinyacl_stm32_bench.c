@@ -8,9 +8,22 @@
 
 #include "tinyacl_stm32_bench.h"
 #include "tinyacl_v3.h"
-#include "tinyacl_v3_golden.h"
+#ifndef TINYACL_GOLDEN_HEADER
+#define TINYACL_GOLDEN_HEADER "tinyacl_v3_golden.h"
+#endif
+#include TINYACL_GOLDEN_HEADER
 #ifdef TINYACL_ENABLE_E8_REAL_STREAM
 #include "tinyacl_e8_real_data.h"
+#endif
+
+#if TINYACL_GOLDEN_PROTO_BITS != TINYACL_PROTO_BITS
+#error "TINYACL_GOLDEN_PROTO_BITS mismatches TINYACL_PROTO_BITS!"
+#endif
+#if TINYACL_GOLDEN_D > TINYACL_MAX_D || TINYACL_GOLDEN_K > TINYACL_MAX_K
+#error "Golden dimensions exceed compile-time TINYACL_MAX_D / TINYACL_MAX_K!"
+#endif
+#if defined(TINYACL_REQUIRE_EXACT_D) && (TINYACL_GOLDEN_D != TINYACL_MAX_D)
+#error "TINYACL_GOLDEN_D mismatches TINYACL_MAX_D!"
 #endif
 
 #include <math.h>

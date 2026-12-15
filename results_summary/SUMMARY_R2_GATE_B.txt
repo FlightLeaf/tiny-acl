@@ -1,0 +1,129 @@
+[2026-12-15 21:09:46] ======================================================================
+[2026-12-15 21:09:46] TinyACL v3.0 Round 2 Gate B Cloud GPU Batch | Out=results/r2_gate_b_20261215_210946
+Tesla T4, 15360 MiB
+[2026-12-15 21:09:46] ======================================================================
+CKPT_MV2_C100   = results/e1_pretrain_cifar100/20261214_200847_mobilenetv2_tiny_cifar100/backbone_fp32.pt
+CKPT_DSCNN_C100 = results/e1_pretrain_cifar100/20261215_122003_tiny_dscnn_cifar100_b50/backbone_fp32.pt
+CKPT_MV2_C10    = results/e1_pretrain_cifar10/20261215_123559_mobilenetv2_tiny_cifar10_b0/backbone_fp32.pt
+CKPT_DSCNN_C10  = results/e1_pretrain_cifar10/20261215_132136_tiny_dscnn_cifar10_b0/backbone_fp32.pt
+CKPT_KWS        = results/e2_v3_kws/20261215_150138_speech_commands_v2_tiny_dscnn/kws_tiny_dscnn_b15.pt
+
+[2026-12-15 21:55:19] <<< DONE Gate B Patch in 2733s
+================ [Gate B Patch Summary] ================
+--- VISION_MULTI ---
+  mv2_50ov               | cil           | FeCAM_Shared_Q15Q7        | AIA=64.80+/-4.17 | Last=50.68+/-0.00 | Fail=0/30
+  mv2_50ov               | cil           | FeCAM_Shared_Q7Q7         | AIA=64.79+/-4.15 | Last=50.67+/-0.05 | Fail=0/30
+  mv2_50ov               | cil           | TinyACL_v3_QA-Cond_Q15Q7  | AIA=64.60+/-4.32 | Last=50.55+/-0.02 | Fail=0/30
+  mv2_50ov               | cil           | Finetune_LowerBound       | AIA=24.44+/-0.85 | Last= 7.88+/-0.65 | Fail=0/30
+  mv2_50ov               | cil           | Light_EWC                 | AIA=26.81+/-1.43 | Last=10.09+/-2.33 | Fail=0/30
+  mv2_50ov               | cil           | Light_LwF                 | AIA=24.79+/-1.03 | Last= 8.36+/-1.04 | Fail=0/30
+  mv2_50ov               | cil           | LifeLearner_Lite_64KB     | AIA=24.89+/-1.19 | Last= 7.87+/-0.66 | Fail=0/30
+  mv2_50ov               | cil           | TTE_SparseCL_25pct        | AIA=12.20+/-0.56 | Last= 4.73+/-0.74 | Fail=0/30
+  mv2_50ov               | si_blurry     | FeCAM_Shared_Q15Q7        | AIA=54.72+/-4.66 | Last=50.73+/-0.02 | Fail=0/30
+  mv2_50ov               | si_blurry     | FeCAM_Shared_Q7Q7         | AIA=54.71+/-4.65 | Last=50.70+/-0.05 | Fail=0/30
+  mv2_50ov               | si_blurry     | TinyACL_v3_QA-Cond_Q15Q7  | AIA=55.42+/-4.55 | Last=50.38+/-0.05 | Fail=0/30
+  mv2_50ov               | si_blurry     | Finetune_LowerBound       | AIA=25.59+/-1.30 | Last= 9.46+/-1.82 | Fail=0/30
+  mv2_50ov               | si_blurry     | Light_EWC                 | AIA=43.51+/-4.60 | Last=22.64+/-3.89 | Fail=0/30
+  mv2_50ov               | si_blurry     | Light_LwF                 | AIA=41.31+/-4.14 | Last=18.63+/-4.04 | Fail=0/30
+  mv2_50ov               | si_blurry     | LifeLearner_Lite_64KB     | AIA=26.54+/-1.42 | Last=11.04+/-2.17 | Fail=0/30
+  mv2_50ov               | si_blurry     | TTE_SparseCL_25pct        | AIA=10.36+/-0.31 | Last= 5.03+/-0.91 | Fail=0/30
+  dscnn_50ov             | cil           | FeCAM_Shared_Q15Q7        | AIA=63.18+/-2.81 | Last=50.10+/-0.01 | Fail=0/30
+  dscnn_50ov             | cil           | FeCAM_Shared_Q7Q7         | AIA=63.17+/-2.81 | Last=50.02+/-0.06 | Fail=0/30
+  dscnn_50ov             | cil           | TinyACL_v3_QA-Cond_Q15Q7  | AIA=63.68+/-2.84 | Last=50.56+/-0.01 | Fail=0/30
+  dscnn_50ov             | cil           | Finetune_LowerBound       | AIA=23.90+/-0.64 | Last= 7.77+/-0.49 | Fail=0/30
+  dscnn_50ov             | cil           | Light_EWC                 | AIA=24.55+/-0.82 | Last= 8.41+/-1.03 | Fail=0/30
+  dscnn_50ov             | cil           | Light_LwF                 | AIA=23.93+/-0.64 | Last= 7.84+/-0.56 | Fail=0/30
+  dscnn_50ov             | cil           | LifeLearner_Lite_64KB     | AIA=23.99+/-0.70 | Last= 7.77+/-0.49 | Fail=0/30
+  dscnn_50ov             | cil           | TTE_SparseCL_25pct        | AIA= 9.44+/-1.06 | Last= 3.03+/-0.62 | Fail=0/30
+  dscnn_50ov             | si_blurry     | FeCAM_Shared_Q15Q7        | AIA=53.76+/-2.98 | Last=49.87+/-0.06 | Fail=0/30
+  dscnn_50ov             | si_blurry     | FeCAM_Shared_Q7Q7         | AIA=53.75+/-2.91 | Last=49.82+/-0.12 | Fail=0/30
+  dscnn_50ov             | si_blurry     | TinyACL_v3_QA-Cond_Q15Q7  | AIA=55.15+/-2.64 | Last=50.38+/-0.07 | Fail=0/30
+  dscnn_50ov             | si_blurry     | Finetune_LowerBound       | AIA=23.80+/-0.89 | Last= 7.96+/-0.69 | Fail=0/30
+  dscnn_50ov             | si_blurry     | Light_EWC                 | AIA=32.53+/-1.79 | Last=13.47+/-2.77 | Fail=0/30
+  dscnn_50ov             | si_blurry     | Light_LwF                 | AIA=32.36+/-1.77 | Last=11.80+/-2.26 | Fail=0/30
+  dscnn_50ov             | si_blurry     | LifeLearner_Lite_64KB     | AIA=23.97+/-0.96 | Last= 8.21+/-0.75 | Fail=0/30
+  dscnn_50ov             | si_blurry     | TTE_SparseCL_25pct        | AIA= 8.43+/-1.22 | Last= 3.46+/-0.87 | Fail=0/30
+  mv2_zero               | cil           | FeCAM_Shared_Q15Q7        | AIA=28.05+/-0.92 | Last=17.73+/-0.00 | Fail=0/30
+  mv2_zero               | cil           | FeCAM_Shared_Q7Q7         | AIA=28.08+/-0.93 | Last=17.78+/-0.04 | Fail=0/30
+  mv2_zero               | cil           | TinyACL_v3_QA-Cond_Q15Q7  | AIA=29.17+/-0.67 | Last=18.50+/-0.01 | Fail=0/30
+  mv2_zero               | cil           | Finetune_LowerBound       | AIA=14.50+/-0.18 | Last= 5.20+/-0.16 | Fail=0/30
+  mv2_zero               | cil           | Light_EWC                 | AIA=14.64+/-0.10 | Last= 5.27+/-0.18 | Fail=0/30
+  mv2_zero               | cil           | Light_LwF                 | AIA=14.52+/-0.19 | Last= 5.22+/-0.14 | Fail=0/30
+  mv2_zero               | cil           | LifeLearner_Lite_64KB     | AIA=14.50+/-0.18 | Last= 5.18+/-0.16 | Fail=0/30
+  mv2_zero               | cil           | TTE_SparseCL_25pct        | AIA= 6.84+/-0.23 | Last= 2.24+/-0.34 | Fail=0/30
+  mv2_zero               | si_blurry     | FeCAM_Shared_Q15Q7        | AIA=17.50+/-2.02 | Last=17.57+/-0.09 | Fail=0/30
+  mv2_zero               | si_blurry     | FeCAM_Shared_Q7Q7         | AIA=17.52+/-1.98 | Last=17.62+/-0.03 | Fail=0/30
+  mv2_zero               | si_blurry     | TinyACL_v3_QA-Cond_Q15Q7  | AIA=18.60+/-1.57 | Last=18.57+/-0.03 | Fail=0/30
+  mv2_zero               | si_blurry     | Finetune_LowerBound       | AIA=14.44+/-0.15 | Last= 5.18+/-0.14 | Fail=0/30
+  mv2_zero               | si_blurry     | Light_EWC                 | AIA=15.45+/-0.13 | Last= 6.31+/-0.20 | Fail=0/30
+  mv2_zero               | si_blurry     | Light_LwF                 | AIA=15.35+/-0.28 | Last= 5.70+/-0.14 | Fail=0/30
+  mv2_zero               | si_blurry     | LifeLearner_Lite_64KB     | AIA=14.46+/-0.13 | Last= 5.19+/-0.15 | Fail=0/30
+  mv2_zero               | si_blurry     | TTE_SparseCL_25pct        | AIA= 6.30+/-0.19 | Last= 2.31+/-0.33 | Fail=0/30
+  dscnn_zero             | cil           | FeCAM_Shared_Q15Q7        | AIA=43.29+/-0.71 | Last=31.10+/-0.01 | Fail=0/30
+  dscnn_zero             | cil           | FeCAM_Shared_Q7Q7         | AIA=43.28+/-0.69 | Last=31.03+/-0.02 | Fail=0/30
+  dscnn_zero             | cil           | TinyACL_v3_QA-Cond_Q15Q7  | AIA=45.85+/-0.73 | Last=33.36+/-0.01 | Fail=0/30
+  dscnn_zero             | cil           | Finetune_LowerBound       | AIA=16.28+/-0.11 | Last= 5.63+/-0.33 | Fail=0/30
+  dscnn_zero             | cil           | Light_EWC                 | AIA=16.28+/-0.09 | Last= 5.60+/-0.33 | Fail=0/30
+  dscnn_zero             | cil           | Light_LwF                 | AIA=16.28+/-0.11 | Last= 5.62+/-0.34 | Fail=0/30
+  dscnn_zero             | cil           | LifeLearner_Lite_64KB     | AIA=16.28+/-0.11 | Last= 5.62+/-0.31 | Fail=0/30
+  dscnn_zero             | cil           | TTE_SparseCL_25pct        | AIA= 6.53+/-0.34 | Last= 2.99+/-0.18 | Fail=0/30
+  dscnn_zero             | si_blurry     | FeCAM_Shared_Q15Q7        | AIA=32.49+/-0.94 | Last=31.00+/-0.04 | Fail=0/30
+  dscnn_zero             | si_blurry     | FeCAM_Shared_Q7Q7         | AIA=32.53+/-0.95 | Last=31.01+/-0.03 | Fail=0/30
+  dscnn_zero             | si_blurry     | TinyACL_v3_QA-Cond_Q15Q7  | AIA=35.65+/-0.99 | Last=33.27+/-0.19 | Fail=0/30
+  dscnn_zero             | si_blurry     | Finetune_LowerBound       | AIA=16.03+/-0.08 | Last= 5.61+/-0.33 | Fail=0/30
+  dscnn_zero             | si_blurry     | Light_EWC                 | AIA=16.62+/-0.17 | Last= 6.02+/-0.36 | Fail=0/30
+  dscnn_zero             | si_blurry     | Light_LwF                 | AIA=17.16+/-0.41 | Last= 5.88+/-0.14 | Fail=0/30
+  dscnn_zero             | si_blurry     | LifeLearner_Lite_64KB     | AIA=16.02+/-0.08 | Last= 5.60+/-0.28 | Fail=0/30
+  dscnn_zero             | si_blurry     | TTE_SparseCL_25pct        | AIA= 5.75+/-0.24 | Last= 3.08+/-0.15 | Fail=0/30
+--- VISION_STD_B50 ---
+  mv2_50ov_std_b50inc50  | std_b50_inc50 | FeCAM_Shared_Q15Q7        | AIA=49.66+/-0.45 | Last=39.47+/-0.00 | Fail=0/33
+  mv2_50ov_std_b50inc50  | std_b50_inc50 | FeCAM_Shared_Q7Q7         | AIA=49.66+/-0.46 | Last=39.47+/-0.06 | Fail=0/33
+  mv2_50ov_std_b50inc50  | std_b50_inc50 | TinyACL_v3_QA-Cond_Q15Q7  | AIA=49.32+/-0.41 | Last=39.31+/-0.04 | Fail=0/33
+  mv2_50ov_std_b50inc50  | std_b50_inc50 | Finetune_LowerBound       | AIA=22.31+/-0.35 | Last= 7.41+/-0.13 | Fail=0/33
+  mv2_50ov_std_b50inc50  | std_b50_inc50 | Light_EWC                 | AIA=23.25+/-0.28 | Last= 8.49+/-0.24 | Fail=0/33
+  mv2_50ov_std_b50inc50  | std_b50_inc50 | Light_LwF                 | AIA=22.69+/-0.41 | Last= 7.59+/-0.36 | Fail=0/33
+  mv2_50ov_std_b50inc50  | std_b50_inc50 | LifeLearner_Lite_64KB     | AIA=22.63+/-0.26 | Last= 7.41+/-0.18 | Fail=0/33
+  mv2_50ov_std_b50inc50  | std_b50_inc50 | TTE_SparseCL_25pct        | AIA=12.25+/-0.64 | Last= 5.12+/-0.44 | Fail=0/33
+  dscnn_50ov_std_b50inc50 | std_b50_inc50 | FeCAM_Shared_Q15Q7        | AIA=50.02+/-0.21 | Last=42.86+/-0.01 | Fail=0/33
+  dscnn_50ov_std_b50inc50 | std_b50_inc50 | FeCAM_Shared_Q7Q7         | AIA=50.01+/-0.18 | Last=42.79+/-0.06 | Fail=0/33
+  dscnn_50ov_std_b50inc50 | std_b50_inc50 | TinyACL_v3_QA-Cond_Q15Q7  | AIA=50.64+/-0.56 | Last=43.57+/-0.03 | Fail=0/33
+  dscnn_50ov_std_b50inc50 | std_b50_inc50 | Finetune_LowerBound       | AIA=21.54+/-0.28 | Last= 7.48+/-0.26 | Fail=0/33
+  dscnn_50ov_std_b50inc50 | std_b50_inc50 | Light_EWC                 | AIA=21.98+/-0.27 | Last= 7.85+/-0.47 | Fail=0/33
+  dscnn_50ov_std_b50inc50 | std_b50_inc50 | Light_LwF                 | AIA=21.71+/-0.28 | Last= 7.58+/-0.37 | Fail=0/33
+  dscnn_50ov_std_b50inc50 | std_b50_inc50 | LifeLearner_Lite_64KB     | AIA=21.57+/-0.27 | Last= 7.51+/-0.29 | Fail=0/33
+  dscnn_50ov_std_b50inc50 | std_b50_inc50 | TTE_SparseCL_25pct        | AIA= 9.78+/-0.25 | Last= 4.38+/-0.43 | Fail=0/33
+--- AUDIO_KWS ---
+  kws_all35              | cil           | FeCAM_Shared_Q15Q7        | AIA=85.70+/-2.26 | Last=74.56+/-1.01 | Fail=0/21
+  kws_all35              | cil           | FeCAM_Shared_Q7Q7         | AIA=85.70+/-2.27 | Last=74.53+/-1.02 | Fail=0/21
+  kws_all35              | cil           | TinyACL_v3_QA-Cond_Q15Q7  | AIA=87.08+/-1.97 | Last=76.77+/-0.97 | Fail=0/21
+  kws_all35              | cil           | Finetune_LowerBound       | AIA=38.46+/-2.89 | Last=13.48+/-2.05 | Fail=0/21
+  kws_all35              | cil           | Light_EWC                 | AIA=42.73+/-5.07 | Last=14.12+/-2.74 | Fail=0/21
+  kws_all35              | cil           | Light_LwF                 | AIA=38.84+/-3.72 | Last=13.40+/-1.87 | Fail=0/21
+  kws_all35              | cil           | LifeLearner_Lite_64KB     | AIA=46.80+/-3.59 | Last=17.66+/-4.21 | Fail=0/21
+  kws_all35              | cil           | TTE_SparseCL_25pct        | AIA=26.80+/-2.86 | Last= 9.40+/-1.35 | Fail=0/21
+  kws_all35              | si_blurry     | FeCAM_Shared_Q15Q7        | AIA=78.91+/-1.22 | Last=71.07+/-3.85 | Fail=0/21
+  kws_all35              | si_blurry     | FeCAM_Shared_Q7Q7         | AIA=78.90+/-1.19 | Last=71.02+/-3.92 | Fail=0/21
+  kws_all35              | si_blurry     | TinyACL_v3_QA-Cond_Q15Q7  | AIA=80.87+/-0.98 | Last=73.50+/-3.41 | Fail=0/21
+  kws_all35              | si_blurry     | Finetune_LowerBound       | AIA=42.45+/-0.68 | Last=22.68+/-1.67 | Fail=0/21
+  kws_all35              | si_blurry     | Light_EWC                 | AIA=49.26+/-2.16 | Last=32.97+/-5.99 | Fail=0/21
+  kws_all35              | si_blurry     | Light_LwF                 | AIA=49.90+/-2.00 | Last=31.86+/-4.61 | Fail=0/21
+  kws_all35              | si_blurry     | LifeLearner_Lite_64KB     | AIA=44.41+/-0.51 | Last=25.56+/-4.56 | Fail=0/21
+  kws_all35              | si_blurry     | TTE_SparseCL_25pct        | AIA=19.63+/-1.38 | Last=10.13+/-2.53 | Fail=0/21
+  kws_zero20             | cil           | FeCAM_Shared_Q15Q7        | AIA=78.20+/-0.15 | Last=68.62+/-0.04 | Fail=0/12
+  kws_zero20             | cil           | FeCAM_Shared_Q7Q7         | AIA=78.19+/-0.16 | Last=68.67+/-0.04 | Fail=0/12
+  kws_zero20             | cil           | TinyACL_v3_QA-Cond_Q15Q7  | AIA=80.78+/-0.28 | Last=71.94+/-0.02 | Fail=0/12
+  kws_zero20             | cil           | Finetune_LowerBound       | AIA=45.43+/-0.24 | Last=21.47+/-1.49 | Fail=0/12
+  kws_zero20             | cil           | Light_EWC                 | AIA=45.73+/-0.08 | Last=22.18+/-0.78 | Fail=0/12
+  kws_zero20             | cil           | Light_LwF                 | AIA=45.42+/-0.27 | Last=21.52+/-1.45 | Fail=0/12
+  kws_zero20             | cil           | LifeLearner_Lite_64KB     | AIA=45.92+/-0.37 | Last=21.55+/-1.48 | Fail=0/12
+  kws_zero20             | cil           | TTE_SparseCL_25pct        | AIA=29.92+/-0.81 | Last=10.86+/-3.36 | Fail=0/12
+  kws_zero20             | si_blurry     | FeCAM_Shared_Q15Q7        | AIA=72.54+/-0.33 | Last=67.26+/-0.54 | Fail=0/12
+  kws_zero20             | si_blurry     | FeCAM_Shared_Q7Q7         | AIA=72.54+/-0.30 | Last=67.31+/-0.55 | Fail=0/12
+  kws_zero20             | si_blurry     | TinyACL_v3_QA-Cond_Q15Q7  | AIA=75.41+/-0.14 | Last=70.80+/-0.37 | Fail=0/12
+  kws_zero20             | si_blurry     | Finetune_LowerBound       | AIA=44.12+/-2.06 | Last=29.32+/-2.11 | Fail=0/12
+  kws_zero20             | si_blurry     | Light_EWC                 | AIA=46.64+/-3.19 | Last=35.73+/-5.40 | Fail=0/12
+  kws_zero20             | si_blurry     | Light_LwF                 | AIA=49.73+/-3.35 | Last=40.72+/-6.15 | Fail=0/12
+  kws_zero20             | si_blurry     | LifeLearner_Lite_64KB     | AIA=44.34+/-2.16 | Last=29.58+/-2.17 | Fail=0/12
+  kws_zero20             | si_blurry     | TTE_SparseCL_25pct        | AIA=22.12+/-1.56 | Last=16.43+/-3.59 | Fail=0/12
+
+[Gate B] Finished cleanly! Outputs in results/r2_gate_b_20261215_210946

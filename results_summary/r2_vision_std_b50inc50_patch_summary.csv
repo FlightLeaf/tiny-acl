@@ -1,0 +1,17 @@
+scenario,protocol,method,aia_mean,aia_std,last_acc_mean,last_acc_std,forgetting_mean,forgetting_std,base50_acc_mean,novel50_acc_mean,init_fail_total,n_seeds
+mv2_50ov_std_b50inc50,std_b50_inc50,FeCAM_Shared_Q15Q7,49.66,0.45,39.47,0.0,7.48,0.22,64.38,36.98,0/33,3
+mv2_50ov_std_b50inc50,std_b50_inc50,FeCAM_Shared_Q7Q7,49.66,0.46,39.47,0.06,7.42,0.24,64.36,36.99,0/33,3
+mv2_50ov_std_b50inc50,std_b50_inc50,TinyACL_v3_QA-Cond_Q15Q7,49.32,0.41,39.31,0.04,7.71,0.33,64.29,36.81,0/33,3
+mv2_50ov_std_b50inc50,std_b50_inc50,Finetune_LowerBound,22.31,0.35,7.41,0.13,84.05,0.83,0.0,8.15,0/33,3
+mv2_50ov_std_b50inc50,std_b50_inc50,Light_EWC,23.25,0.28,8.49,0.24,82.82,0.61,0.0,9.34,0/33,3
+mv2_50ov_std_b50inc50,std_b50_inc50,Light_LwF,22.69,0.41,7.59,0.36,83.84,0.71,0.0,8.35,0/33,3
+mv2_50ov_std_b50inc50,std_b50_inc50,LifeLearner_Lite_64KB,22.63,0.26,7.41,0.18,84.0,0.75,0.0,8.15,0/33,3
+mv2_50ov_std_b50inc50,std_b50_inc50,TTE_SparseCL_25pct,12.25,0.64,5.12,0.44,45.44,1.96,0.0,5.63,0/33,3
+dscnn_50ov_std_b50inc50,std_b50_inc50,FeCAM_Shared_Q15Q7,50.02,0.21,42.86,0.01,5.69,0.22,58.96,41.24,0/33,3
+dscnn_50ov_std_b50inc50,std_b50_inc50,FeCAM_Shared_Q7Q7,50.01,0.18,42.79,0.06,5.66,0.24,58.87,41.19,0/33,3
+dscnn_50ov_std_b50inc50,std_b50_inc50,TinyACL_v3_QA-Cond_Q15Q7,50.64,0.56,43.57,0.03,6.0,0.01,59.09,42.02,0/33,3
+dscnn_50ov_std_b50inc50,std_b50_inc50,Finetune_LowerBound,21.54,0.28,7.48,0.26,83.59,0.1,0.0,8.23,0/33,3
+dscnn_50ov_std_b50inc50,std_b50_inc50,Light_EWC,21.98,0.27,7.85,0.47,83.25,0.22,0.0,8.64,0/33,3
+dscnn_50ov_std_b50inc50,std_b50_inc50,Light_LwF,21.71,0.28,7.58,0.37,83.58,0.05,0.0,8.33,0/33,3
+dscnn_50ov_std_b50inc50,std_b50_inc50,LifeLearner_Lite_64KB,21.57,0.27,7.51,0.29,83.63,0.27,0.0,8.26,0/33,3
+dscnn_50ov_std_b50inc50,std_b50_inc50,TTE_SparseCL_25pct,9.78,0.25,4.38,0.43,38.99,2.7,0.0,4.82,0/33,3

@@ -1,13 +1,19 @@
 # TinyACL v3.0 第二轮整改执行计划（Rectification Plan — Round 2: Gate A–D → Phase P3）
 
 > **制定日期**：2026-12-15  
+> **闭环状态（2026-12-15 22:05 更新）**：**Gate A ✅ / Gate B ✅ / Gate C ✅ / Gate D ✅ 已 100% 闭环销号**；仅余 Phase P3（待 `NUCLEO-F412ZG + INA219` 硬件到货）。  
 > **问题来源**：[review_report_round2_20261215.md](review_report_round2_20261215.md)  
 > **逐条回复**：[review_response_round2_20261215.md](review_response_round2_20261215.md)  
-> **执行原则**：严格遵循评审建议的 **Gate A → Gate B → Gate C → Gate D → Phase P3** 优先级。**Gate A–D 全部可在当前本地 PC（已有 CUDA GPU + GCC/Clang + 手头 NUCLEO-H7A3ZI-Q）于 1–2 天内 100% 闭环，零云端算力费用、无需等待 F412ZG 到货。**
 
----
+## 0. 实时销号总览（Gate A–D 全部闭环）
 
-## 0. 阶段推进总览
+| Gate | 对应工单 | 完成状态 | 关键验收证据 |
+| :---: | :--- | :---: | :--- |
+| **Gate A** | `R2-A1 ~ R2-A3` | ✅ **100% PASS** | 3 份独立 Golden 入库 + `#error` 断言 + GCC 16.2 & Clang 双编译器 5 目标 + 2 负例 0-warning 全过（[`docs/logs/host_gate_g4_all_raw.log`](logs/host_gate_g4_all_raw.log)） |
+| **Gate B** | `R2-B1 ~ R2-B3` | ✅ **100% PASS** | 双轨 SRAM 模型（`sram_estimator.py`）+ AutoDL T4 跑完 3 随机类序 `FeCAM_Shared_Q15Q7/Q7Q7`、`QA-Cond` 及 5 个 MCU 头端基线（[`results_summary/SUMMARY_R2_GATE_B.txt`](../results_summary/SUMMARY_R2_GATE_B.txt)）+ Table 1/2/4/5 动态 `mean ± std` 与明确加粗准则 |
+| **Gate C** | `R2-C1 ~ R2-C2` | ✅ **100% PASS** | Table 3 / Fig. 4 / 全文 OAS 计数精确对齐（Q10 `42/72`, Q7 `72/72` / `264/264`, `0/1,320`, `c_q=2.0` 最小安全整数因子）+ `Fixed-Shrinkage SLDA (1e-4, online cov)` 彻底消歧 |
+| **Gate D** | `R2-D1 ~ R2-D4` | ✅ **100% PASS** | NUCLEO-H7A3ZI-Q 实板跑通 `D=192 Q15/Q7`（`135.85 KB`, `4.80e-5`, `864 B` 栈）与 `D=192 Q15/Q15`（`154.60 KB`, `1.50e-5`, `864 B` 栈）原始日志入库；`E8-Val` 更名 + 掉电表述降级 + 全仓 SSOT 统一（`DS11139` / F412ZG VCP 流式 1 MB Flash 规划） |
+| **Phase P3** | `R2-P3-1 ~ R2-P3-3` | ⏳ **待硬件到货** | `NUCLEO-F412ZG (DS11139)` + `INA219` 终测与英文定稿 |
 
 ```mermaid
 flowchart LR

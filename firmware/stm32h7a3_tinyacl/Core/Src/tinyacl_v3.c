@@ -623,6 +623,8 @@ int tinyacl_flash_recover(
     const float **w_xip_out
 ) {
     tinyacl_flash_header_t h0, h1;
+    memset(&h0, 0, sizeof(h0));
+    memset(&h1, 0, sizeof(h1));
     int v0 = tinyacl_flash_verify_slot(hal, 0u, &h0);
     int v1 = tinyacl_flash_verify_slot(hal, 1u, &h1);
     if (!v0 && !v1) {

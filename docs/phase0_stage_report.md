@@ -1,5 +1,7 @@
 # TinyACL 阶段零（Phase 0）科研进展与实验结论报告
 
+> **[HISTORICAL SNAPSHOT — SUPERSEDED]** 本文档为 2026-12-14 Phase 0 原始历史快照（含早期 `<128 KB` 估算与未统一口径表述）；全部最新现行数据与结论一律以 [`docs/phase2_stage_report.md`](phase2_stage_report.md) 与 [`paper_assets/tables/tables_auto.md`](../paper_assets/tables/tables_auto.md) 唯一事实真源（SSOT）为准。
+
 > **报告日期**：2026-12-14  
 > **研究课题**：TinyACL — 面向 <256 KB 裸机 MCU 的定点二阶解析持续学习  
 > **阶段状态**：**E0 预注册门控（Kill-Gate）正式 PASS（Branch B 升级路线胜出）**  

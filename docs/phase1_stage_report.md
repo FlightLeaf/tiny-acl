@@ -1,5 +1,7 @@
 # TinyACL 阶段一（Phase 1）多模态实证与裸机引擎阶段报告（P0 整改同步版）
 
+> **[HISTORICAL SNAPSHOT — SUPERSEDED]** 本文档为 Phase 1 / P0 阶段历史快照（其视觉单类序 `46.85/35.50%`、音频旧 `Raw Ridge 40.80%` 及早期 `12/12` 阶段表述已被 Phase P1 + Round 2 Gate A–D 全面取代）；全部最新 3 随机类序主结果、量化 `FeCAM-Shared`、`Deep SLDA`、精确 OAS 计数及 H7A3 三配置硅验证一律以 [`docs/phase2_stage_report.md`](phase2_stage_report.md) 与 [`paper_assets/tables/tables_auto.md`](../paper_assets/tables/tables_auto.md) 为唯一真源（SSOT）。
+
 > **报告日期**：2026-12-15（已按 [review_report_20261215.md](review_report_20261215.md) 完成 Phase P0 统一内存口径、数据真源对齐与表述严谨化整改）  
 > **研究课题**：**TinyACL v3.0** — *Quantization-Aware Second-Order Analytic Continual Learning on Bare-Metal Sub-256 KB Microcontrollers*  
 > **阶段里程碑状态**：
@@ -8,7 +10,7 @@
 > - ✅ **Host Gate G4（纯 C99 零 `malloc` 裸机引擎）**：GCC 16.2 & Clang `-std=c99 -O3 -Wall -Wextra -Werror -pedantic` 零警告通过（`D=179`: `state=50.13 KB`, `ws=65.03 KB`；`D=192`: `state=56.12 KB`, `ws=74.62 KB`；`max_rel_logit_err=8.05e-6`）。
 > - ✅ **论文图表与 LaTeX/Markdown 表格资产（`paper_assets/`）**：4 张高清矢量图（PDF + 300 DPI PNG，完成 P0 视觉复检）+ 3 张 Booktabs LaTeX 表 + `tables_auto.md` 全部由 `scripts/generate_paper_assets.py` 自动从 `results/` 生成（杜绝手抄误差）。
 > - ✅ **STM32 真机首测（跨核对照，NUCLEO-H7A3ZI-Q @ 280 MHz，Gate G7a 合成特征冒烟）**：Release `-O3` 零警告首烧通过（`D=179, Q15/Q7`；`predict_head=0.203 ms`、`batch_update=0.751 ms/样本`、`consolidate=81.75 ms`、`max_rel_err=8.17e-6`、`top1=32/32`、内存态 `CRC32=PASS`；原始日志见 [logs/h7a3_serial_raw_20261215.log](logs/h7a3_serial_raw_20261215.log)）。
-> - 🔄 **Phase P1–P3（整改与终测推进中）**：补齐决定性算法消融、实现真 NOR Flash 驱动/`NO_W_RAM` XIP/`Q15Q15`/真实特征流 `E8-Full`，并在到货后的 **NUCLEO-F412ZG（256 KB 连续 SRAM1 无 CCM，DS11581/RM0402）+ INA219** 上完成物理 `<256 KB` 端到端与能耗终测。
+> - 🔄 **Phase P1–P3（历史快照节点，已于后续 Round 2 推进闭环）**：在到货后的 **NUCLEO-F412ZG（256 KB 连续 SRAM1 无 CCM，ST DS11139 / RM0402）+ INA219** 上完成物理 `<256 KB` 端到端与能耗终测。
 
 ---
 
