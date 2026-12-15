@@ -60,12 +60,13 @@ tiny-acl/
 ├── docs/
 │   ├── phase0_e0_guide.md                     # 阶段零环境搭建与 E0 操作指南
 │   ├── phase0_stage_report.md                 # 阶段零报告（含 E1 4 类子集勘误）
-│   ├── phase1_stage_report.md                 # ★ 阶段一 & Phase P1/P2 完整结果与图表解读
-│   ├── board_h7a3_results.md                  # ★ NUCLEO-H7A3ZI-Q @ 280 MHz 真机实测记录
+│   ├── phase1_stage_report.md                 # 阶段一多模态主结果与图表解读
+│   ├── phase2_stage_report.md                 # ★ Phase P0–P2 实事求是阶段总结报告（含全部局限与边界审计）
+│   ├── board_h7a3_results.md                  # ★ NUCLEO-H7A3ZI-Q @ 280 MHz 真机实测记录（P0 + P2）
 │   ├── review_report_20261215.md              # 独立技术评审报告
 │   ├── review_response_20261215.md            # ★ 评审意见逐条回复文档
 │   ├── rectification_plan_20261215.md         # ★ P0–P3 整改执行方案（实时销号台账）
-│   └── logs/h7a3_serial_raw_20261215.log      # ★ H7A3 首测完整串口原始日志
+│   └── logs/                                  # ★ H7A3 首测与 Phase P2 真机完整串口原始日志
 ├── results_summary/                           # ★ 全部核心实测 CSV/JSON 真源（含 Phase P1 全量汇总，纳入 Git）
 ├── paper_assets/                              # ★ 论文出版级图表（Fig.1–4 PDF+PNG）与自动化 LaTeX 表格（Table 1–4）
 ├── firmware/
