@@ -4,10 +4,11 @@
 > **研究课题**：**TinyACL v3.0** — *Less Is More Under 256 KB SRAM: Quantization-Aware Second-Order Analytic Continual Learning on Bare-Metal Microcontrollers*  
 > **阶段里程碑状态**：
 > - ✅ **Phase 0（E0 预注册门控 & 机理诊断）**：PASS（Branch B 升级路线胜出，Branch A `SeedRP` 扩维被严格证伪）
-> - ✅ **Phase 1（GPU 全模态仿真：视觉 2×2 全因子 + 音频 KWS + E4 位宽悬崖）**：**100% 完成（12/12 基准全胜）**
+> - ✅ **Phase 1（GPU 全模态仿真：视觉 2×2 全因子 + 音频 KWS + E4 位宽悬崖）**：**100% 完成（12/12 基准全胜，结果已全量同步至本地 `results/`）**
 > - ✅ **Host Gate G4（纯 C99 零 `malloc` 裸机引擎 + STM32 板级测试套件）**：**100% PASS（GCC & Clang 零警告，`8.05e-6` 相对误差）**
+> - ✅ **论文核心图表与 LaTeX 表格资产（`paper_assets/`）**：**4 张高清矢量图（PDF + 300 DPI PNG，完成视觉质检）+ 3 张 Booktabs LaTeX 主表已生成入库**
 > - 🔄 **Phase 2（STM32 物理板级实测 E5–E8）**：固件就绪，待上板采集 `NUCLEO-H7A3ZI-Q` 与新购 `NUCLEO-F412ZG (256 KB SRAM1) + INA219` 真机数据
-> - **代码仓库**：`d:\Desktop\L-model\tiny-acl`（已同步至 GitHub `FlightLeaf/tiny-acl`，最新 commit `2ce0772`）
+> - **代码仓库**：`d:\Desktop\L-model\tiny-acl`（已同步至 GitHub `FlightLeaf/tiny-acl`，最新 commit `426174b`）
 
 ---
 
@@ -124,11 +125,117 @@ flowchart LR
 
 ---
 
-## 4. 后续收官路线图（Phase 2 & Phase 3）
+## 4. 论文核心图表与 LaTeX 表格详细解读（`paper_assets/`）
 
-| 优先级 | 任务 | 预计周期 | 具体交付物 |
+本节对由 `scripts/generate_paper_assets.py` 自动从真实 `results/` CSV/JSON 生成的 **4 张矢量图（PDF + 300 DPI PNG）** 与 **3 张 Booktabs LaTeX 主表** 进行逐项深度解读，明确每张图表的视觉编码逻辑、审稿人 30 秒扫图关注点，以及对应的论文正文写作落脚点。全部图表严格遵循顶会 `figure-designer` 规范（TrueType 嵌入矢量 PDF `fonttype=42`、Okabe-Ito 色盲友好配色 + 形状/纹理双重编码、零重叠标签、诚实坐标轴）。
+
+---
+
+### 4.1 Figure 1：`fig1_motivated_example`（首页动机图 — 跨模态崩盘与 E0 扩维证伪）
+
+- **文件位置**：`paper_assets/figures/fig1_motivated_example.pdf`（矢量投稿版） / `fig1_motivated_example.png`（300 DPI 预览）
+- **论文位置**：Page 1 右上或 Page 2 顶部（紧扣 Section 1 Introduction 的核心动机）
+
+![Figure 1: Motivated Example](../paper_assets/figures/fig1_motivated_example.png)
+
+#### 逐子图详细解读
+1. **左图 `(a) Cross-Modal CIL Performance (3-Seed Mean)`（四场景分组柱状图，0 起点诚实纵轴）**：
+   - **视觉编码**：4 种方法使用颜色 + 纹理双重编码——`O-FSCIL`（天蓝斜线）、`CORE-ACL SeedRP512`（橙黄反斜线）、`Raw Ridge M=D`（深灰点纹）、`TinyACL v3 QA-OAS`（深蓝实心 + 顶标粗体数值），并带 3-seed 标准差误差棒。
+   - **审稿人一眼看到的三重反转**：
+     - **第 1 组（Vision B50, 50% Overlap）**：因为骨干预训练覆盖了一半目标类，`O-FSCIL`（`48.89%`）看似只比 `TinyACL`（`50.21%`）低 `1.32 pp`，容易让人误以为一阶原型就够了；
+     - **第 2 组（Vision Zero-Ov., C10→C100）**：一旦去掉预训练重叠，面对 100 个全未知新类，`O-FSCIL` 骤降至 `20.63%`，`TinyACL` 飙至 **`35.50%`（红色箭头标注 `+14.9 pp`）**，一举证明二阶协方差白化在真实端侧新类迁移下的不可替代性；
+     - **第 3–4 组（Audio KWS 35 类天然不平衡 & 20 全未知新词）**：`Raw Ridge` 因无法抵御 Speech Commands 天然类别样本不平衡直接崩盘至 **`40.80 ± 15.76%`**（图中带框标注 `Imbalance collapse` 与巨大误差棒），而 `TinyACL` 飙至 **`79.0%`（35 词）** 与 **`76.2%`（20 新词，红色箭头标注 `+16.2 pp` vs O-FSCIL）**。
+2. **右图 `(b) E0 Iso-Byte Audit: RP Expansion Hurts`（E0 预注册门控 SRAM–精度散点图）**：
+   - **关键红线**：绿色点线标出 **`128 KB`** 极小 MCU 线，红色虚线标出 **`256 KB MCU Limit`**，右侧浅红阴影区直接标示超内存（OOM）禁区。
+   - **核心证据链**：
+     - 最右侧橙色十字 `SeedRP512 Exact (A1)` 不仅高达 **`380.5 KB`（直接 OOM）**、条件数恶化至 **$\kappa = 4.5 \times 10^{16}$**，最终精度（`40.11%`）甚至不如原生维 `A0`（`41.84%`）；
+     - 中间的 `SeedRP512 Block (A3)`、`CORE-ACL (A2)`、`SeedRP1024 r=16 (A4)` 全部落在低精度、高内存区域（`156–210 KB`, `35.6–39.4%`）；
+     - 左上角深蓝五角星 **`TinyACL v3.0 (Ours)`（`50.1 KB State`, `130.1 KB Peak`, `50.21%`）** 独居帕累托最优左上角。
+- **正文写作落脚点**：用 Fig. 1 一次性回答审稿人最容易提出的两个核心质疑——*“为什么不用 18 KB 的 O-FSCIL？”*（左图零重叠 +14.9/+16.2 pp）以及 *“为什么不用 RanPAC/LoRanPAC/CORE-ACL 的随机投影扩维？”*（右图 E0 严密证伪）。
+
+---
+
+### 4.2 Figure 2：`fig2_architecture_sram`（方法总览与精确静态 SRAM 字节布局图）
+
+- **文件位置**：`paper_assets/figures/fig2_architecture_sram.pdf` / `fig2_architecture_sram.png`
+- **论文位置**：Section 3 Methodology 开头（系统全栈协同总览）
+
+![Figure 2: Solution Overview & SRAM Layout](../paper_assets/figures/fig2_architecture_sram.png)
+
+#### 逐子图详细解读
+1. **上图 `(a) TinyACL v3.0 Bare-Metal Cortex-M4F / M7 Pipeline`（五级零 `malloc` 端侧流水线）**：
+   - 全部节点使用真实工程与数学实体命名（拒绝抽象代号）：
+     1. **Frozen INT8 Backbone (Flash)**：`Tiny-DSCNN (80 KB)` 或 `MV2-Tiny (258 KB)` 提取 L2 归一化原生特征 $z\in\mathbb{R}^D$（**无 RP 投影层**）；
+     2. **Chan/Welford PSD Q15/Q7 Accumulator**：打包下三角 `Q15` 散度 $S$ + 每类独立缩放 `Q7/Q15` 原型 $C$，0 额外字节根治混合精度灾难性相消；
+     3. **Wigner QA-OAS Zero-Tuning Shrink**：封闭公式 $\alpha = \alpha_{\text{OAS}} + \alpha_{\text{quant}}(b)$，0% Cholesky 失败；
+     4. **Decoupled FPU In-Place Cholesky**：单精度 `FP32` 打包下三角 $L$（仅 `65 KB`），直接时分复用前向推理 Arena，逐列求解 $w_c$；
+     5. **Dual-Sector Ping-Pong Flash**：A/B 双扇区 + CRC32 校验，掉电安全且每任务仅 1 次扇区擦除。
+   - 底部蓝色通栏直接锚定三大软硬协同设计原则：**静态 `.bss` 压缩存储 + 硬件 FP32 FPU 求解（不使用 M4F 不存在的 FP16 ALU）+ Gate G4 误差 `8.05e-6`**。
+2. **下图 `(b) Exact Bare-Metal SRAM Layout & Time-Multiplexed Arena Reuse`（精确字节级静态 SRAM 水平堆叠图）**：
+   - 5 条堆叠条精确拆分 `Packed Scatter S`（蓝）、`Prototypes C + Meta`（青绿斜线）、`Time-Multiplexed Arena / Cholesky L`（橙黄反斜线）、`Stack & Runtime (8 KB)`（灰）：
+     - `Audio KWS (D=192, K=35, Q15/Q7)`：**`99.2 KB (<128 KB)`**；
+     - `Vision C99 sizeof 实测 (D=179, K=100, Q15/Q7)`：**`123.1 KB (<128 KB)`**（对应 STM32F412ZG 256 KB SRAM1 剩余超过 132 KB 裕量！）；
+     - `Vision 高精度模式 (D=179, K=100, Q15/Q15)`：**`140.6 KB (<256 KB)`**；
+     - `FP32 Upper`：`207.0 KB (<256 KB)`；
+     - `SeedRP512 Exact (A1)`：**`380.5 KB (OOM!)`**，肉眼可见远超红色虚线 `STM32F412ZG 256 KB SRAM1`。
+- **正文写作落脚点**：这是系统顶会（MLSys / SenSys）审稿人最看重的“硬内存账本图”，用 C99 `sizeof` 实测数字堵死“纸面估算不落地”的质疑。
+
+---
+
+### 4.3 Figure 3：`fig3_pareto_multimodal`（视觉 + 音频三面板 Accuracy–SRAM 帕累托前沿）
+
+- **文件位置**：`paper_assets/figures/fig3_pareto_multimodal.pdf` / `fig3_pareto_multimodal.png`
+- **论文位置**：Section 5.2 Experimental Results（跨模态主结果可视化）
+
+![Figure 3: Multi-Modal Accuracy-SRAM Pareto Frontier](../paper_assets/figures/fig3_pareto_multimodal.png)
+
+#### 逐子图详细解读
+- **统一设计**：顶部共享 7 种方法图例（不同颜色 + 不同几何形状：`LifeLearner` 粉下三角、`O-FSCIL` 天蓝方块、`CORE-ACL` 橙上三角、`Raw Ridge` 灰菱形、`TinyACL Q15Q7` 青绿圆、`TinyACL Q15Q15` 深蓝五角星、`FP32 Upper` 黑粗十字），每张图用浅蓝虚线勾勒帕累托前沿，并用绿色点线标示 **`128 KB`** 极小 MCU 门槛。
+- **三面板共同规律**：
+  1. **Panel `(a)` Vision B50-Inc50 (`Tiny-DSCNN`, 80 KB Flash)**：`TinyACL Q15Q7`（`108.1 KB`, `49.74%`）与 `Q15Q15`（`126.9 KB`, **`49.77%`, `+2.7 pp` vs O-FSCIL**）都在 `128 KB` 线左侧直接触顶 `FP32` 水平线（`49.76%`, `200.6 KB`），而 `CORE-ACL`（`129.1 KB`, `39.64%`）与 `Raw Ridge`（`99.7 KB`, `43.22%`）被远远甩在帕累托前沿下方；
+  2. **Panel `(b)` Vision Zero-Overlap (`C10→C100`, 100 全未知类)**：帕累托曲线在 `O-FSCIL`（`20.63%`）到 `TinyACL`（**`35.50%`, `+14.9 pp`**）之间呈现近乎垂直的陡峭爬升，且仍完整位于 `128 KB` 线以左，之后到 `FP32`（`35.55%`, `200.6 KB`）完全拉平（几乎零损）；
+  3. **Panel `(c)` Audio KWS Zero-Overlap（20 全未知新词, Si-Blurry）**：`TinyACL Q15Q7 / Q15Q15`（`92.2 / 95.9 KB`）飙至 **`75.4–75.7%`（`+17.2 pp` vs O-FSCIL）**，把 `LifeLearner-64KB`（`29.7%`）、`Raw Ridge`（`44.5%`）、`O-FSCIL`（`58.5%`）、`CORE-ACL`（`63.7%`）全面压在下方，且连 96 KB 都不到！
+- **正文写作落脚点**：直观呈现 **“双模态 `<128 KB` 帕累托统治力 + 压缩到 FP32 水平线几乎零损”** 的核心卖点。
+
+---
+
+### 4.4 Figure 4：`fig4_wigner_bitwidth_cliff`（E4 跨模态 Wigner 位宽稳定性悬崖图）
+
+- **文件位置**：`paper_assets/figures/fig4_wigner_bitwidth_cliff.pdf` / `fig4_wigner_bitwidth_cliff.png`
+- **论文位置**：Section 5.3 Numerical Stability & Bit-Width Ablation（理论定律实证图）
+
+![Figure 4: Wigner Bit-Width Stability Cliff](../paper_assets/figures/fig4_wigner_bitwidth_cliff.png)
+
+#### 逐子图详细解读
+- **横轴**：协方差状态存储位宽从左到右逐步压缩（`FP32 → Q15 → Q12 → Q10 → Q7`）；**纵轴**：3-seed `Last Acc (%)` 及标准差误差棒。实线圆点为 **`QA-OAS`**，红色虚线叉号为 **`Naive α=2e-5`**。
+- **三面板精准印证 Wigner 定点底噪定律**：
+  1. **Panel `(a)` Vision B50-Inc50（W8 与 W4 双骨干）**：无论 INT8 还是 INT4 骨干，`QA-OAS` 从 `FP32` 到 `Q7` 几乎是一条平稳直线且 **`0/10` 零崩溃**；而 `Naive` 在 `Q7` 处出现 **`10/10 FAIL`**，尤其在 W4 量化骨干下发生断崖式暴跌（橙色点线直接跌穿 42% 且伴随巨大方差）；
+  2. **Panel `(b)` Vision Zero-Overlap（W8 CIL, 3 Seeds）——全场最具冲击力的悬崖曲线！**：
+     - `FP32 → Q15 → Q12`：`QA-OAS` 稳定保持在 `25.37% → 24.68% → 24.35%`（`0/10` 崩溃）；
+     - `Q10`：`Naive` 开始出现 **`6/10 FAIL`**；
+     - **`Q7`**：`Naive` 出现 **`10/10 FAIL`（3 种子共 `30/30` 100% 崩溃）**，精度崩塌至 **`15.17 ± 4.10%`**；而 `QA-OAS` 自动将 $\alpha_{\text{quant}}(8)$ 抬升至 Wigner 噪底之上，实现 **`0/10` 零崩溃**，精度稳守 **`21.16 ± 0.16%`**——**净挽回 `+5.99 pp` 且标准差缩小 25.6 倍！**
+  3. **Panel `(c)` Audio KWS Zero-Overlap（W8 CIL）**：同样规律在音频模态 100% 复现：`Naive` 在 `Q10` 与 `Q7` 均触发 **`4/4 FAIL`（100% 崩溃）**，`Q7` 跌至 `68.72%`；`QA-OAS` 全程 **`0/4 FAIL`**，`Q7` 挽回 **`+1.74 pp`（`70.46%`）**。
+- **正文写作落脚点**：将本文的数学贡献（Wigner 谱扰动底噪公式）从“纸面推导”升格为跨视觉/音频、跨 W8/W4 的铁证实验规律。
+
+---
+
+### 4.5 三张自动化 Booktabs LaTeX 表格详解（可直接 `\input{}` 进论文）
+
+| 表格文件 | 覆盖范围与维度 | 审稿人必看的 3 个核心亮点数字 |
+| :--- | :--- | :--- |
+| [table1_vision_2x2.tex](file:///d:/Desktop/L-model/tiny-acl/paper_assets/tables/table1_vision_2x2.tex) | **视觉 2×2 全因子主表**（11 方法 × 8 列：`MV2/DSCNN × B50/Zero-Overlap × CIL/Si-Blurry`，3 seeds 均值） | 1. 8 列中 `TinyACL v3.0` **8/8 全部加粗第一**；<br>2. 仅 80 KB Flash 的 `DSCNN` 在 B50-Inc50 跑出 `61.59 / 49.77%`（追平 258 KB `MV2`），在零重叠 C10→C100 跑出 **`46.85 / 35.50%`**（领先 O-FSCIL `+17.05 / +14.87 pp`）；<br>3. `Q15/Q15`（68–75 KB）与 `FP32 Upper`（134–149 KB）全表差距仅 **`0.00–0.17 pp`**。 |
+| [table2_audio_kws.tex](file:///d:/Desktop/L-model/tiny-acl/paper_assets/tables/table2_audio_kws.tex) | **音频 KWS 第二模态主表**（Speech Commands v2 跨说话人划分，11 方法 × 4 列，附 35 词峰值 SRAM 列） | 1. 全表峰值 SRAM 仅 **`95.2–101.7 KB`（`<128 KB` 级 MCU）**；<br>2. 在天然类别不平衡的 35 词全流上，`Raw Ridge` 崩至 `42.93 / 40.80%`，而 `TinyACL` 拿下 **`88.41 / 79.09%`**（超 O-FSCIL `+10.32 pp`）；<br>3. 在 20 全未知新词 Si-Blurry 上达到 **`79.60 / 75.69%`**（超 O-FSCIL `+17.18 pp`），距 FP32（`79.74 / 75.71%`）仅差 **`-0.02 pp`**。 |
+| [table3_e4_bitwidth_and_g4.tex](file:///d:/Desktop/L-model/tiny-acl/paper_assets/tables/table3_e4_bitwidth_and_g4.tex) | **跨模态 E4 位宽悬崖表**（`FP32/Q15/Q12/Q10/Q7` × 视觉 3-seed Last & 崩溃计数 + 音频 Last & 崩溃计数） | 1. 视觉 3 种子合计 30 个任务步：`Naive` 在 `Q10` 崩溃 **`18/30`**、在 `Q7` 崩溃 **`30/30`**（精度跌至 `15.17 ± 4.10%`）；<br>2. `QA-OAS` 跨视觉 `0/30` + 跨音频 `0/4` 实现 **全表零崩溃**；<br>3. 在 `Q12` 位宽下视觉 `24.35 ± 0.07%`、音频 `74.93%`，证明 12-bit 紧凑打包几乎无损。 |
+
+> 全部 4 张图的英文顶会标准自包含图注（首句直陈述核心发现）已汇总在 [paper_assets/README_ASSETS.md](file:///d:/Desktop/L-model/tiny-acl/paper_assets/README_ASSETS.md)，可直接复制进 `.tex` 稿件。
+
+---
+
+## 5. 后续收官路线图（Phase 2 & Phase 3）
+
+| 优先级 | 任务 | 当前状态 | 具体交付物 |
 | :---: | :--- | :---: | :--- |
-| **1（立即）** | **备份 AutoDL 结果并释放 GPU 实例** | 5 分钟 | 将 `tinyacl_v3_all_tables.tar.gz`（含全部 CSV/JSON/日志）下载解压至本地 `d:\Desktop\L-model\tiny-acl\` 永久归档 |
-| **2（本地）** | **论文出版级图表与 LaTeX 主表自动化生成** | 1–2 天 | 编写 `scripts/plot_paper_figures.py`，基于真实 CSV 生成高清矢量 PDF/PNG：<br>• **Fig. 1**：Motivated Example（跨模态同域 vs 零重叠各向异性谱坍缩与 O-FSCIL 崩盘）<br>• **Fig. 2**：TinyACL v3.0 系统架构与 `<128/256 KB` 静态 SRAM 时分复用布局<br>• **Fig. 3**：视觉 + 音频 Accuracy–SRAM Pareto 前沿 + E4 Wigner 位宽悬崖双子图<br>• 自动导出 `Table 1–3` LaTeX 源码 |
-| **3（硬件）** | **STM32 物理板级实测（E5–E8）** | 3–7 天 | 1. 立即将 `firmware/tinyacl_mcu/` 拖入现有 **NUCLEO-H7A3ZI-Q**（保持 `PWR_DIRECT_SMPS_SUPPLY`）跑通第一版 `DWT->CYCCNT` 与 `.map` 数据；<br>2. 待新购 **NUCLEO-F412ZG（256 KB SRAM1）+ INA219** 到货后原封不动烧录，实测 E5 SRAM、E6 DWT 时延、E7 活跃窗口能耗（$N=500\text{–}1000$, µJ/update）与 E8 板端一致性 |
-| **4（成稿）** | **论文撰写与投稿前预审** | 1–2 周 | 按 `intro-drafter` → `paper-writer` → `pre-submission-reviewer` 全流程完成顶会初稿（目标 **MLSys / ACM SenSys / IEEE DATE**） |
+| **1** | **备份 AutoDL 结果并同步至本地 `results/`** | ✅ **已完成** | 全部 E0/E0b/E0c/E1/E2(视觉+音频)/E4 实测 CSV/JSON 与 5 组 `.pt` 权重均已在本地核验完备 |
+| **2** | **论文出版级图表与 LaTeX 主表自动化生成** | ✅ **已完成** | 4 张高清矢量图（`fig1–fig4.{pdf,png}`，通过视觉质检 0 重叠）+ 3 张 Booktabs LaTeX 主表 + 图注库已推送至 GitHub (`426174b`) |
+| **3（硬件）** | **STM32 物理板级实测（E5–E8）** | 🔄 **待启动** | 1. 将 `firmware/tinyacl_mcu/` 拖入现有 **NUCLEO-H7A3ZI-Q**（保持 `PWR_DIRECT_SMPS_SUPPLY`）跑通第一版 `DWT->CYCCNT` 与 `.map` 数据；<br>2. 待新购 **NUCLEO-F412ZG（256 KB SRAM1）+ INA219** 到货后原封不动烧录，实测 E5 SRAM、E6 DWT 时延、E7 活跃窗口能耗（$N=500\text{–}1000$, µJ/update）与 E8 板端一致性 |
+| **4（成稿）** | **论文英文初稿撰写与投稿前预审** | ⏳ **可随时并行启动** | 按 `intro-drafter` → `paper-writer` → `pre-submission-reviewer` 全流程先完成 Abstract + Sec. 1–5.3 英文顶会初稿，待板级数据到位后填入 Sec. 5.4 与 Conclusion 即可投稿（目标 **MLSys / ACM SenSys / IEEE DATE**） |
