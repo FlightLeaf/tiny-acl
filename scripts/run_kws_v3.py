@@ -96,7 +96,7 @@ def waveforms_to_mel3ch(waves: torch.Tensor, mel_fb: torch.Tensor, device: torch
     w = waves.to(device, dtype=torch.float32)
     win = torch.hann_window(512, device=device)
     spec = torch.stft(w, n_fft=512, hop_length=512, win_length=512, window=win, center=True, return_complex=True)
-    power = spec.abs().pow(2)  # [B, 257, 32]
+    power = spec.real.pow(2) + spec.imag.pow(2)  # [B, 257, 32] (exact |spec|^2, avoids NVRTC complex abs!)
     if power.shape[-1] > 32:
         power = power[:, :, :32]
     elif power.shape[-1] < 32:
@@ -173,6 +173,8 @@ def load_or_build_kws_dataset(
         )
 
     tar_path = kws_dir / "speech_commands_v0.02.tar.gz"
+    if not tar_path.exists() and (data_root / "speech_commands_v0.02.tar.gz").exists():
+        tar_path = data_root / "speech_commands_v0.02.tar.gz"
     if not tar_path.exists():
         _download_with_progress(SPEECH_COMMANDS_URL, tar_path)
 
@@ -266,6 +268,7 @@ def load_or_build_kws_dataset(
     X_test = torch.cat(te_chunks, dim=0)
     y_test = torch.cat(te_labels, dim=0)
 
+    cache_pt.parent.mkdir(parents=True, exist_ok=True)
     print(f"[KWS] Cached tensors: X_train={tuple(X_train.shape)}, X_test={tuple(X_test.shape)} -> {cache_pt}")
     torch.save(
         {"X_train": X_train, "y_train": y_train, "X_test": X_test, "y_test": y_test, "classes": KWS_35_CLASSES},

@@ -325,6 +325,9 @@ def unified_method_sram_kb(
     if method in ("TinyACL_v3_QA-OAS_Q15Q15", "TinyACL_v3_QA-Cond_Q15Q15"):
         st, _, pk = estimate_welford_tinyacl_sram(feat_dim, num_classes, forward_arena_kb, "q15", "q15", stack_kb, hal_kb)
         return st, pk
+    if method in ("TinyACL_v3_QA-OAS_Q7Q7", "TinyACL_v3_QA-Cond_Q7Q7"):
+        st, _, pk = estimate_welford_tinyacl_sram(feat_dim, num_classes, forward_arena_kb, "q7", "q7", stack_kb, hal_kb)
+        return st, pk
     if method in ("TinyACL_v3_FP32_Upper", "TinyACL_v3_FP32_Ref"):
         st, _, pk = estimate_welford_tinyacl_sram(feat_dim, num_classes, forward_arena_kb, "fp32", "fp32", stack_kb, hal_kb)
         return st, pk
@@ -340,6 +343,11 @@ def unified_method_sram_kb(
             st, _, pk = estimate_welford_tinyacl_sram(feat_dim, num_classes, forward_arena_kb, "q15", "q7", stack_kb, hal_kb)
             return st, pk
         return estimate_dense_baseline_sram(feat_dim, num_classes, forward_arena_kb, "q15", "q7", 1, False, stack_kb, hal_kb)
+    if method == "DeepSLDA_Plastic_Q15Q15":
+        if baseline_mode == "packed_lb":
+            st, _, pk = estimate_welford_tinyacl_sram(feat_dim, num_classes, forward_arena_kb, "q15", "q15", stack_kb, hal_kb)
+            return st, pk
+        return estimate_dense_baseline_sram(feat_dim, num_classes, forward_arena_kb, "q15", "q15", 1, False, stack_kb, hal_kb)
     if method == "DeepSLDA_Plastic_Q7Q7":
         if baseline_mode == "packed_lb":
             st, _, pk = estimate_welford_tinyacl_sram(feat_dim, num_classes, forward_arena_kb, "q7", "q7", stack_kb, hal_kb)
@@ -356,6 +364,11 @@ def unified_method_sram_kb(
             return st, pk
         # Quantized FeCAM solves W via Cholesky during consolidation (no resident inverse matrix!)
         return estimate_dense_baseline_sram(feat_dim, num_classes, forward_arena_kb, "q15", "q7", 1, False, stack_kb, hal_kb)
+    if method == "FeCAM_Shared_Q15Q15":
+        if baseline_mode == "packed_lb":
+            st, _, pk = estimate_welford_tinyacl_sram(feat_dim, num_classes, forward_arena_kb, "q15", "q15", stack_kb, hal_kb)
+            return st, pk
+        return estimate_dense_baseline_sram(feat_dim, num_classes, forward_arena_kb, "q15", "q15", 1, False, stack_kb, hal_kb)
     if method == "FeCAM_Shared_Q7Q7":
         if baseline_mode == "packed_lb":
             st, _, pk = estimate_welford_tinyacl_sram(feat_dim, num_classes, forward_arena_kb, "q7", "q7", stack_kb, hal_kb)

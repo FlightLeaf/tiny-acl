@@ -1,0 +1,13 @@
+cv_scheme,fold_id,held_out,train_tracks,train_fails_cq0.5,train_fails_cq1.0,train_fails_cq2.0,selected_cq,heldout_fails_all5prec,heldout_fails_q7,heldout_q15_last_acc,heldout_q7_last_acc
+LOTO_10fold,fold_01,audio_kws_zero_W8_cil,9,293,58,0,2.0,0/60,0/12,76.24,70.38
+LOTO_10fold,fold_02,audio_kws_zero_W8_si_blurry,9,294,58,0,2.0,0/60,0/12,75.41,69.36
+LOTO_10fold,fold_03,vision_dscnn_zero_W4_cil,9,260,43,0,2.0,0/150,0/30,30.86,26.41
+LOTO_10fold,fold_04,vision_dscnn_zero_W4_si_blurry,9,260,53,0,2.0,0/150,0/30,29.81,26.3
+LOTO_10fold,fold_05,vision_dscnn_zero_W8_cil,9,264,45,0,2.0,0/150,0/30,35.89,32.56
+LOTO_10fold,fold_06,vision_dscnn_zero_W8_si_blurry,9,265,48,0,2.0,0/150,0/30,34.65,32.22
+LOTO_10fold,fold_07,vision_mv2_50ov_W4_cil,9,293,61,0,2.0,0/150,0/30,46.81,46.28
+LOTO_10fold,fold_08,vision_mv2_50ov_W4_si_blurry,9,294,61,0,2.0,0/150,0/30,46.79,46.39
+LOTO_10fold,fold_09,vision_mv2_50ov_W8_cil,9,301,61,0,2.0,0/150,0/30,50.68,50.19
+LOTO_10fold,fold_10,vision_mv2_50ov_W8_si_blurry,9,302,61,0,2.0,0/150,0/30,50.55,50.14
+CrossModality_2fold,vision_to_audio,all_audio_2tracks,8,273,55,0,2.0,0/120,0/24,75.82,69.87
+CrossModality_2fold,audio_to_vision,all_vision_8tracks,2,41,6,0,2.0,0/1200,0/240,40.76,38.81

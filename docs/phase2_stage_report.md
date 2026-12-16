@@ -22,7 +22,7 @@
 1. **双轨透明 SRAM 核算（[`src/tinyacl/utils/sram_estimator.py`](../src/tinyacl/utils/sram_estimator.py) & [`tables_auto.md`](../paper_assets/tables/tables_auto.md)）**：
    - 统一公式：$\text{Peak SRAM} = \text{State} + \max(\text{Forward\_Arena},\ \text{Solver\_Workspace}) + 8\text{ KB (Stack)} + 5\text{ KB (HAL)}$，所有方法统一假设 Flash-XIP `W`（`0 B` W-RAM）。
    - **Actual Code Layout（主表与 Fig. 2/3 唯一采用）**严格对应 `baselines.py` 与 C99 `sizeof`：
-     - `TinyACL v3.0`: `D=179 Q15/Q7` = `50.1 / 128.2 KB`；`D=192 Q15/Q7` = `56.1 / 143.8 KB`；`D=192 Q15/Q15` = `74.9 / 162.5 KB`；KWS 35w = `43.2 / 130.8 KB`（`Q15/Q7`）与 `49.7 / 137.4 KB`（`Q15/Q15`）。
+     - `TinyACL v3.0`: `D=179 Q15/Q7` = `50.1 / 128.2 KB`；`D=192 Q15/Q7` = `56.1 / 143.8 KB`；`D=192 Q15/Q15` = `74.9 / 162.5 KB`；KWS 35w = `43.2 / 130.8 KB`（`Q15/Q7`）与 `49.7 / 137.4 KB`（`Q15/Q15`）；KWS Zero-20 = `40.2 / 127.8 KB`（`Q15/Q7`）与 `43.9 / 131.6 KB`（`Q15/Q15`）。（全场景统一区间 **`127.8–162.5 KB`**。）
      - `Deep SLDA (Dense FP32)`: `195.9 / 273.9 KB OOM`（`D=179`）、`219.8 / 307.4 KB OOM`（`D=192`）、`170.5 / 258.1 KB OOM`（KWS 35w）；其 **Packed Lower-Bound** 为 `134.0 / 212.1 KB`（`D=179`）与 `148.6 / 236.2 KB`（`D=192`）。
      - `FeCAM-Shared (Dense+Prec FP32)`: `321.0 / 399.1 KB OOM`（`D=179`）、`363.8 / 451.4 KB OOM`（`D=192`）；其无常驻逆矩阵量化版 **`FeCAM-Shared (Dense Q15/Q7)`** 与 **`Deep SLDA (Dense Q15/Q7)`** 均为 `81.2 / 159.3 KB`（`D=179`）与 `91.9 / 179.6 KB`（`D=192`），可放入 `<256 KB` MCU，但仍较 TinyACL 打包下三角布局多占 **`31.1–35.7 KB`**（`1.6×` 状态内存）。
      - `FeCAM (Per-Class, Dense+Prec FP32)`: `24.5–28.2 MB OOM`（视觉，约 **98–113× OOM**；即使按打包下三角单份协方差下界仍需 `6.2–7.1 MB`）。
@@ -33,25 +33,25 @@
 
 ## 3. Phase P1 + Gate B/C 多模态算法实证（真源：`results_summary/p1_*.csv` & `r2_*.csv`）
 
-### 3.1 `R-P1-1 / Gate C` 生死消融精确统计（`p1_1_oas_ablation_summary.csv` 全 350 行核验）
+### 3.1 `R-P1-1 / Gate C` 低位宽 Cholesky 稳定性消融精确统计（`p1_1_oas_ablation_summary.csv` 全 350 行核验）
 
 - **实验规模**：W8 CIL 3 轨 = 视觉 50%-Ov. (`MV2`, `30t`) + 视觉 Zero-Ov. (`DSCNN`, `30t`) + 音频 Zero-Ov. (`KWS`, `12t`) = **`72` 次求解/精度**；全 10 轨（含 W4 与 Si-Blurry）= `264` 次/精度，跨 5 种协方差位宽（`FP32/Q15/Q12/Q10/Q7`）合计 **`1,320` 次 Cholesky 求解**。
 - **术语消歧**：消融表中在线 Welford 协方差 + 固定 `1e-4` 收缩命名为 **`Fixed-Shrinkage SLDA (1e-4, online cov)`**，与主表首任务冻结协方差的 `Deep SLDA (Fixed-Cov, Dense FP32)` 严格区分。
 - **实事求是的双面结论**：
   1. **在主工作点 `Q15`**：`OAS-only (c_q=0)` 本身亦无初始失败（`0/72`），此时 **`α_OAS`（数据自适应收缩）** 是相对 `Fixed-Shrinkage SLDA (1e-4, online cov)` 获得 **`+0.19 ~ +3.74 pp`** 增益的主因；Wigner 底噪项在 `Q15` 仅引入 `0.01–0.20 pp` 极小代价（且在 MV2 50%-Ov. 上 `Naive 2e-5` 为 `50.76%`，略高于 `QA-OAS c_q=2.0` 的 `50.68%`、`-0.08 pp`）。
-  2. **在低位宽 `Q12 / Q10 / Q7`**：**Wigner 项是决定零失败确定性的核心模块**——纯 `OAS-only (c_q=0)` 在 `Q10` 发生轨道依赖失败（W8 CIL **`42/72`**：MV2 `0/30`、DSCNN Zero-Ov. `30/30`、Audio `12/12`），在 `Q7` 发生**普适必败**（W8 CIL **`72/72`**，全 10 轨 **`264/264`**）；`Fixed-Shrinkage SLDA (1e-4)` 在 `Q7` 亦失败 **`48/72`**（全 10 轨 `197/264`）；`QA-OAS (c_q=1.0)` 在 `Q7` 仍有边沿泄漏（W8 CIL `19/72`，全 10 轨 `58/264`）；**`QA-OAS (c_q=2.0)` 是测试集合 `{0.5, 1, 2, 4}` 中的最小安全整数因子，实现全 10 轨 × 5 精度 `0 / 1,320` 初始失败**（`c_q=4.0` 亦 0 失败但过收缩掉点更大）。
+  2. **在低位宽 `Q12 / Q10 / Q7`**：**Wigner 项是决定零初始失败与无重试 WCET 确定性的核心模块**——纯 `OAS-only (c_q=0)` 在 `Q10` 发生轨道依赖失败（W8 CIL **`42/72`**：MV2 `0/30`、DSCNN Zero-Ov. `30/30`、Audio `12/12`），在 `Q7` 发生**普适必败**（W8 CIL **`72/72`**，全 10 轨 **`264/264`**）；`Fixed-Shrinkage SLDA (1e-4)` 在 `Q7` 亦失败 **`48/72`**（全 10 轨 `197/264`）；`QA-OAS (c_q=1.0)`（对应 Wigner 半圆律渐近谱边界 $\Delta\sqrt{D/3}$）在 `Q7` 仍有有限维外溢泄漏（W8 CIL `19/72`，全 10 轨 `58/264`）；**`QA-OAS (c_q=2.0)` 为解析 $2\times$ 安全裕量（且在 10/10 LOTO 与 2/2 跨模态 CV 中全部被确定性选中），实现全 10 轨 × 5 精度 `0 / 1,320` 初始失败**（`c_q=4.0` 亦 0 失败，在低位宽 `Q10/Q7` 下因过收缩相对 `c_q=2.0` 掉点 `0.17–1.87 pp`，在 `Q15` 下与 `c_q=2.0` 基本持平：`50.68 / 35.91 / 76.25%` vs `50.68 / 35.89 / 76.24%`）。
 
 ### 3.2 `Gate B` 强基线正面交锋（量化 `FeCAM-Shared`、`Deep SLDA`、`QA-Cond` 与 5 个头端 MCU 基线）
 
-全部基于 **3 个独立随机类序 on deterministic INT8 features（`seeds 42/43/44`）**，统一汇总于 **Table 1 / 2 / 4 / 5** 与 **Fig. 3**：
+全部基于 **3 个独立随机类序 on deterministic INT8 features（`seeds 42/43/44`；注：解析解终局对类序置换不变，表内 `±std` 反映舍入路径噪声，方法间显著性见 Round 3 配对 McNemar / Bootstrap 检验）**，并列报告 **iso-SRAM（更低或同等 Peak SRAM）** 与 **同精度（`Q15/Q7 vs Q15/Q7`）** 两套 Δ：
 1. **明确领先区间**：
-   - **标准 `B50-Inc50`（Table 4）**：`TinyACL QA-OAS` 在双骨干上全面第一——MV2 (`39.96±0.01%`) 领先 `O-FSCIL†` **`+5.74 pp`**、`Deep SLDA Q15/Q7` **`+0.92 pp`**、量化 `FeCAM-Shared Q15/Q7` **`+0.49 pp`**（`Q15/Q7` 版本 `39.92%` 省 **`31.1 KB`** SRAM 仍领先 `+0.45 pp`）；DSCNN (`43.89±0.00%`) 领先 `O-FSCIL†` **`+6.04 pp`**、`Deep SLDA Q15/Q7` **`+0.48 pp`**、量化 `FeCAM-Shared Q15/Q7` **`+1.03 pp`** 并省 **`35.7 KB`** SRAM。
-   - **视觉零重叠 C10→C100（Table 1，`dscnn_zero`）**：`TinyACL Q15/Q15`（`162.5 KB`）达 **`49.24 / 36.75±0.03%`**（Si-Blurry `39.81 / 36.71±0.07%`），领先 `O-FSCIL†` **`+16.01 pp`**、`Deep SLDA Q15/Q7` **`+2.63 pp`**、量化 `FeCAM-Shared Q15/Q7`（`31.10%`, `179.6 KB`）**`+5.65 pp`**。
-   - **音频 KWS 35 词 & 20 未见词（Table 2）**：在全部 4 组设定上，`TinyACL QA-OAS` 全面压制 `O-FSCIL†`（**`+10.32 ~ +17.18 pp`**）、`Deep SLDA Q15/Q7`（**`+2.65 ~ +4.30 pp`**）、量化 `FeCAM-Shared Q15/Q7`（**`+4.53 ~ +8.43 pp`**）及 Clean/Tuned `Raw Ridge`（**`+2.20 ~ +7.49 pp`**），并反超 `9.9 MB` 的 `FeCAM Per-Class OOM`（**`+0.74 ~ +3.58 pp`**）。
+   - **标准 `B50-Inc50`（Table 4）**：MV2 上 `TinyACL Q15/Q7` (`39.92%`, 省 `31.1 KB`) 同精度领先 `Deep SLDA Q15/Q7` **`+0.88 pp`**、量化 `FeCAM-Shared Q15/Q7` **`+0.45 pp`**、`O-FSCIL†` **`+5.70 pp`**（iso-SRAM `Q15/Q15` `39.96%` 领先 `+0.92 / +0.49 / +5.74 pp`）；DSCNN 上 `TinyACL Q15/Q7` (`43.89%`, 省 `35.8 KB`) 同精度领先 `Deep SLDA Q15/Q7` **`+0.48 pp`**、量化 `FeCAM-Shared Q15/Q7` **`+1.03 pp`**、`O-FSCIL†` **`+6.04 pp`**。
+   - **视觉零重叠 C10→C100（Table 1，`dscnn_zero`）**：`TinyACL Q15/Q15`（`162.5 KB < 179.6 KB`）达 **`49.24 / 36.75±0.03%`**（Si-Blurry `39.81 / 36.71±0.07%`），**iso-SRAM** 领先 `Deep SLDA Q15/Q7` **`+2.63 pp`**（Si-Blurry `+2.87 pp`）、量化 `FeCAM-Shared Q15/Q7` **`+5.65 pp`**（Si-Blurry `+5.71 pp`）；**同精度 `Q15/Q7`**（`35.89%`, `143.8 KB` 省 `35.8 KB`）领先 `Deep SLDA Q15/Q7` **`+1.77 pp`**、量化 `FeCAM-Shared Q15/Q7` **`+4.79 pp`**（Si-Blurry `34.65%` 领先 `+0.81 / +3.65 pp`）；领先一阶原型 `O-FSCIL†` **`+15.15 ~ +16.01 pp`**。
+   - **音频 KWS 35 词 & 20 未见词（Table 2）**：35 词 CIL 上 `TinyACL Q15/Q15` (`79.09%`, `137.4 KB`) **iso-SRAM** 领先 `Deep SLDA Q15/Q7` (`166.6 KB`) **`+2.65 pp`**、`FeCAM-Shared Q15/Q7` **`+4.53 pp`**（**同精度 `Q15/Q7`** `78.98%` 省 `35.8 KB` 领先 **`+2.54 / +4.42 pp`**）；20 未见词 CIL/Si-Blurry 上 `TinyACL Q15/Q15` (`76.62% / 75.69%`, `131.6 KB`) **iso-SRAM** 领先 SLDA **`+4.12 / +4.30 pp`**、FeCAM **`+8.00 / +8.43 pp`**（**同精度 `Q15/Q7`** `76.24% / 75.41%` 领先 SLDA **`+3.74 / +4.02 pp`**、FeCAM **`+7.62 / +8.15 pp`**），并反超 `9.9 MB` 的 `FeCAM Per-Class OOM`（**`+0.74 ~ +3.58 pp`**）。
    - **`QA-OAS` vs `QA-Cond` 与 MCU 系统基线（Table 5）**：在同一 3 类序下，`QA-OAS` 在 10/10 场景稳定超越 `QA-Cond`（Zero-Overlap 视觉和音频上优势 **`+2.2 ~ +4.7 pp`**）；5 个头端梯度/回放基线（`Finetune` / `Light-EWC` / `Light-LwF` / `LifeLearner-64KB` / `TTE-SparseCL`）在全场景落后 **`31–60 pp`**。
 2. **如实承认的持平 / 结构性边界**：
-   - 在 **视觉 50%-Overlap（`mv2_50ov`）** 上，`TinyACL Q15/Q7`（CIL `50.68%` / Si-Blurry `50.55%`）与量化 `FeCAM-Shared Q15/Q7`（`50.68% / 50.73%`）及 `Deep SLDA Q15/Q7`（`50.49% / 50.37%`）终局精度基本持平（`TinyACL Q15/Q15` 达 `50.74% / 50.74%` 微弱占优）；该区间 TinyACL 的核心优势为节省 **`31.1 KB`** SRAM 与低位宽零失败确定性。
-   - 量化 `FeCAM-Shared (Q7/Q7)` 因论文默认强收缩（$\gamma_1=1.0$ 叠加 100% 平均对角方差）在 `Q7` 亦无 Cholesky 失败，但也正是该一刀切过收缩导致其在标准 `B50-Inc50`、零重叠视觉与音频上系统性落后 `QA-OAS` `0.45–8.43 pp`。
+   - 在 **视觉 50%-Overlap（`mv2_50ov`）** 上，`TinyACL Q15/Q7`（CIL `50.68%` / Si-Blurry `50.55%`）与量化 `FeCAM-Shared Q15/Q7`（`50.68% / 50.73%`）及 `Deep SLDA Q15/Q7`（`50.49% / 50.37%`）终局精度统计持平（`TinyACL Q15/Q15` `50.74% / 50.74%` 亦在量化舍入噪声内持平）；该区间 TinyACL 的核心优势为节省 **`31.1 KB`** SRAM 与低位宽零失败确定性。
+   - 量化 `FeCAM-Shared (Q7/Q7)` 因论文默认强收缩（$\gamma_1=1.0$ 叠加 100% 平均对角方差）在 `Q7` 亦无 Cholesky 失败，但也正是该一刀切过收缩导致其在标准 `B50-Inc50`、零重叠视觉与音频上系统性落后同精度 `QA-OAS (Q15/Q7)` `0.45–8.15 pp`（iso-SRAM `Q15/Q15` 下 `0.49–8.43 pp`）。
    - 视觉 CIFAR-100 上，非受限 `FeCAM Per-Class`（`24.5–28.2 MB`, `~100× OOM`）仍比所有共享协方差方案高 `+0.5 ~ +5.1 pp`，反映 `<256 KB` 共享协方差的结构性上界权衡。
 
 ---

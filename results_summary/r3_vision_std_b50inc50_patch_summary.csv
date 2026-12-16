@@ -1,0 +1,7 @@
+scenario,protocol,method,aia_mean,aia_std,last_acc_mean,last_acc_std,forgetting_mean,forgetting_std,base50_acc_mean,novel50_acc_mean,init_fail_total,n_seeds
+mv2_50ov_std_b50inc50,std_b50_inc50,DeepSLDA_Plastic_Q15Q15,48.89,0.53,38.94,0.02,7.44,0.3,64.48,36.38,0/33,3
+mv2_50ov_std_b50inc50,std_b50_inc50,FeCAM_Shared_Q15Q15,49.74,0.4,39.6,0.0,7.38,0.15,64.42,37.12,0/33,3
+mv2_50ov_std_b50inc50,std_b50_inc50,TinyACL_v3_QA-OAS_Q7Q7,48.38,0.51,38.16,0.14,7.64,0.13,64.57,35.51,0/33,3
+dscnn_50ov_std_b50inc50,std_b50_inc50,DeepSLDA_Plastic_Q15Q15,50.54,0.54,43.45,0.02,5.92,0.18,59.36,41.86,0/33,3
+dscnn_50ov_std_b50inc50,std_b50_inc50,FeCAM_Shared_Q15Q15,49.94,0.22,42.72,0.01,5.79,0.2,58.86,41.11,0/33,3
+dscnn_50ov_std_b50inc50,std_b50_inc50,TinyACL_v3_QA-OAS_Q7Q7,50.21,0.63,42.94,0.2,5.75,0.4,59.73,41.25,0/33,3

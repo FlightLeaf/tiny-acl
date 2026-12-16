@@ -513,7 +513,158 @@ def build_fig4(oas_rows: List[Dict[str, str]]) -> None:
 
 
 # ==============================================================================
-# AUTOMATED BOOKTABS LATEX TABLES (Tables 1–5) + MARKDOWN SSOT
+# FIGURE 5 (R3-B4 / M7): Gain & SRAM Decomposition Waterfall (Accuracy + Peak KB)
+# ==============================================================================
+def build_fig5_gain_decomposition(
+    vis_map: dict,
+    kws_map: dict,
+    oas_rows: List[Dict[str, str]],
+) -> None:
+    oas_map = _idx(oas_rows, ("scenario", "w_bits", "protocol", "state_prec", "rule"))
+    fig, axes = plt.subplots(1, 3, figsize=(7.95, 3.25))
+
+    panels = [
+        (
+            "(a) Vision Zero-Ov. (DSCNN, D=192)",
+            ("dscnn_zero", "cil"),
+            vis_map,
+            "vision_dscnn_zero",
+            192, 100, 36.0,
+            (30.0, 38.8),
+        ),
+        (
+            "(b) Audio Zero-Ov. (KWS-20, D=192)",
+            ("kws_zero20", "cil"),
+            kws_map,
+            "audio_kws_zero",
+            192, 20, 36.0,
+            (69.5, 78.5),
+        ),
+        (
+            "(c) Vision 50%-Ov. (MV2, D=179)",
+            ("mv2_50ov", "cil"),
+            vis_map,
+            "vision_mv2_50ov",
+            179, 100, 64.0,
+            (49.2, 51.5),
+        ),
+    ]
+
+    stage_labels = [
+        "SLDA\nFP32",
+        "Dense\nQ15/7",
+        "+OAS\ncq=0",
+        "+Wig.\ncq=2",
+        "+Pack\n& XIP",
+        "+Q15\nProto",
+    ]
+    stage_colors = [OI["vermilion"], OI["orange"], OI["teal"], OI["sky"], OI["blue"], OI["purple"]]
+
+    for idx, (title, pref, dmap, oas_sc, D, K, arena, ylim) in enumerate(panels):
+        ax = axes[idx]
+        acc_fp32 = float(dmap[(*pref, "DeepSLDA_Plastic_FP32")]["last_acc_mean"])
+        acc_slda_q = float(dmap[(*pref, "DeepSLDA_Plastic_Q15Q7")]["last_acc_mean"])
+        acc_oas0 = float(oas_map[(oas_sc, "8", "cil", "q15", "OAS_only_cq0")]["last_acc_mean"])
+        acc_qa2_q7 = float(dmap[(*pref, "TinyACL_v3_QA-OAS_Q15Q7")]["last_acc_mean"])
+        acc_qa2_q15 = float(dmap[(*pref, "TinyACL_v3_QA-OAS_Q15Q15")]["last_acc_mean"])
+        accs = [acc_fp32, acc_slda_q, acc_oas0, acc_qa2_q7, acc_qa2_q7, acc_qa2_q15]
+
+        _, pk_fp32 = unified_method_sram_kb("DeepSLDA_Plastic_FP32", D, K, arena, baseline_mode="impl")
+        _, pk_slda_q = unified_method_sram_kb("DeepSLDA_Plastic_Q15Q7", D, K, arena, baseline_mode="impl")
+        _, pk_ours_q7 = unified_method_sram_kb("TinyACL_v3_QA-OAS_Q15Q7", D, K, arena, baseline_mode="impl")
+        _, pk_ours_q15 = unified_method_sram_kb("TinyACL_v3_QA-OAS_Q15Q15", D, K, arena, baseline_mode="impl")
+        srams = [pk_fp32, pk_slda_q, pk_slda_q, pk_slda_q, pk_ours_q7, pk_ours_q15]
+
+        x = np.arange(len(stage_labels))
+        bars = ax.bar(x, accs, width=0.56, color=stage_colors, edgecolor=OI["dark"], linewidth=0.6, alpha=0.88)
+        for bx, a in zip(bars, accs):
+            ax.text(bx.get_x() + bx.get_width() / 2.0, a + (ylim[1] - ylim[0]) * 0.02, f"{a:.1f}%",
+                    ha="center", va="bottom", fontsize=5.8, fontweight="bold", color=OI["dark"])
+
+        ax2 = ax.twinx()
+        ax2.spines["top"].set_visible(False)
+        l1 = ax2.plot(x, srams, color=OI["dark"], marker="o", markersize=3.8, linewidth=1.35, linestyle="--", label="Peak SRAM (KB)")
+        l2 = ax2.axhline(256.0, color=OI["vermilion"], linestyle=":", linewidth=1.0, alpha=0.85, label="256 KB MCU Limit")
+        ax2.set_ylim(95, 340)
+        if idx == 2:
+            ax2.set_ylabel("Peak SRAM (KB)", fontsize=7.8)
+            ax2.legend(handles=[l1[0], l2], loc="lower right", fontsize=5.8, frameon=True, framealpha=0.92)
+        else:
+            ax2.set_yticklabels([])
+
+        ax.set_xticks(x)
+        ax.set_xticklabels(stage_labels, fontsize=6.1)
+        ax.set_ylim(*ylim)
+        if idx == 0:
+            ax.set_ylabel("Last Acc (%)")
+        ax.set_title(title, fontsize=8.0, pad=8)
+
+    fig.suptitle("Incremental Attribution: Accuracy (Bars) & Peak SRAM (Dashed Line) from Deep SLDA to TinyACL v3.0",
+                 fontsize=8.6, fontweight="bold", y=1.01)
+    fig.tight_layout(w_pad=1.2)
+    save_fig(fig, "fig5_gain_decomposition")
+
+
+# ==============================================================================
+# FIGURE 6 (R3-B2 / M6): Fixed-Shrinkage 7-Point Sweep vs QA-OAS (Q15/Q10/Q7)
+# ==============================================================================
+def build_fig6_fixed_shrink_sweep(sweep_rows: List[Dict[str, str]]) -> None:
+    if not sweep_rows:
+        return
+    sw_map = _idx(sweep_rows, ("scenario", "state_prec", "rule"))
+    eps_list = [2e-5, 1e-4, 3e-4, 1e-3, 3e-3, 1e-2, 3e-2]
+    eps_labels = ["2e-5", "1e-4", "3e-4", "1e-3", "3e-3", "1e-2", "3e-2"]
+    x = np.arange(len(eps_list))
+
+    fig, axes = plt.subplots(1, 3, figsize=(7.45, 2.85))
+    panels = [
+        ("vision_mv2_50ov", "(a) Vision 50%-Ov. (MV2)", (42.0, 52.0)),
+        ("vision_dscnn_zero", "(b) Vision Zero-Ov. (DSCNN)", (22.0, 38.0)),
+        ("audio_kws_zero", "(c) Audio Zero-Ov. (KWS-20)", (58.0, 79.0)),
+    ]
+    prec_styles = [
+        ("q15", "Fixed (Q15)", OI["teal"], "o", "-"),
+        ("q10", "Fixed (Q10)", OI["orange"], "s", "--"),
+        ("q7_global", "Fixed (Q7)", OI["vermilion"], "^", "-."),
+    ]
+    for p_idx, (sc, title, ylim) in enumerate(panels):
+        ax = axes[p_idx]
+        for sp, lbl, col, mk, ls in prec_styles:
+            ys, fails = [], []
+            for eps in eps_list:
+                r = sw_map[(sc, sp, f"Fixed_{eps:.0e}")]
+                ys.append(float(r["last_acc_mean"]))
+                fails.append(int(r["init_fail_total"].split("/")[0]))
+            ax.plot(x, ys, label=lbl, color=col, marker=mk, linestyle=ls, linewidth=1.35, markersize=4.0)
+            # Mark points with >0 Cholesky failures with hollow red rings
+            fx = [xi for xi, f in zip(x, fails) if f > 0]
+            fy = [yi for yi, f in zip(ys, fails) if f > 0]
+            if fx:
+                ax.scatter(fx, fy, s=46, facecolors="none", edgecolors=OI["dark"], linewidths=1.1, zorder=5)
+
+        # Horizontal reference lines for QA-OAS (c_q=2.0) at Q15 and Q7 (0 fails!)
+        qa_q15 = float(sw_map[(sc, "q15", "QA-OAS_cq2.0")]["last_acc_mean"])
+        qa_q7 = float(sw_map[(sc, "q7_global", "QA-OAS_cq2.0")]["last_acc_mean"])
+        ax.axhline(qa_q15, color=OI["blue"], linestyle=":", linewidth=1.3, label="QA-OAS c_q=2 (Q15, 0 fail)")
+        ax.axhline(qa_q7, color=OI["purple"], linestyle=":", linewidth=1.1, label="QA-OAS c_q=2 (Q7, 0 fail)")
+
+        ax.set_xticks(x)
+        ax.set_xticklabels(eps_labels, fontsize=6.4, rotation=25)
+        ax.set_ylim(*ylim)
+        ax.set_xlabel("Fixed Shrinkage ε")
+        if p_idx == 0:
+            ax.set_ylabel("Last Acc (%)")
+        ax.set_title(title, fontsize=8.0)
+
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 1.11),
+               ncol=3, frameon=True, framealpha=0.95, fontsize=6.4, columnspacing=0.9)
+    fig.tight_layout(rect=[0, 0, 1, 0.90], w_pad=1.0)
+    save_fig(fig, "fig6_fixed_shrink_sweep")
+
+
+# ==============================================================================
+# AUTOMATED BOOKTABS LATEX TABLES (Tables 1–6) + MARKDOWN SSOT
 # ==============================================================================
 def _fmt_pair_std(dmap: dict, key: tuple, bold_last: bool = False, compact: bool = False) -> str:
     if key not in dmap:
@@ -527,8 +678,17 @@ def _fmt_pair_std(dmap: dict, key: tuple, bold_last: bool = False, compact: bool
     return f"{am:.2f}$\\pm${asd:.2f} / {last_s}"
 
 
-def _best_feasible_key(dmap: dict, prefix: tuple, candidate_keys: List[str], D: int, K: int, arena: float) -> Optional[str]:
-    best_k, best_val = None, -1.0
+def _best_feasible_keys(
+    dmap: dict,
+    prefix: tuple,
+    candidate_keys: List[str],
+    D: int,
+    K: int,
+    arena: float,
+    sig_lookup: Optional[Dict[tuple, str]] = None,
+) -> set:
+    """Return set of statistically tied top MCU-feasible (<256 KB) quantized methods."""
+    feasible: List[Tuple[str, float]] = []
     for k in candidate_keys:
         if (*prefix, k) not in dmap:
             continue
@@ -537,11 +697,20 @@ def _best_feasible_key(dmap: dict, prefix: tuple, candidate_keys: List[str], D: 
             continue
         if "FP32" in k or "OOM" in k:
             continue
-        v = float(dmap[(*prefix, k)]["last_acc_mean"])
-        if v > best_val:
-            best_val = v
-            best_k = k
-    return best_k
+        feasible.append((k, float(dmap[(*prefix, k)]["last_acc_mean"])))
+    if not feasible:
+        return set()
+    best_k, best_val = max(feasible, key=lambda kv: kv[1])
+    winners = {best_k}
+    for k, val in feasible:
+        if k == best_k:
+            continue
+        sig = None
+        if sig_lookup is not None:
+            sig = sig_lookup.get((*prefix, best_k, k)) or sig_lookup.get((*prefix, k, best_k))
+        if sig == "ns" or (sig is None and abs(best_val - val) <= 0.05):
+            winners.add(k)
+    return winners
 
 
 def generate_tables(
@@ -551,9 +720,16 @@ def generate_tables(
     ridge_map: dict,
     oas_rows: List[Dict[str, str]],
     has_r2_patch: bool,
+    sig_rows: Optional[List[Dict[str, str]]] = None,
+    loto_rows: Optional[List[Dict[str, str]]] = None,
+    sweep_rows: Optional[List[Dict[str, str]]] = None,
 ) -> None:
     OUT_TAB.mkdir(parents=True, exist_ok=True)
     oas_map = _idx(oas_rows, ("scenario", "w_bits", "protocol", "state_prec", "rule"))
+    sig_lookup: Dict[tuple, str] = {}
+    if sig_rows:
+        for r in sig_rows:
+            sig_lookup[(r["scenario"], r["protocol"], r["method_a"], r["method_b"])] = r["sig"]
 
     rows_main = [
         ("O-FSCIL (INT8 Proto)$^\\dagger$", "O-FSCIL_Proto_INT8"),
@@ -562,11 +738,14 @@ def generate_tables(
         ("Deep SLDA (Fixed-Cov, Dense FP32)", "DeepSLDA_Fixed_FP32"),
         ("Deep SLDA (Plastic, Dense FP32)", "DeepSLDA_Plastic_FP32"),
         ("Deep SLDA (Plastic, Dense Q15/Q7)", "DeepSLDA_Plastic_Q15Q7"),
+        ("Deep SLDA (Plastic, Dense Q15/Q15)", "DeepSLDA_Plastic_Q15Q15"),
         ("Deep SLDA (Plastic, Dense Q7/Q7)", "DeepSLDA_Plastic_Q7Q7"),
         ("FeCAM-Shared (Dense+Prec FP32)", "FeCAM_Shared_FP32"),
         ("FeCAM-Shared (Dense Q15/Q7)", "FeCAM_Shared_Q15Q7"),
+        ("FeCAM-Shared (Dense Q15/Q15)", "FeCAM_Shared_Q15Q15"),
         ("FeCAM-Shared (Dense Q7/Q7)", "FeCAM_Shared_Q7Q7"),
         ("FeCAM (Per-Class, Dense+Prec OOM)", "FeCAM_PerClass_OOM"),
+        ("TinyACL v3.0 (QA-OAS, Q7/Q7, $<128$KB)", "TinyACL_v3_QA-OAS_Q7Q7"),
         ("\\textbf{TinyACL v3.0 (QA-OAS, Q15/Q7)}", "TinyACL_v3_QA-OAS_Q15Q7"),
         ("\\textbf{TinyACL v3.0 (QA-OAS, Q15/Q15)}", "TinyACL_v3_QA-OAS_Q15Q15"),
         ("TinyACL v3.0 (QA-Cond, Q15/Q7)", "TinyACL_v3_QA-Cond_Q15Q7"),
@@ -603,15 +782,15 @@ def generate_tables(
         ("dscnn_zero", "si_blurry", 192, 100, 36.0),
     ]
     best_t1 = {
-        (sc, pr): _best_feasible_key(vis_map, (sc, pr), main_keys, D, K, ar)
+        (sc, pr): _best_feasible_keys(vis_map, (sc, pr), main_keys, D, K, ar, sig_lookup)
         for sc, pr, D, K, ar in vis_cols
     }
 
     t1 = [
-        "% Auto-generated by scripts/generate_paper_assets.py from results_summary/ (Round 2 SSOT)",
+        "% Auto-generated by scripts/generate_paper_assets.py from results_summary/ (Round 3 SSOT)",
         "\\begin{table*}[t]",
         "\\centering",
-        "\\caption{Vision $2\\times 2$ full-factorial benchmark on CIFAR-100 across \\textbf{3 distinct random class orderings on deterministic INT8 features} (seeds 42/43/44, 10 tasks; format: AIA / Last$\\pm$std \\%, full AIA$\\pm$std in \\texttt{tables\\_auto.md}). All methods operate head-level on identical frozen INT8 features; O-FSCIL$^\\dagger$ is a simplified prototype baseline. State and Peak SRAM reflect \\emph{actual code layouts} in \\texttt{baselines.py} and C99 \\texttt{sizeof} (with Flash-XIP $W$ uniformly); $^*$denotes $>256$ KB OOM under actual dense FP32 storage (packed lower-triangle lower bounds are listed separately in \\texttt{tables\\_auto.md}). \\textbf{Bold} denotes highest Last Acc per column among MCU-feasible ($<256$ KB) quantized methods.}",
+        "\\caption{Vision $2\\times 2$ full-factorial benchmark on CIFAR-100 across \\textbf{3 distinct random class orderings on deterministic INT8 features} (seeds 42/43/44, 10 tasks; format: AIA / Last$\\pm$std \\%). For exact closed-form learners, final accuracy is class-order invariant (tiny Last $\\pm$std reflects fixed-point rounding order noise); statistical significance between methods is established via full test-set ($N{=}10{,}000$) paired exact McNemar tests and 10,000-iteration paired bootstrap 95\\% CIs in \\texttt{tables\\_auto.md}. All methods operate head-level on identical frozen INT8 features; O-FSCIL$^\\dagger$ is a simplified frozen-feature cosine-prototype head (lowest-SRAM first-order reference). State and Peak SRAM reflect \\emph{actual code layouts} in \\texttt{baselines.py} and C99 \\texttt{sizeof} (Flash-XIP $W$ uniformly); $^*$denotes $>256$ KB OOM. \\textbf{Bold} denotes the best MCU-feasible ($<256$ KB) quantized method(s) per column; statistically indistinguishable ties ($p{\\ge}0.05$) are co-bolded.}",
         "\\label{tab:vision_2x2}",
         "\\resizebox{\\textwidth}{!}{%",
         "\\begin{tabular}{l|cc|cc|cc|cc|cc}",
@@ -623,11 +802,11 @@ def generate_tables(
     for disp, key in rows_main:
         if all((sc, pr, key) not in vis_map for sc, pr, *_ in vis_cols):
             continue
-        if key == "TinyACL_v3_QA-OAS_Q15Q7":
+        if key == "TinyACL_v3_QA-OAS_Q7Q7":
             t1.append("\\midrule")
         st_s, pk_s = _sram_range_str(key, [(179, 100, 64.0), (192, 100, 36.0)])
         cells = [
-            _fmt_pair_std(vis_map, (sc, pr, key), bold_last=(best_t1[(sc, pr)] == key), compact=True)
+            _fmt_pair_std(vis_map, (sc, pr, key), bold_last=(key in best_t1[(sc, pr)]), compact=True)
             for sc, pr, *_ in vis_cols
         ]
         t1.append(f"{disp} & {st_s} & {pk_s} & " + " & ".join(cells) + " \\\\")
@@ -642,14 +821,14 @@ def generate_tables(
         ("kws_zero20", "si_blurry", 192, 20, 36.0),
     ]
     best_t2 = {
-        (sc, pr): _best_feasible_key(kws_map, (sc, pr), main_keys, D, K, ar)
+        (sc, pr): _best_feasible_keys(kws_map, (sc, pr), main_keys, D, K, ar, sig_lookup)
         for sc, pr, D, K, ar in kws_cols
     }
     t2 = [
-        "% Auto-generated by scripts/generate_paper_assets.py from results_summary/ (Round 2 SSOT)",
+        "% Auto-generated by scripts/generate_paper_assets.py from results_summary/ (Round 3 SSOT)",
         "\\begin{table*}[t]",
         "\\centering",
-        "\\caption{Embedded Audio Keyword Spotting (Google Speech Commands v2, official speaker-disjoint split, Tiny-DSCNN 80 KB INT8 Flash, 3 random class orderings on deterministic INT8 features; AIA$\\pm$std / Last$\\pm$std \\%). Raw Ridge uses clean per-class scaled Q15/Q7 ($\\lambda{=}1.0$) from R-P1-3. State and Peak SRAM reflect actual code layouts for 35 words ($K{=}35$; 20-word $K{=}20$ uses 3--13 KB less); $^*$exceeds 256 KB SRAM under actual dense FP32 storage. \\textbf{Bold} denotes highest Last Acc per column among MCU-feasible ($<256$ KB) quantized methods.}",
+        "\\caption{Embedded Audio Keyword Spotting (Google Speech Commands v2, official speaker-disjoint split, Tiny-DSCNN 80 KB INT8 Flash, 3 random class orderings on deterministic INT8 features; AIA$\\pm$std / Last$\\pm$std \\%). Raw Ridge uses clean per-class scaled Q15/Q7 ($\\lambda{=}1.0$) from R-P1-3. State and Peak SRAM reflect actual code layouts for 35 words ($K{=}35$; 20-word $K{=}20$ uses 3--13 KB less, e.g., TinyACL Q15/Q7 = 127.8 KB, Q15/Q15 = 131.6 KB); $^*$exceeds 256 KB SRAM. \\textbf{Bold} denotes statistically best MCU-feasible ($<256$ KB) quantized method(s) per column (paired exact McNemar $p{<}0.05$ and 10k bootstrap 95\\% CI; ties co-bolded).}",
         "\\label{tab:audio_kws}",
         "\\resizebox{\\textwidth}{!}{%",
         "\\begin{tabular}{l|cc|cc|cc}",
@@ -661,7 +840,7 @@ def generate_tables(
     for disp, key in rows_main:
         if key != "Raw_Ridge_M=D_Q15" and all((sc, pr, key) not in kws_map for sc, pr, *_ in kws_cols):
             continue
-        if key == "TinyACL_v3_QA-OAS_Q15Q7":
+        if key == "TinyACL_v3_QA-OAS_Q7Q7":
             t2.append("\\midrule")
         st_s, pk_s = _sram_range_str(key, [(192, 35, 36.0)])
         if key == "Raw_Ridge_M=D_Q15":
@@ -672,19 +851,19 @@ def generate_tables(
             t2.append(f"Raw Ridge (Clean Q15, $\\lambda{{=}}1$) & {st_s} & {pk_s} & " + " & ".join(cells) + " \\\\")
             continue
         cells = [
-            _fmt_pair_std(kws_map, (sc, pr, key), bold_last=(best_t2[(sc, pr)] == key), compact=False)
+            _fmt_pair_std(kws_map, (sc, pr, key), bold_last=(key in best_t2[(sc, pr)]), compact=False)
             for sc, pr, *_ in kws_cols
         ]
         t2.append(f"{disp} & {st_s} & {pk_s} & " + " & ".join(cells) + " \\\\")
     t2 += ["\\bottomrule", "\\end{tabular}%", "}", "\\end{table*}", ""]
     (OUT_TAB / "table2_audio_kws.tex").write_text("\n".join(t2), encoding="utf-8")
 
-    # --- Table 3: Gate C Exact OAS-only vs Fixed-Shrinkage SLDA vs QA-OAS ---
+    # --- Table 3: Gate C + R3 Exact Low-Bit Cholesky Stability & Wigner Ablation ---
     t3 = [
-        "% Auto-generated by scripts/generate_paper_assets.py from results_summary/p1_1_oas_ablation_summary.csv (Gate C Exact)",
+        "% Auto-generated by scripts/generate_paper_assets.py from results_summary/p1_1_oas_ablation_summary.csv (Round 3 Exact)",
         "\\begin{table*}[t]",
         "\\centering",
-        "\\caption{Ablation isolating the Wigner quantization noise-floor term across two Vision W8 CIL tracks ($30+30=60$ tasks) and one Audio W8 CIL track ($12$ tasks), totaling \\textbf{72 task solves per precision} (full 10-track suite: 264 tasks/precision, 1,320 solves across 5 precisions). Pure \\texttt{OAS-only ($c_q{=}0$)} fails 42/72 at Q10 (track-dependent: 0/30 on MV2 50\\%-Ov., 30/30 on DSCNN Zero-Ov., 12/12 on Audio) and 72/72 (264/264 across all 10 tracks) at Q7. \\texttt{Fixed-Shrinkage SLDA ($10^{-4}$, online cov)} differs from Fixed-Cov Deep SLDA in Table~\\ref{tab:vision_2x2}, losing 0.19--3.74 pp at Q15 while failing 48/72 (197/264) at Q7. \\texttt{QA-OAS ($c_q{=}2.0$)} is the minimal safe integer factor in $\\{0.5, 1, 2, 4\\}$, achieving \\textbf{0/1,320} initial failures ($c_q{=}4.0$ is also 0-failure with larger accuracy drop), at a modest 0.01--0.20 pp Q15 cost ($-0.08$ pp vs Naive 50.76\\% on MV2).}",
+        "\\caption{Low-bit-width Cholesky stability and Wigner noise-floor ablation across two Vision W8 CIL tracks ($30+30=60$ tasks) and one Audio W8 CIL track ($12$ tasks), totaling \\textbf{72 task solves per precision} (full 10-track suite: 264 tasks/precision, 1,320 solves across 5 precisions). Pure \\texttt{OAS-only ($c_q{=}0$)} fails 42/72 at Q10 (track-dependent: 0/30 on MV2 50\\%-Ov., 30/30 on DSCNN Zero-Ov., 12/12 on Audio) and 72/72 (264/264 across all 10 tracks) at Q7, triggering repeated jitter retries. \\texttt{Fixed-Shrinkage SLDA ($10^{-4}$, online cov)} loses 0.19--3.74 pp at Q15 while failing 48/72 (197/264) at Q7. \\texttt{QA-OAS ($c_q{=}2.0$)} represents a $2\\times$ safety margin above the asymptotic Wigner semicircle edge $\\Delta\\sqrt{D/3}$ ($c_q{=}1.0$) and is selected in 10/10 leave-one-track-out and 2/2 cross-modality CV folds, achieving \\textbf{0/1,320} initial failures ($c_q{=}4.0$ drops 0.17--1.87 pp at Q10/Q7 while matching $c_q{=}2.0$ at Q15), at a 0.01--0.20 pp Q15 cost ($-0.08$ pp vs Naive 50.76\\% on MV2).}",
         "\\label{tab:e4_cliff}",
         "\\resizebox{\\textwidth}{!}{%",
         "\\begin{tabular}{l|c|cc|cc|cc}",
@@ -719,13 +898,13 @@ def generate_tables(
     (OUT_TAB / "table3_e4_bitwidth_and_g4.tex").write_text("\n".join(t3), encoding="utf-8")
 
     # --- Table 4: Standard B50-Inc50 ---
-    bm_key = _best_feasible_key(std_map, ("mv2_50ov_std_b50inc50", "std_b50_inc50"), main_keys, 179, 100, 64.0)
-    bd_key = _best_feasible_key(std_map, ("dscnn_50ov_std_b50inc50", "std_b50_inc50"), main_keys, 192, 100, 36.0)
+    bm_keys = _best_feasible_keys(std_map, ("mv2_50ov_std_b50inc50", "std_b50_inc50"), main_keys, 179, 100, 64.0, sig_lookup)
+    bd_keys = _best_feasible_keys(std_map, ("dscnn_50ov_std_b50inc50", "std_b50_inc50"), main_keys, 192, 100, 36.0, sig_lookup)
     t4 = [
-        "% Auto-generated by scripts/generate_paper_assets.py from results_summary/ (Round 2 SSOT)",
+        "% Auto-generated by scripts/generate_paper_assets.py from results_summary/ (Round 3 SSOT)",
         "\\begin{table*}[t]",
         "\\centering",
-        "\\caption{Standard CIFAR-100 B50-Inc50 benchmark ($T_0{=}50$ fixed base classes, followed by $10{\\times}5$ novel classes across 3 random novel orderings on deterministic INT8 features; AIA$\\pm$std, Last$\\pm$std, Novel-50 \\%). \\textbf{Bold} denotes highest Last Acc per backbone among MCU-feasible ($<256$ KB actual-code Peak SRAM) quantized methods. On MV2, TinyACL Q15/Q7 matches FeCAM-Shared FP32 in AIA (+0.01 pp) with +0.34 pp Last Acc while avoiding OOM; against MCU-feasible baselines, TinyACL beats O-FSCIL$^\\dagger$ by +5.70--6.04 pp and Deep SLDA Q15/Q7 by +0.48--0.88 pp.}",
+        "\\caption{Standard CIFAR-100 B50-Inc50 benchmark ($T_0{=}50$ fixed base classes, followed by $10{\\times}5$ novel classes across 3 random novel orderings on deterministic INT8 features; AIA$\\pm$std, Last$\\pm$std, Novel-50 \\%). \\textbf{Bold} denotes statistically best MCU-feasible ($<256$ KB actual-code Peak SRAM) quantized method(s) per backbone (paired McNemar $p{<}0.05$; ties co-bolded). At matched Q15/Q7 precision, TinyACL beats Deep SLDA by +0.48--0.88 pp and FeCAM-Shared by +0.45--1.03 pp while saving 31.1--35.8 KB SRAM.}",
         "\\label{tab:std_b50inc50}",
         "\\resizebox{\\textwidth}{!}{%",
         "\\begin{tabular}{l|c|ccc|ccc}",
@@ -737,7 +916,7 @@ def generate_tables(
     for disp, key in rows_main:
         if ("mv2_50ov_std_b50inc50", "std_b50_inc50", key) not in std_map:
             continue
-        if key == "TinyACL_v3_QA-OAS_Q15Q7":
+        if key == "TinyACL_v3_QA-OAS_Q7Q7":
             t4.append("\\midrule")
         _, pk_s = _sram_range_str(key, [(179, 100, 64.0), (192, 100, 36.0)])
         rm = std_map[("mv2_50ov_std_b50inc50", "std_b50_inc50", key)]
@@ -747,8 +926,8 @@ def generate_tables(
             return f"\\textbf{{{v}}}" if bold else v
         t4.append(
             f"{disp} & {pk_s} & "
-            f"{_ms(rm, 'aia_mean', 'aia_std', False)} & {_ms(rm, 'last_acc_mean', 'last_acc_std', key == bm_key)} & {float(rm['novel50_acc_mean']):.2f} & "
-            f"{_ms(rd, 'aia_mean', 'aia_std', False)} & {_ms(rd, 'last_acc_mean', 'last_acc_std', key == bd_key)} & {float(rd['novel50_acc_mean']):.2f} \\\\"
+            f"{_ms(rm, 'aia_mean', 'aia_std', False)} & {_ms(rm, 'last_acc_mean', 'last_acc_std', key in bm_keys)} & {float(rm['novel50_acc_mean']):.2f} & "
+            f"{_ms(rd, 'aia_mean', 'aia_std', False)} & {_ms(rd, 'last_acc_mean', 'last_acc_std', key in bd_keys)} & {float(rd['novel50_acc_mean']):.2f} \\\\"
         )
     t4 += ["\\bottomrule", "\\end{tabular}%", "}", "\\end{table*}", ""]
     (OUT_TAB / "table4_std_b50inc50.tex").write_text("\n".join(t4), encoding="utf-8")
@@ -808,17 +987,61 @@ def generate_tables(
         t5 += ["\\bottomrule", "\\end{tabular}%", "}", "\\end{table*}", ""]
         (OUT_TAB / "table5_mcu_baselines_appendix.tex").write_text("\n".join(t5), encoding="utf-8")
 
-    # --- Auto-generated Markdown SSOT (Dual-Track SRAM Ledger + Exact OAS + Full Mean+/-Std) ---
+    # --- Table 6 (R3-B4 / M7): Step-by-Step Gain & SRAM Decomposition ---
+    t6 = [
+        "% Auto-generated by scripts/generate_paper_assets.py (Round 3 R3-B4 Gain & SRAM Decomposition)",
+        "\\begin{table*}[t]",
+        "\\centering",
+        "\\caption{Incremental gain and peak SRAM attribution from original Deep SLDA (Hayes \\& Kanan, CVPRW 2020) to TinyACL v3.0. Equal-precision accuracy gain comes from replacing fixed $\\epsilon{=}10^{-4}$ with zero-extra-SRAM closed-form OAS; Wigner ($c_q{=}2$) trades 0.01--0.20 pp at Q15 to unlock 0/264 Q7 failures ($<128$ KB mode); packed lower-triangle + Flash XIP saves 31.1--35.8 KB SRAM, creating budget to upgrade prototypes to lossless Q15 while remaining strictly below Dense Q15/Q7 Peak SRAM.}",
+        "\\label{tab:gain_decomp}",
+        "\\resizebox{\\textwidth}{!}{%",
+        "\\begin{tabular}{l|cc|cc|cc}",
+        "\\toprule",
+        "\\multirow{2}{*}{\\textbf{Design Step}} & \\multicolumn{2}{c|}{\\textbf{Vision Zero-Ov. (DSCNN)}} & \\multicolumn{2}{c|}{\\textbf{Audio Zero-Ov. (KWS-20)}} & \\multicolumn{2}{c}{\\textbf{Vision 50\\%-Ov. (MV2)}} \\\\",
+        " & Last Acc (\\%) & Peak SRAM (KB) & Last Acc (\\%) & Peak SRAM (KB) & Last Acc (\\%) & Peak SRAM (KB) \\\\",
+        "\\midrule",
+    ]
+    decomp_steps = [
+        ("1. Deep SLDA (Plastic, Dense FP32, $\\epsilon{=}10^{-4}$)", "DeepSLDA_Plastic_FP32", None),
+        ("2. Quantize Dense Cov/Proto (Dense Q15/Q7)", "DeepSLDA_Plastic_Q15Q7", None),
+        ("3. + Closed-Form OAS ($c_q{=}0$, 0 extra SRAM)", None, "OAS_only_cq0"),
+        ("4. + Wigner Noise Floor ($c_q{=}2$, 0/1,320 fails)", "TinyACL_v3_QA-OAS_Q15Q7", "dense_sram"),
+        ("5. + Packed Lower-Tri + Flash XIP (0 B W-RAM)", "TinyACL_v3_QA-OAS_Q15Q7", None),
+        ("6. + Reinvest Saved SRAM $\\rightarrow$ Lossless Q15 Proto", "TinyACL_v3_QA-OAS_Q15Q15", None),
+    ]
+    for s_lbl, mkey, special in decomp_steps:
+        cols_t6 = []
+        for pref, dmap, oas_sc, D, K, ar in [
+            (("dscnn_zero", "cil"), vis_map, "vision_dscnn_zero", 192, 100, 36.0),
+            (("kws_zero20", "cil"), kws_map, "audio_kws_zero", 192, 20, 36.0),
+            (("mv2_50ov", "cil"), vis_map, "vision_mv2_50ov", 179, 100, 64.0),
+        ]:
+            if special == "OAS_only_cq0":
+                acc_v = float(oas_map[(oas_sc, "8", "cil", "q15", "OAS_only_cq0")]["last_acc_mean"])
+                _, pk_v = unified_method_sram_kb("DeepSLDA_Plastic_Q15Q7", D, K, ar, baseline_mode="impl")
+            elif special == "dense_sram":
+                acc_v = float(dmap[(*pref, mkey)]["last_acc_mean"])
+                _, pk_v = unified_method_sram_kb("DeepSLDA_Plastic_Q15Q7", D, K, ar, baseline_mode="impl")
+            else:
+                acc_v = float(dmap[(*pref, mkey)]["last_acc_mean"])
+                _, pk_v = unified_method_sram_kb(mkey, D, K, ar, baseline_mode="impl")
+            pk_str = f"{pk_v:.1f}*" if pk_v >= 256.0 else f"{pk_v:.1f}"
+            cols_t6.extend([f"{acc_v:.2f}", pk_str])
+        t6.append(f"{s_lbl} & " + " & ".join(cols_t6) + " \\\\")
+    t6 += ["\\bottomrule", "\\end{tabular}%", "}", "\\end{table*}", ""]
+    (OUT_TAB / "table6_gain_decomposition.tex").write_text("\n".join(t6), encoding="utf-8")
+
+    # --- Auto-generated Markdown SSOT (Dual-Track SRAM + Exact OAS + Paired Sig + LOTO + Sweep) ---
     md = [
-        "# Auto-Generated Round 2 SSOT Markdown Tables",
+        "# Auto-Generated Round 3 SSOT Markdown Tables",
         "",
         "> Generated automatically by `scripts/generate_paper_assets.py` from `results_summary/`.",
-        "> **Dual-Track SRAM Transparency (R2-B1)**: reports BOTH **Actual Code Layout** (`baselines.py` / C99 `sizeof`) and **Packed Lower-Bound** (if baselines were manually ported with TinyACL's packed lower-triangle storage & no resident inverse). All rows assume Flash-XIP `W` uniformly and `Peak = State + max(Arena, Workspace) + 8 KB Stack + 5 KB HAL`.",
+        "> **Dual-Track SRAM Transparency (R2-B1 + R3-A3)**: reports BOTH **Actual Code Layout** (`baselines.py` / C99 `sizeof`) and **Packed Lower-Bound** across all 4 task shapes including `KWS Zero-20 (D=192, K=20)` (`127.8 KB` Q15/Q7). All rows assume Flash-XIP `W` uniformly and `Peak = State + max(Arena, Workspace) + 8 KB Stack + 5 KB HAL`.",
         "",
         "## 1. Dual-Track Unified SRAM Ledger (`State / Peak KB`)",
         "",
-        "| Method | Storage Layout (Actual Code) | MV2 D=179 K=100<br>(Actual / Packed LB) | DSCNN D=192 K=100<br>(Actual / Packed LB) | KWS 35w D=192 K=35<br>(Actual / Packed LB) |",
-        "| :--- | :--- | :---: | :---: | :---: |",
+        "| Method | Storage Layout (Actual Code) | MV2 D=179 K=100<br>(Actual / Packed LB) | DSCNN D=192 K=100<br>(Actual / Packed LB) | KWS 35w D=192 K=35<br>(Actual / Packed LB) | KWS Zero-20 D=192 K=20<br>(Actual / Packed LB) |",
+        "| :--- | :--- | :---: | :---: | :---: | :---: |",
     ]
     md_sram_rows = [
         ("O-FSCIL (INT8 Proto)†", "Q7 Prototypes only", "O-FSCIL_Proto_INT8"),
@@ -826,17 +1049,20 @@ def generate_tables(
         ("Raw Ridge (Clean Q15)", "Packed Q15 + Q7 C", "Raw_Ridge_M=D_Q15"),
         ("Deep SLDA (Dense FP32)", "Full D×D FP32 `sigma` + `mu`", "DeepSLDA_Plastic_FP32"),
         ("Deep SLDA (Dense Q15/Q7)", "Full D×D Q15 `sigma` + Q7 `mu`", "DeepSLDA_Plastic_Q15Q7"),
+        ("Deep SLDA (Dense Q15/Q15)", "Full D×D Q15 `sigma` + Q15 `mu`", "DeepSLDA_Plastic_Q15Q15"),
         ("Deep SLDA (Dense Q7/Q7)", "Full D×D Q7 `sigma` + Q7 `mu`", "DeepSLDA_Plastic_Q7Q7"),
         ("FeCAM-Shared (Dense+Prec FP32)", "Full `shared_S` + `shared_prec`", "FeCAM_Shared_FP32"),
         ("FeCAM-Shared (Dense Q15/Q7)", "Full Q15 `shared_S`, no `prec`", "FeCAM_Shared_Q15Q7"),
+        ("FeCAM-Shared (Dense Q15/Q15)", "Full Q15 `shared_S` + Q15 `mu`", "FeCAM_Shared_Q15Q15"),
         ("FeCAM (Per-Class, Dense+Prec)", "2×K full D×D FP32 (`S`+`prec`)", "FeCAM_PerClass_OOM"),
+        ("**TinyACL v3.0 (Q7/Q7, <128 KB)**", "**Packed Lower-Tri Q7 + Q7 C**", "TinyACL_v3_QA-OAS_Q7Q7"),
         ("**TinyACL v3.0 (Q15/Q7)**", "**Packed Lower-Tri Q15 + Q7 C**", "TinyACL_v3_QA-OAS_Q15Q7"),
         ("**TinyACL v3.0 (Q15/Q15)**", "**Packed Lower-Tri Q15 + Q15 C**", "TinyACL_v3_QA-OAS_Q15Q15"),
         ("TinyACL FP32 Reference", "Packed Lower-Tri FP32 + FP32 C", "TinyACL_v3_FP32_Ref"),
     ]
     for lbl, layout, key in md_sram_rows:
         cols = []
-        for D, K, ar in [(179, 100, 64.0), (192, 100, 36.0), (192, 35, 36.0)]:
+        for D, K, ar in [(179, 100, 64.0), (192, 100, 36.0), (192, 35, 36.0), (192, 20, 36.0)]:
             st_i, pk_i = unified_method_sram_kb(key, D, K, ar, baseline_mode="impl")
             st_p, pk_p = unified_method_sram_kb(key, D, K, ar, baseline_mode="packed_lb")
             if key == "FeCAM_PerClass_OOM":
@@ -874,24 +1100,71 @@ def generate_tables(
                 cs.append(f"`{float(r['last_acc_mean']):.2f}±{float(r['last_acc_std']):.2f}%` ({r['init_fail_total']}, {r['retries_total']} ret)")
             md.append(f"| {rdisp} | `{pl}` | " + " | ".join(cs) + f" | `{f_sum}/{t_sum}` |")
 
+    if sig_rows:
+        md += [
+            "",
+            "## 3. Round 3 Paired Statistical Significance (`r3_paired_significance.csv` — Exact McNemar + 10k Bootstrap 95% CI)",
+            "",
+            "| Scenario | Protocol | Basis | Method A vs Method B | Δ (pp) | 95% Bootstrap CI | McNemar $p$ | Sig |",
+            "| :--- | :---: | :---: | :--- | :---: | :---: | :---: | :---: |",
+        ]
+        for r in sig_rows:
+            if r["comparison_type"] in ("same_prec_Q15Q7", "same_prec_Q15Q15", "iso_sram"):
+                md.append(
+                    f"| `{r['scenario']}` | `{r['protocol']}` | `{r['comparison_type']}` | "
+                    f"`{r['method_a']}` vs `{r['method_b']}` | `{float(r['delta_pp']):+.2f}` | "
+                    f"`[{float(r['ci95_lo']):+.2f}, {float(r['ci95_hi']):+.2f}]` | `{r['mcnemar_p']}` | **{r['sig']}** |"
+                )
+
+    if loto_rows:
+        md += [
+            "",
+            "## 4. Round 3 10-Fold LOTO & 2-Fold Cross-Modality `c_q` CV (`r3_cq_loto_cv.csv`)",
+            "",
+            "| CV Scheme | Fold | Held-Out Track(s) | Train Fails (`c_q=1.0 / 2.0`) | Selected `c_q` | Held-Out Fails (5 Prec / Q7) |",
+            "| :--- | :---: | :--- | :---: | :---: | :---: |",
+        ]
+        for r in loto_rows:
+            md.append(
+                f"| `{r['cv_scheme']}` | `{r['fold_id']}` | `{r['held_out']}` | "
+                f"`{r['train_fails_cq1.0']} / {r['train_fails_cq2.0']}` | **`{r['selected_cq']}`** | "
+                f"`{r['heldout_fails_all5prec']}` / `{r['heldout_fails_q7']}` |"
+            )
+
+    if sweep_rows:
+        md += [
+            "",
+            "## 5. Round 3 Fixed-Shrinkage 7-Point Sweep vs QA-OAS (`r3_fixed_shrink_sweep_summary.csv`)",
+            "",
+            "| Scenario | Prec. | Rule | Last Acc ± std (%) | Init Fails (Retries) |",
+            "| :--- | :---: | :--- | :---: | :---: |",
+        ]
+        for r in sweep_rows:
+            md.append(
+                f"| `{r['scenario']}` | `{r['state_prec']}` | `{r['rule']}` | "
+                f"`{float(r['last_acc_mean']):.2f}±{float(r['last_acc_std']):.2f}%` | `{r['init_fail_total']}` ({r['retries_total']} ret) |"
+            )
+
     (OUT_TAB / "tables_auto.md").write_text("\n".join(md) + "\n", encoding="utf-8")
-    print("[Assets] Saved table1..table4" + (" + table5" if has_r2_patch else "") + " .tex and tables_auto.md")
+    print("[Assets] Saved table1..table6 .tex and tables_auto.md")
 
 
 def write_assets_readme() -> None:
-    md = """# TinyACL v3.0 Paper Figures & Automated LaTeX/Markdown Tables (Round 2 Gate A–C SSOT)
+    md = """# TinyACL v3.0 Paper Figures & Automated LaTeX/Markdown Tables (Round 3 SSOT)
 
 Generated reproducibly from git-tracked `results_summary/` CSV/JSON files via `scripts/generate_paper_assets.py`.
 All peak SRAM numbers follow the unified symmetric formula in `src/tinyacl/utils/sram_estimator.py`:
 `Peak SRAM = Persistent_State + max(Forward_Arena, FP32_Cholesky_Workspace) + Stack (8 KB) + HAL (5 KB)`.
-Baseline rows report **actual-code SRAM** (`baseline_mode="impl"`) as primary, with packed lower-triangle theoretical lower bounds (`baseline_mode="packed_lb"`) documented transparently in `tables/tables_auto.md`.
+Baseline rows report **actual-code SRAM** (`baseline_mode="impl"`) as primary, with packed lower-triangle theoretical lower bounds (`baseline_mode="packed_lb"`) documented transparently across all 4 task shapes (including `KWS Zero-20`: `127.8 KB` Q15/Q7) in `tables/tables_auto.md`.
 
 ## Self-Contained Captions (Strictly Fact-Checked Against Raw CSVs)
 
-- **Figure 1 (`fig1_motivated_example.pdf`)**: *TinyACL v3.0 outperforms first-order prototypes and quantized Deep SLDA on zero-overlap vision, standard B50-Inc50, and audio KWS, while linear random projection expansion degrades sub-256 KB MCU continual learning.* (a) Across 3 random class orderings on deterministic INT8 features (Vision Std B50-Inc50, Vision Zero-Overlap, Audio KWS 35w & 20 unseen), TinyACL v3.0 (QA-OAS, fixed $c_q=2$) surpasses O-FSCIL$^\\dagger$ by up to +16.2 pp and MCU-feasible Deep SLDA (Q15/Q7) by up to +4.1 pp, with clean per-class scaled Q15/Q7 Raw Ridge for fair comparison. (b) In our automated pre-registered E0 iso-byte audit (Branch B selected on CIFAR-100; far-domain CORe50 Branch C not evaluated), linear SeedRP ($M=512/1024$) degrades accuracy and induces ill-conditioning ($\\kappa=4.48\\times 10^{16}$) or exceeds 256 KB SRAM.
-- **Figure 2 (`fig2_architecture_sram.pdf`)**: *TinyACL v3.0 executes zero-`malloc`, zero-W-RAM second-order continual learning within 128–163 KB unified peak SRAM (50%–63% of STM32F412ZG's 256 KB SRAM1, DS11139).* (a) Bare-metal Cortex-M4F/M7 pipeline coupling packed lower-triangle Chan/Welford PSD Q15/Q7|Q15 accumulation, Wigner QA-OAS ($c_q=2$), decoupled FP32 FPU in-place Cholesky overlaying the forward arena, and Dual-Sector A/B NOR Flash consolidation with XIP `W` inference. (b) Actual-code SRAM comparison showing why dense FP32 Deep SLDA (307 KB) and FeCAM-Shared (451 KB) exceed 256 KB SRAM while TinyACL packs into 128.2–162.5 KB (C99 `sizeof` verified).
-- **Figure 3 (`fig3_pareto_multimodal.pdf`)**: *TinyACL v3.0 extends the sub-256 KB accuracy–SRAM Pareto frontier across vision and audio under actual-code SRAM accounting.* Dense FP32 Deep SLDA and FeCAM-Shared exceed the 256 KB SRAM boundary; among MCU-feasible quantized designs, TinyACL v3.0 achieves higher accuracy at 16–36 KB less peak SRAM than dense Q15/Q7 baselines.
-- **Figure 4 (`fig4_wigner_bitwidth_cliff.pdf`)**: *Isolating the Wigner quantization noise floor shows pure OAS ($c_q=0$) fails universally at Q7 (72/72 W8 CIL; 264/264 across all 10 tracks) and track-dependently at Q10 (42/72 W8 CIL), whereas QA-OAS ($c_q=2$) is the minimal safe integer factor achieving 0/1,320 initial failures across all 10 tracks and 5 precisions.* `Fixed-Shrinkage SLDA (1e-4, online cov)` loses 0.19–3.74 pp at Q15 while still failing at Q7 (48/72 W8 CIL; 197/264 full suite); QA-OAS ($c_q=2$) trades a modest 0.01–0.20 pp Q15 cost ($-0.08$ pp vs Naive 50.76% on MV2) for zero-failure deterministic Cholesky execution down to Q7.
+- **Figure 1 (`fig1_motivated_example.pdf`)**: *TinyACL v3.0 outperforms quantized Deep SLDA, FeCAM-Shared, and first-order prototypes on zero-overlap vision, standard B50-Inc50, and audio KWS, while linear random projection expansion degrades sub-256 KB MCU continual learning.* (a) Across 3 random class orderings on deterministic INT8 features, TinyACL v3.0 (QA-OAS, fixed $c_q=2$) surpasses MCU-feasible Deep SLDA (Q15/Q7) by +0.48--4.02 pp at matched Q15/Q7 precision (+0.41--4.30 pp iso-SRAM Q15/Q15) and simplified first-order O-FSCIL$^\\dagger$ by up to +16.2 pp. (b) In our automated pre-registered E0 iso-byte audit (Branch B selected on CIFAR-100; far-domain CORe50 Branch C not evaluated), linear SeedRP ($M=512/1024$) degrades accuracy and induces ill-conditioning ($\\kappa=4.48\\times 10^{16}$) or exceeds 256 KB SRAM.
+- **Figure 2 (`fig2_architecture_sram.pdf`)**: *TinyACL v3.0 executes zero-`malloc`, zero-W-RAM second-order continual learning within 127.8–162.5 KB unified peak SRAM (and 109.7–125.7 KB in Q7/Q7 ultra-compact mode) on STM32F412ZG's 256 KB SRAM1 (DS11139).* (a) Bare-metal Cortex-M4F/M7 pipeline coupling packed lower-triangle Chan/Welford PSD accumulation, Wigner QA-OAS ($c_q=2$), decoupled FP32 FPU in-place Cholesky overlaying the forward arena, and Dual-Sector A/B NOR Flash consolidation with XIP `W` inference. (b) Actual-code SRAM comparison showing why dense FP32 Deep SLDA (274–307 KB) and FeCAM-Shared (399–451 KB) exceed 256 KB SRAM while TinyACL packs into 127.8–162.5 KB (C99 `sizeof` verified).
+- **Figure 3 (`fig3_pareto_multimodal.pdf`)**: *TinyACL v3.0 extends the sub-256 KB accuracy–SRAM Pareto frontier across vision and audio under actual-code SRAM accounting.* Dense FP32 Deep SLDA and FeCAM-Shared exceed 256 KB SRAM; among MCU-feasible quantized designs, TinyACL v3.0 achieves higher or matched accuracy at 16–36 KB less peak SRAM than dense Q15/Q7 and Q15/Q15 baselines.
+- **Figure 4 (`fig4_wigner_bitwidth_cliff.pdf`)**: *Isolating the Wigner quantization noise floor shows pure OAS ($c_q=0$) fails universally at Q7 (72/72 W8 CIL; 264/264 across all 10 tracks) and track-dependently at Q10 (42/72 W8 CIL), whereas QA-OAS ($c_q=2$) — a $2\\times$ safety factor above the Wigner semicircle edge $\\Delta\\sqrt{D/3}$ selected in 10/10 LOTO and 2/2 cross-modality CV folds — achieves 0/1,320 initial failures.*
+- **Figure 5 (`fig5_gain_decomposition.pdf`)**: *Step-by-step accuracy and peak SRAM attribution from original Deep SLDA (FP32 OOM) to TinyACL v3.0.* Equal-precision accuracy gains stem from replacing fixed $\\epsilon=10^{-4}$ with zero-extra-SRAM closed-form OAS; Wigner ($c_q=2$) unlocks zero-failure Q10/Q7 operation; packed lower-triangle + Flash XIP saves 31.1–35.8 KB SRAM, creating budget to upgrade prototypes to lossless Q15 while remaining below Dense Q15/Q7 Peak SRAM.
+- **Figure 6 (`fig6_fixed_shrink_sweep.pdf`)**: *7-point fixed-shrinkage sensitivity sweep ($\\epsilon \\in [2\\times 10^{-5}, 3\\times 10^{-2}]$) across Q15, Q10, and Q7 vs adaptive QA-OAS ($c_q=2.0$).* Small fixed $\\epsilon$ suffers widespread Q7 Cholesky failures (black rings), whereas large fixed $\\epsilon$ that eliminates Q7 failures degrades Q15/Q10 accuracy on zero-overlap vision and audio, demonstrating why adaptive QA-OAS removes per-regime shrinkage tuning.
 """
     (ROOT / "paper_assets" / "README_ASSETS.md").write_text(md, encoding="utf-8")
     print("[Assets] Saved paper_assets/README_ASSETS.md")
@@ -912,13 +1185,25 @@ def main() -> None:
     p3 = _merge_optional_csv(kws_map, SUMMARY / "r2_kws_patch_summary.csv", ("scenario", "protocol", "method"))
     has_r2_patch = p1 and p2 and p3
 
+    # Merge Round 3 patch CSVs (Dense Q15/Q15 baselines + TinyACL Q7/Q7 ultra-compact mode)
+    _merge_optional_csv(vis_map, SUMMARY / "r3_vision_multiorder_patch_summary.csv", ("scenario", "protocol", "method"))
+    _merge_optional_csv(std_map, SUMMARY / "r3_vision_std_b50inc50_patch_summary.csv", ("scenario", "protocol", "method"))
+    _merge_optional_csv(kws_map, SUMMARY / "r3_kws_patch_summary.csv", ("scenario", "protocol", "method"))
+
+    sig_rows = read_csv_rows(SUMMARY / "r3_paired_significance.csv") if (SUMMARY / "r3_paired_significance.csv").exists() else None
+    loto_rows = read_csv_rows(SUMMARY / "r3_cq_loto_cv.csv") if (SUMMARY / "r3_cq_loto_cv.csv").exists() else None
+    sweep_rows = read_csv_rows(SUMMARY / "r3_fixed_shrink_sweep_summary.csv") if (SUMMARY / "r3_fixed_shrink_sweep_summary.csv").exists() else None
+
     build_fig1(std_map, vis_map, kws_map, ridge_map, e0_rows)
     build_fig2()
     build_fig3(std_map, vis_map, kws_map)
     build_fig4(oas_rows)
-    generate_tables(vis_map, std_map, kws_map, ridge_map, oas_rows, has_r2_patch)
+    build_fig5_gain_decomposition(vis_map, kws_map, oas_rows)
+    if sweep_rows:
+        build_fig6_fixed_shrink_sweep(sweep_rows)
+    generate_tables(vis_map, std_map, kws_map, ridge_map, oas_rows, has_r2_patch, sig_rows, loto_rows, sweep_rows)
     write_assets_readme()
-    print("[Assets] Round 2 SSOT figures (PDF+PNG) and Tables generated successfully!")
+    print("[Assets] Round 3 SSOT figures (PDF+PNG) and Tables 1-6 generated successfully!")
 
 
 if __name__ == "__main__":
