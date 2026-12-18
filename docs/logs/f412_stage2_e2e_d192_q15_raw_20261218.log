@@ -1,0 +1,76 @@
+# STM32F412ZG Phase P3 Stage 2 — True End-to-End (Tiny-DSCNN INT8 + TinyACL v3.0 D=192 Q15/Q15)
+# Captured: 2026-12-18 19:34–19:37 CST
+# Toolchain: STM32CubeIDE Release (-O3, -u _printf_float)
+# Macros: TINYACL_MAX_D=192, TINYACL_MAX_K=100, TINYACL_PROTO_BITS=15, TINYACL_BENCH_NO_W_RAM, TINYACL_REQUIRE_EXACT_D
+
+=== arm-none-eabi-size stm32f412_tinyacl.elf ===
+19:34:37 **** Incremental Build of configuration Release for project stm32f412_tinyacl ****
+make -j8 all 
+arm-none-eabi-size  stm32f412_tinyacl.elf 
+   text	   data	    bss	    dec	    hex	filename
+ 513000	    500	 161800	 675300	  a4de4	stm32f412_tinyacl.elf
+Finished building: default.size.stdout
+19:34:38 Build Finished. 0 errors, 0 warnings. (took 840ms)
+
+=== F412ZG VCP Serial Log (Boot Gate G7a + Stage 2 Gate G7b + Command 'k' 5-Window E2E Suite) ===
+[19:36:05.606]
+[NUCLEO-F412ZG] TinyACL v3.0 Phase P3 Bare-Metal Target (STM32F412ZGT6, DS11139)
+Clock: SYSCLK=100 MHz | SRAM: 256 KB contiguous SRAM1 (no CCM) | Flash: 512 KB App + 512 KB A/B XIP
+fmt-check: [1.500000] (must read 1.500000)
+
+================ [TinyACL v3.0 STM32 Bare-Metal Benchmark (P2)] ================
+CPU_HZ=100000000 | D=192 | K=100 | Q15_S + Q15_C + FP32_FPU + QA-OAS | W_mode=NOR_FLASH_XIP (0 B W RAM)
+[E5 SRAM] state=76672 B (74.88 KB) | workspace=76416 B (74.62 KB) | sum=149.50 KB (<256KB: PASS)
+
+[19:36:12.744][E5/E7 FLASH] A/B Commit Slot 1(Gen 14)->Slot 0(Gen 15) | full_commit=3025.30 ms | XIP=PASS | PingPong=PASS
+
+[19:36:12.810][E5 STACK] TinyACL call-stack peak watermark = 888 B (0.87 KB)
+[E6 DWT] sample_update = 2740117 cyc (27.401 ms) | batch_update(48) = 14770305 cyc (147.703 ms)
+[E6 DWT] consolidate   = 36553953 cyc (365.540 ms) | predict_head = 83116 cyc (0.8312 ms)
+[Gate G7a] alpha_eff=6.224761e-05 | chol_retries=0 | max_rel_err=1.501185e-05 | top1=32/32 | XIP=PASS
+================ [STM32 Gate G7a Result: PASS] ================
+[F412ZG Flash A/B G7a] sectors/slot=2 (256 KB) | erases=[A:1, B:1] | prog=[A:153504 B, B:153504 B]
+[F412ZG Flash Timing]  avg_erase=1761.77 ms | avg_prog=629.58 ms | err=0x00000000
+
+[19:36:12.968]
+================ [Stage 2 Gate G7b: True End-to-End Tiny-DSCNN INT8 + TinyACL] ================
+Backbone: Tiny-DSCNN INT8 (86.95 KB Flash, 13 BN-folded layers, 32x32x3 raw input)
+Arena Overlay: CNN Arena = 30720 B (30.00 KB) overlaid inside ws->L_packed (74112 B) -> +0 B extra .bss!
+
+[19:36:13.292]  [G7b Sample 0 (KWS lbl=0)] max_abs_feat_err=4.470e-08 | cos_sim=0.9999996 | bb_time=294.96 ms
+
+[19:36:13.597]  [G7b Sample 1 (KWS lbl=20)] max_abs_feat_err=4.470e-08 | cos_sim=1.0000001 | bb_time=294.98 ms
+
+[19:36:14.214][Stage2 DWT] backbone_i8 = 294.98 ms | e2e_predict_xip = 295.76 ms (pred=5) | e2e_sample_update = 322.38 ms
+================ [Stage 2 Gate G7b Result: PASS] ================
+
+[F412ZG Menu] Send over VCP (115200 8N1) or press USER Btn (B1):
+  [g] / B1 : Re-run Gate G7a + E5 SRAM/Stack + E6 DWT + Flash A/B XIP
+  [e]      : Run E7 INA219 7-Window Energy Suite (Trigger=PD14/D10, LEDs OFF)
+  [k]      : Run Stage 2 End-to-End 5-Window INA219 Suite (Tiny-DSCNN INT8 + TinyACL)
+  [s]      : Enter Binary VCP Streaming E8-Val Mode (0 B Flash bloat)
+
+[19:36:27.730] TX -> k
+[19:36:27.838]
+================ [Stage 2 E7-E2E: 5-Window End-to-End INA219 Suite (F412ZG @ 100 MHz)] ================
+Trigger GPIO: PD14 (D10, ALL LEDs OFF) | Backbone=Tiny-DSCNN INT8 (30 KB Arena Overlay) | Head=Q15/Q15 XIP
+
+[19:36:29.859][E2E_W1_START] IDLE_WFI (3000 ms)
+[19:36:32.862][E2E_W1_END]   IDLE_WFI | dur=2999.65 ms
+
+[19:36:34.867][E2E_W2_START] BACKBONE_ONLY (N=30 raw 32x32x3 inferences)
+[19:36:43.728][E2E_W2_END]   BACKBONE_ONLY | N=30 | dur=8855.02 ms | avg=295.17 ms/infer (sink=0.97)
+
+[19:36:45.737][E2E_W3_START] E2E_PREDICT (N=30 backbone + 100-cls Flash-XIP)
+[19:36:54.622][E2E_W3_END]   E2E_PREDICT | N=30 | dur=8878.34 ms | avg=295.94 ms/pred (sink=1)
+
+[19:36:56.630][E2E_W4_START] E2E_SAMPLE_UPDATE (N=20 backbone + sample_update)
+[19:37:03.088][E2E_W4_END]   E2E_SAMPLE_UPDATE | N=20 | dur=6451.15 ms | avg=322.56 ms/sample
+
+[19:37:05.097][E2E_W5_START] E2E_ENROLL_48 (48 raw utterances -> 6x batch_i8(8) -> A/B Flash commit)
+[19:37:22.584][E2E_W5_END]   E2E_ENROLL_48 | dur=17479.07 ms (1 full 48-sample keyword enroll + A/B Flash commit)
+[E2E_W5_FLASH] erase=1776.65 ms | prog=0.13 ms | err=0x00000000
+# Note on [E2E_W5_FLASH] prog=0.13 ms: firmware printed flash_ctx->last_program_cycles (the final 4-byte commit_magic write);
+# full slot programming time across all 153,504 B is ~629.6 ms (included inside the 17479.07 ms DWT total and INA219 window).
+
+[19:37:23.600]================ [Stage 2 E7-E2E Energy Suite Complete] ================

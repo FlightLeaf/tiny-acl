@@ -1,0 +1,14 @@
+L1198: Memory Configuration
+L1199: 
+L1200: Name             Origin             Length             Attributes
+L1201: RAM              0x20000000         0x00040000         xrw
+L1202: FLASH            0x08000000         0x00080000         xr
+L1203: TINYACL_AB_FLASH 0x08080000         0x00080000         r
+L1204: *default*        0x00000000         0xffffffff
+L1205: 
+L1262:                 0x20040000                        _estack = (ORIGIN (RAM) + LENGTH (RAM))
+L2046: .data           0x20000000      0x1f4 load address 0x0805bd24
+L2083: .bss            0x200001f8    0x1cea8 load address 0x0805bf18
+L2098:  .bss.s_workspace
+L2100:  .bss.s_state   0x200106c8     0xc888 ./Core/Src/tinyacl_stm32_bench.o
+L2128: ._user_heap_stack

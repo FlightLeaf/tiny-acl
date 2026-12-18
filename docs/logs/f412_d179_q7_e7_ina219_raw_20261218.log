@@ -1,0 +1,43 @@
+# NUCLEO-F412ZG Phase P3 E7 INA219 7-Window Energy Measurement — Config 1: D=179, Q15/Q7
+# Date: 2026-12-18 17:55–17:56 CST
+# Target: NUCLEO-F412ZG (STM32F412ZGT6 @ 100 MHz, 256 KB contiguous SRAM1, Release -O3, ALL LEDs OFF during E7)
+# Meter : NUCLEO-H7A3ZI-Q + INA219 (addr 0x40, R_shunt=0.100 Ohm, PGA=+-40 mV /1 [0.10 mA/LSB], 8-avg, Config=0x05DF)
+# Wiring: INA219 in series with F412ZG JP5 (IDD); PD14 (D10) hardware window trigger + shared GND.
+
+--- [F412ZG VCP RAW LOG] ---
+[17:55:24.352]
+================ [E7 INA219 7-Window Energy Suite (F412ZG @ 100 MHz)] ================
+Trigger GPIO: PD14 (Arduino D10, CN7-16, ALL LEDs OFF) | HIGH=Active Window, LOW=2000ms Quiet Gap
+Config: D=179, K=100, Q15_S + Q7_C, Flash_XIP (0 B W-RAM)
+[E7_W1_START] IDLE_WFI (3000 ms Sleep baseline)
+[E7_W1_END]   IDLE_WFI | dur=2999.31 ms (cyc=299931140)
+[E7_W2_START] IDLE_SPIN (3000 ms Active NOP baseline)
+[E7_W2_END]   IDLE_SPIN | dur=2999.74 ms (cyc=299973802)
+[E7_W3_START] SAMPLE_UPDATE (N=500)
+[E7_W3_END]   SAMPLE_UPDATE | N=500 | dur=11914.91 ms | avg=23.830 ms/sample
+[E7_W4_START] BATCH_UPDATE(48) x 50 (2400 samples)
+[E7_W4_END]   BATCH_UPDATE | batches=50 | dur=6950.88 ms | avg=2.896 ms/sample
+[E7_W5_START] CONSOLIDATE_COMPUTE (N=20)
+[E7_W5_END]   CONSOLIDATE_COMPUTE | N=20 | dur=7104.29 ms | avg=355.21 ms/solve
+[E7_W6_START] PREDICT_HEAD_XIP (N=2000)
+[E7_W6_END]   PREDICT_HEAD_XIP | N=2000 | dur=1552.55 ms | avg=0.7763 ms/pred (sink=43)
+[E7_W7_START] FLASH_AB_COMMIT (N=4 full A/B commits)
+[E7_W7_END]   FLASH_AB_COMMIT | N=4 | dur=7512.96 ms | avg=1878.24 ms/commit
+[E7_W7_FLASH] avg_erase=809.58 ms | avg_prog=504.48 ms | prog_per_slot=122968 B | err=0x00000000
+================ [E7 INA219 Energy Suite Complete] ================
+
+--- [H7A3ZI-Q INA219 METER RAW LOG] ---
+[INA219] Detected @ 0x40 | Config=0x05DF (PASS!)
+[INA219 W1_IDLE_WFI] dur=3020 ms | N=302 | V=3.3160 V | I=6.878+/-0.473 mA | P=22.807 mW | E_tot=68.876 mJ
+[INA219 W2_IDLE_SPIN] dur=3020 ms | N=302 | V=3.3041 V | I=32.459+/-0.531 mA | P=107.247 mW | E_tot=323.885 mJ
+[INA219 W3_SAMPLE_UPDATE] dur=12010 ms | N=1201 | V=3.3092 V | I=21.398+/-2.510 mA | P=70.806 mW | E_tot=850.376 mJ
+    -> Per-sample: E_tot=1.7008 mJ (1700.75 uJ) | E_dyn_vs_WFI=1.1529 mJ (1152.94 uJ) | E_dyn_vs_SPIN=-0.8753 mJ (-875.32 uJ)
+[INA219 W4_BATCH_UPDATE_48] dur=7000 ms | N=700 | V=3.3102 V | I=21.363+/-0.893 mA | P=70.714 mW | E_tot=495.001 mJ
+    -> Per-sample: E_tot=0.2063 mJ (206.25 uJ) | E_dyn_vs_WFI=0.1397 mJ (139.73 uJ) | E_dyn_vs_SPIN=-0.1066 mJ (-106.55 uJ)
+[INA219 W5_CONSOLIDATE] dur=7160 ms | N=716 | V=3.3111 V | I=20.640+/-0.670 mA | P=68.340 mW | E_tot=489.315 mJ
+    -> Per-solve: E_tot=24.4657 mJ (24465.73 uJ) | E_dyn_vs_WFI=16.3009 mJ (16300.95 uJ) | E_dyn_vs_SPIN=-13.9286 mJ (-13928.63 uJ)
+[INA219 W6_PREDICT_HEAD_XIP] dur=1560 ms | N=156 | V=3.3053 V | I=31.726+/-4.521 mA | P=104.857 mW | E_tot=163.576 mJ
+    -> Per-pred: E_tot=0.0818 mJ (81.79 uJ) | E_dyn_vs_WFI=0.0640 mJ (64.00 uJ) | E_dyn_vs_SPIN=-0.0019 mJ (-1.86 uJ)
+[INA219 W7_FLASH_AB_COMMIT] dur=7570 ms | N=757 | V=3.3129 V | I=15.910+/-3.778 mA | P=52.700 mW | E_tot=398.938 mJ
+    -> Per-commit: E_tot=99.7344 mJ (99734.40 uJ) | E_dyn_vs_WFI=56.5728 mJ (56572.83 uJ) | E_dyn_vs_SPIN=-103.2302 mJ (-103230.18 uJ)
+================ [All 7 E7 Windows Captured! Resetting counter to W1] ================

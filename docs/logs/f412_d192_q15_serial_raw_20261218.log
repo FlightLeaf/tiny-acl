@@ -1,0 +1,25 @@
+# NUCLEO-F412ZG Verbatim Build + Serial Log — Config 3: D=192, Q15/Q15 (Tiny-DSCNN Lossless)
+# Date: 2026-12-18 17:16–17:17 CST | Release (-O3) | 0 errors, 0 warnings
+
+arm-none-eabi-size  stm32f412_tinyacl.elf
+   text	   data	    bss	    dec	    hex	filename
+ 399472	    500	 161800	 561772	  8926c	stm32f412_tinyacl.elf
+
+[17:17:34.500]收←◆
+[NUCLEO-F412ZG] TinyACL v3.0 Phase P3 Bare-Metal Target (STM32F412ZGT6, DS11139)
+Clock: SYSCLK=100 MHz | SRAM: 256 KB contiguous SRAM1 (no CCM) | Flash: 512 KB App + 512 KB A/B XIP
+fmt-check: [1.500000] (must read 1.500000)
+
+================ [TinyACL v3.0 STM32 Bare-Metal Benchmark (P2)] ================
+CPU_HZ=100000000 | D=192 | K=100 | Q15_S + Q15_C + FP32_FPU + QA-OAS | W_mode=NOR_FLASH_XIP (0 B W RAM)
+[E5 SRAM] state=76672 B (74.88 KB) | workspace=76416 B (74.62 KB) | sum=149.50 KB (<256KB: PASS)
+
+[17:17:41.685]收←◆[E5/E7 FLASH] A/B Commit Slot 0(Gen 3)->Slot 1(Gen 4) | full_commit=3036.47 ms | XIP=PASS | PingPong=PASS
+
+[17:17:41.750]收←◆[E5 STACK] TinyACL call-stack peak watermark = 888 B (0.87 KB)
+[E6 DWT] sample_update = 2740113 cyc (27.401 ms) | batch_update(48) = 14770233 cyc (147.702 ms)
+[E6 DWT] consolidate   = 36554704 cyc (365.547 ms) | predict_head = 83114 cyc (0.8311 ms)
+[Gate G7a] alpha_eff=6.224761e-05 | chol_retries=0 | max_rel_err=1.501185e-05 | top1=32/32 | XIP=PASS
+================ [STM32 Gate G7a Result: PASS] ================
+[F412ZG Flash A/B G7a] sectors/slot=2 (256 KB) | erases=[A:1, B:1] | prog=[A:153504 B, B:153504 B]
+[F412ZG Flash Timing]  avg_erase=1781.65 ms | avg_prog=629.64 ms | err=0x00000000

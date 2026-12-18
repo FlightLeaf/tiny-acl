@@ -2,7 +2,7 @@
 
 **Bare-Metal Fixed-Point Streaming Second-Order Continual Learning on Sub-256 KB Microcontrollers**
 
-> **项目当前状态（Round 2 Gate A–D 全部闭环，100% 以 `results_summary/` 与 `scripts/generate_paper_assets.py` 为唯一事实真源）**：
+> **项目当前状态（Round 2–4 算法/统计整改 + Phase P3 `NUCLEO-F412ZG` & `INA219` Stage 1 & Stage 2 真机端到端全闭环，100% 以 `results_summary/`、`docs/board_f412_results.md` 与 `scripts/generate_paper_assets.py` 为唯一事实真源）**：
 > - ✅ **Gate A（多配置离线可复现 C99 引擎，GCC 16.2 & Clang 双编译器 0 warnings PASS）**：独立提交 3 份不互覆 Golden 头文件（`d179_q7`、`d192_q7`、`d192_q15`）+ 编译期 `#error` 维度/位宽失配断言 + 全量宿主机脚本 [`run_host_gate_all.py`](scripts/run_host_gate_all.py)；5 目标 × 双编译器 + 2 项编译期负例全部 PASS（`D=179 Q15/Q7`: `8.05e-6`、`D=192 Q15/Q7`: `4.79e-5`、`D=192 Q15/Q15`: `1.51e-5`、`test_bench_nowram` & `test_e8_val`: `0.000 pp`），逐字原始日志归档至 [`docs/logs/host_gate_g4_all_raw.log`](docs/logs/host_gate_g4_all_raw.log)。
 > - ✅ **Gate B（双轨 SRAM 透明度 + 量化 `FeCAM-Shared` + MCU 系统基线与 `QA-Cond` 同协议补齐）**：
 >   - [`sram_estimator.py`](src/tinyacl/utils/sram_estimator.py) 严格区分 **Actual Code Layout**（按 `baselines.py` 与 C99 `sizeof` 实算：Dense FP32 Deep SLDA `273.9–307.4 KB OOM`、Dense+Prec FP32 FeCAM-Shared `399.1–451.4 KB OOM`、Per-Class FeCAM `24.5–28.2 MB OOM`）与 **Packed Lower-Bound**（若将基线手工重写为本文打包下三角无常驻逆布局后的理论下界），全表透明公开；
@@ -14,7 +14,9 @@
 > - ✅ **Gate D（H7A3 三配置全真机硅矩阵 + `E8-Val` 验证 + 全仓文档 SSOT 统一）**：
 >   - **NUCLEO-H7A3ZI-Q @ 280 MHz 实板三配置全 PASS**（`Release -O3`, `0 errors, 0 warnings`，Bank-2 真 NOR Flash XIP，`0 B` W-RAM，实测 `0xA5` 调用栈峰值均严格 **`864 B`**）：`D=179 Q15/Q7`（`120.26 KB` 静态 RAM, `8.17e-6`）、`D=192 Q15/Q7`（`135.85 KB`, `4.80e-5`）、`D=192 Q15/Q15`（`154.60 KB`, `1.50e-5`），完整日志见 [`docs/logs/`](docs/logs/) 与 [`docs/board_h7a3_results.md`](docs/board_h7a3_results.md)；
 >   - **`E8-Val`（Real-Feature 10-Task Head Validation: 2k/1k, seed-42, MV2）**两轮真机 PASS：`AIA = 66.80%`（PyTorch `66.79%`, `|Δ|=0.014 pp`）、`Last = 46.20%`（PyTorch `46.20%`, `|Δ|=0.000 pp`）、跨复位 `Gen 13→36` 连续 24 次 Bank-2 真 Flash 提交（`err=0x00000000`）与擦空 RAM 冷启动恢复 `46.20% PASS`（注：掉电原子回滚由协议设计 + Host 撕裂写仿真 PASS + H7A3 跨硬件复位恢复 PASS 共同支撑，物理写中途拉拔断电尚未在硅片实测）。
-> - ⏳ **Phase P3（待硬件到货）**：在主目标板 **ST NUCLEO-F412ZG（`STM32F412ZGT6`，Cortex-M4F @ 100 MHz，256 KB 连续 SRAM1 无 CCM，1 MB Flash [ST DS11139 / RM0402]，MCUNetV2 评测平台之一）+ INA219** 上完成 `<256 KB` 物理链接脚本实测、VCP 串口流式特征评测、端到端 INT8 `Tiny-DSCNN` 骨干延迟与活跃窗口能耗终测。
+> - ✅ **Phase P3（物理 `<256 KB` 目标板 `ST NUCLEO-F412ZG` @ 100 MHz + 外部 `INA219` Stage 1 & Stage 2 全部闭环！）**：完整原始日志与 `.map` 见 [`docs/board_f412_results.md`](docs/board_f412_results.md) 与 [`docs/logs/f412_*`](docs/logs/)：
+>   - **Stage 1（三配置物理 `<256 KB` SRAM1 + 零 Flash 膨胀 VCP 10 任务 `E8-Val` + 7 窗口 `INA219` 能耗）**：`D=179 Q15/Q7`（`124.15 KB` 含 8 KB 栈，`+131.85 KB` 裕量，XIP `0.776 ms / 81.4 µJ`）、`D=192 Q15/Q7`（`139.75 KB`，XIP `0.830 ms / 94.1 µJ`）、`D=192 Q15/Q15`（`158.50 KB`，`+97.50 KB` 裕量，XIP `0.831 ms / 85.6 µJ`，`batch48 = 247.4 µJ/样`），实测 `0xA5` 栈峰值均为 `888 B`，真 F4 内部 Flash A/B 提交 `err=0x0`；VCP 实时 10 任务 `E8-Val`：`AIA 66.71% / Last 45.50%`，擦空 RAM 冷启动恢复 `45.50% PASS`；
+>   - **Stage 2（片上真端到端 BN 折叠 INT8 `Tiny-DSCNN` + `TinyACL v3.0 D=192 Q15/Q15`）**：`86.95 KB` INT8 权重 Flash，`30.00 KB` CNN Arena 直接复用在 `ws->L_packed` 中实现 **`+0 B` 额外 `.bss` SRAM**（静态总 RAM 仍严格 `162,300 B = 158.50 KB`），Gate G7b 位级对齐 `max_abs_feat_err = 4.47e-08`（`cos_sim = 0.9999996–1.0000001`）；端到端推理 `295.94 ms / 22.39 mJ`（TinyACL 分类头仅占 `+0.26%` 时延 / `+0.56%` 能耗），完整 48 样本新关键词注册 + 双扇区 A/B Flash 提交 `17.48 s / 1.269 J`（其中 TinyACL 占 `199.7 mJ = 15.7%`，与 Stage 1 孤立算子推算 `199.2 mJ` 交叉吻合至 `0.25%`）。
 
 ---
 
@@ -42,7 +44,18 @@
 
 ---
 
-### STM32 裸机三配置真机硅验证矩阵（NUCLEO-H7A3ZI-Q @ 280 MHz, Zero-W-RAM Bank-2 Flash XIP）
+### STM32 双平台裸机真机硅验证速览（主目标 `NUCLEO-F412ZG` 256 KB SRAM1 + 跨核对照 `NUCLEO-H7A3ZI-Q`）
+
+#### (A) 主目标板 `NUCLEO-F412ZG`（`STM32F412ZGT6` @ 100 MHz, 物理 256 KB 连续 SRAM1, `INA219` 实测能耗）
+
+| 实测指标 (`K=100`, Release `-O3`, `0 B` 堆, `0 B` W-RAM Flash XIP, ALL LEDs OFF) | **`D=179, Q15/Q7`** (MV2-Tiny) | **`D=192, Q15/Q7`** (Tiny-DSCNN) | **`D=192, Q15/Q15`** (DSCNN + **Stage 2 E2E**) |
+| :--- | :---: | :---: | :---: |
+| **总静态 RAM (`data+bss`, 已含 8 KB 栈) / 256 KB 剩余裕量** | **`124.15 KB`** (`+131.85 KB`) | **`139.75 KB`** (`+116.25 KB`) | **`158.50 KB`** (`+97.50 KB`, **CNN 复用 `+0 B`**) |
+| **实测 `0xA5` 栈水印 / `batch_update(48)` 每样本时延与能耗** | `888 B` / `2.90 ms` (`204.8 µJ`) | `888 B` / `3.50 ms` (`252.8 µJ`) | `888 B` / `3.32 ms` (`247.4 µJ`) |
+| **`consolidate` / 100 类 Flash-XIP `predict_head`** | `355.2 ms` (`24.3 mJ`) / **`0.776 ms`** (`81.4 µJ`) | `392.1 ms` (`27.4 mJ`) / **`0.830 ms`** (`94.1 µJ`) | `387.5 ms` (`26.6 mJ`) / **`0.831 ms`** (`85.6 µJ`) |
+| **真 F4 Flash A/B 提交（`err=0x0`） / VCP `E8-Val` 或 Stage 2 E2E** | `1.88 s` (`99.0 mJ`) / VCP `E8-Val`: `66.71/45.50%` (冷启动 PASS) | `2.99 s` (`187.1 mJ`) / Gate G7a `4.80e-5` | `3.05 s` (`187.3 mJ`) / **Stage 2 E2E**: 推理 `295.9 ms (22.39 mJ)`, 48 样注册 `17.48 s (1.269 J)` |
+
+#### (B) 跨核对照板 `NUCLEO-H7A3ZI-Q`（Cortex-M7 @ 280 MHz, Zero-W-RAM Bank-2 Flash XIP）
 
 | 实测指标 (`K=100`, Release `-O3`, `0 errors, 0 warnings`) | **`D=179, Q15/Q7`** (MV2-Tiny) | **`D=192, Q15/Q7`** (Tiny-DSCNN) | **`D=192, Q15/Q15`** (DSCNN Lossless) |
 | :--- | :---: | :---: | :---: |
@@ -61,12 +74,13 @@
 
 | 类别 | 文档路径 | 说明 |
 | :--- | :--- | :--- |
-| **★ 现行核心真源（Active SSOT）** | [`paper_assets/tables/tables_auto.md`](paper_assets/tables/tables_auto.md) & [`paper_assets/`](paper_assets/) | 由 `results_summary/` 全自动生成的 Fig.1–4、Table 1–5 与双轨 SRAM 台账 |
-| **★ 现行阶段总报告（Active SSOT）** | [`docs/phase2_stage_report.md`](docs/phase2_stage_report.md) | 覆盖 Phase P0–P2 + Round 2 Gate A–D 全量实证、边界与 Phase P3 清单 |
-| **★ 现行真机实测报告（Active SSOT）** | [`docs/board_h7a3_results.md`](docs/board_h7a3_results.md) & [`docs/logs/`](docs/logs/) | H7A3 三配置硅验证矩阵、`E8-Val` 与 4 份原始逐字串口/离线日志 |
-| **★ 现行论文骨架与实验矩阵** | [`paper_skeleton.md`](paper_skeleton.md) ｜ [`experiment_matrix.md`](experiment_matrix.md) | 同步至 Round 2 终版口径（含 F412ZG `DS11139` Phase P3 规划） |
-| **评审与整改档案（Audit Trail）** | [`docs/review_report_round3_20261215.md`](docs/review_report_round3_20261215.md) ｜ [`docs/review_response_round3_20261216.md`](docs/review_response_round3_20261216.md) ｜ [`docs/rectification_plan_round3_20261216.md`](docs/rectification_plan_round3_20261216.md) | 第三轮独立评审、逐条回复与 Round 3 整改方案（第一/二轮见 `*_20261215.md` 与 `*_round2_20261215.md`） |
-| **历史阶段快照（Superseded）** | [`docs/phase0_stage_report.md`](docs/phase0_stage_report.md) ｜ [`docs/phase1_stage_report.md`](docs/phase1_stage_report.md) | 早期阶段历史归档，顶部已标注 `SUPERSEDED`，正文数据一律以上述 Active SSOT 为准 |
+| **★ 现行核心真源（Active SSOT）** | [`paper_assets/tables/tables_auto.md`](paper_assets/tables/tables_auto.md) & [`paper_assets/`](paper_assets/) | 由 `results_summary/` 全自动生成的 Fig.1–6、Table 1–8（含 Holm 校正与 F412ZG Table 8）与双轨 SRAM 台账 |
+| **★ 现行第三阶段综合报告（Active SSOT）** | [`docs/phase3_stage_report.md`](docs/phase3_stage_report.md) | 覆盖研究理论与数学推导、全量实验数据台账（含 Holm 校正、R3-D1 3 骨干种子、R4 Wigner-only 消融与 F412ZG P3 实测）、Fig.1–6/Table 1–8 剖析与四轮评审闭环核查 |
+| **历史阶段报告（Phase 2 / 早期快照）** | [`docs/phase2_stage_report.md`](docs/phase2_stage_report.md) ｜ [`docs/phase0_stage_report.md`](docs/phase0_stage_report.md) ｜ [`docs/phase1_stage_report.md`](docs/phase1_stage_report.md) | Phase P0–P2 阶段记录及早期归档（Phase 0/1 顶部已标 `SUPERSEDED`，最新汇总以 `phase3_stage_report.md` 与 `tables_auto.md` 为准） |
+| **★ 现行主目标板实测报告（Active SSOT）** | [`docs/board_f412_results.md`](docs/board_f412_results.md) & [`docs/logs/f412_*`](docs/logs/) | **NUCLEO-F412ZG（256 KB SRAM1）+ INA219 Stage 1 & Stage 2 端到端全硅验证报告**与 11 份原始串口/能耗/`.map` 日志 |
+| **★ 跨核对照板实测报告（Active SSOT）** | [`docs/board_h7a3_results.md`](docs/board_h7a3_results.md) & [`docs/logs/h7a3_*`](docs/logs/) | NUCLEO-H7A3ZI-Q 三配置硅验证矩阵、`E8-Val` 与 4 份原始逐字日志 |
+| **★ 现行论文骨架与实验矩阵** | [`paper_skeleton.md`](paper_skeleton.md) ｜ [`experiment_matrix.md`](experiment_matrix.md) | 同步至 Round 3 口径（含 F412ZG `DS11139` Phase P3 规划） |
+| **评审与投稿规划档案（Audit Trail）** | [`docs/review_report_round4_20261216.md`](docs/review_report_round4_20261216.md) ｜ [`docs/contribution_positioning_20261216.md`](docs/contribution_positioning_20261216.md) ｜ [`docs/iccad_submission_plan_20261216.md`](docs/iccad_submission_plan_20261216.md) | 第四轮复核、贡献定位与 ICCAD 2027 路线图（第一至三轮见 `docs/review_*_20261215.md` 与 `*_round3_*.md`） |
 
 ---
 
@@ -78,11 +92,11 @@ make -C firmware/tinyacl_mcu test_all        # 覆盖 d179 / d192 / d192_q15 / b
 python scripts/run_host_gate_all.py          # 双编译器（GCC + Clang）+ 2 项编译期防错负例全量复核
 ```
 
-### 2. 由 `results_summary/` 一键重生成全部论文图表（Fig.1–4）与 LaTeX 表格（Table 1–5）
+### 2. 由 `results_summary/` 一键重生成全部论文图表（Fig.1–6）与 LaTeX 表格（Table 1–8）
 ```bash
 python scripts/generate_paper_assets.py
 ```
 
-### 3. STM32 物理板级部署（H7A3 跨核对照 & Phase P3 F412ZG 规划）
-- **跨核对照板（`ST NUCLEO-H7A3ZI-Q` @ 280 MHz，已验证 3 配置）**：在 STM32CubeIDE 中打开 `firmware/stm32h7a3_tinyacl` → **Release (`-O3`)** 编译烧录（默认 `D=179 Q15/Q7` 含 `E8-Val`；修改 `.cproject` 中 `TINYACL_MAX_D=192` 与 `TINYACL_PROTO_BITS=7|15` 即可自动切换对应独立 Golden；**严禁修改 `PWR_DIRECT_SMPS_SUPPLY`**）。
-- **主目标板（Phase P3 待到货）**：`ST NUCLEO-F412ZG`（`STM32F412ZGT6`，Cortex-M4F @ 100 MHz，**256 KB 连续 SRAM1 无 CCM**，1 MB Flash [ST **DS11139** / RM0402]，MCUNetV2 评测平台之一）+ `INA219`；采用 VCP UART 串口流式灌入特征（`0 B` 特征占 Flash），`D=179` 单 128 KB 扇区/槽、`D=192` 双 128 KB 扇区/槽，剩余 ≥512 KB Flash 完整容纳固件与 80 KB `Tiny-DSCNN` INT8 骨干。
+### 3. STM32 物理板级部署（主目标 `F412ZG` + 跨核对照 `H7A3` + `INA219` 读表端）
+- **主目标板（`ST NUCLEO-F412ZG` @ 100 MHz，256 KB 连续 SRAM1，Stage 1 & Stage 2 已全量验证）**：在 STM32CubeIDE 中打开 [`firmware/stm32f412_tinyacl`](firmware/stm32f412_tinyacl) → **Release (`-O3`)** 编译烧录；串口菜单支持 `[g]`（Gate G7a + Stage 2 Gate G7b）、`[e]`（7 窗口 E7 能耗）、`[k]`（Stage 2 端到端 5 窗口能耗）、`[s]`（零 Flash 膨胀 VCP `E8-Val`，宿主机执行 `python scripts/run_f412_vcp_e8.py --port COMx`）。
+- **跨核对照板 & `INA219` 读表端（`ST NUCLEO-H7A3ZI-Q` @ 280 MHz）**：打开 [`firmware/stm32h7a3_tinyacl`](firmware/stm32h7a3_tinyacl) → **Release (`-O3`)**（通过 `ina219_meter_h7.h` 中 `TINYACL_H7_INA219_METER_MODE` 切换 H7A3 自身硅验证与 `INA219` 精密功耗采集模式；**严禁修改 `PWR_DIRECT_SMPS_SUPPLY`**）。

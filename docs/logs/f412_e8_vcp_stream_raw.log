@@ -1,0 +1,13 @@
+================ [F412ZG Phase P3: VCP Streaming E8-Val (0 B Flash Bloat)] ================
+Target Info: CPU=100.0 MHz | MAX_D=179 MAX_K=100 PROTO=Q7 | state=51336 B (50.13 KB) | ws=66588 B (65.03 KB)
+  [F412 E8 T0] Slot=B Gen= 6 | alpha=3.076e-04 ret=0 | Acc=79.00% (PT_200b=80.00%, d=1.00) | upd=982.4ms commit=1701.8ms eval=21.3ms
+  [F412 E8 T1] Slot=A Gen= 7 | alpha=1.567e-04 ret=0 | Acc=80.50% (PT_200b=80.00%, d=0.50) | upd=982.4ms commit=1746.5ms eval=81.4ms
+  [F412 E8 T2] Slot=B Gen= 8 | alpha=1.078e-04 ret=0 | Acc=80.00% (PT_200b=79.67%, d=0.33) | upd=982.4ms commit=1791.5ms eval=180.2ms
+  [F412 E8 T3] Slot=A Gen= 9 | alpha=8.235e-05 ret=0 | Acc=77.25% (PT_200b=76.50%, d=0.75) | upd=982.4ms commit=1773.6ms eval=317.9ms
+  [F412 E8 T4] Slot=B Gen=10 | alpha=6.586e-05 ret=0 | Acc=75.00% (PT_200b=74.40%, d=0.60) | upd=982.5ms commit=1840.4ms eval=494.4ms
+  [F412 E8 T5] Slot=A Gen=11 | alpha=5.740e-05 ret=0 | Acc=66.67% (PT_200b=67.17%, d=0.50) | upd=982.4ms commit=1906.8ms eval=709.6ms
+  [F412 E8 T6] Slot=B Gen=12 | alpha=5.072e-05 ret=0 | Acc=59.86% (PT_200b=59.86%, d=0.00) | upd=982.4ms commit=2049.6ms eval=963.5ms
+  [F412 E8 T7] Slot=A Gen=13 | alpha=4.556e-05 ret=0 | Acc=53.50% (PT_200b=54.00%, d=0.50) | upd=982.4ms commit=2042.0ms eval=1256.1ms
+  [F412 E8 T8] Slot=B Gen=14 | alpha=4.146e-05 ret=0 | Acc=49.78% (PT_200b=50.11%, d=0.33) | upd=982.5ms commit=2098.9ms eval=1587.4ms
+  [F412 E8 T9] Slot=A Gen=15 | alpha=3.824e-05 ret=0 | Acc=45.50% (PT_200b=46.20%, d=0.70) | upd=982.4ms commit=2164.1ms eval=1957.6ms
+[F412 E8 Summary] AIA=66.71% | Last=45.50% | ColdBootRecovery(Slot A Gen 15)=45.50% (PASS) | 10x PingPong=PASS | Retries=0

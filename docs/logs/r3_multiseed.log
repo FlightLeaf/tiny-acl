@@ -1,0 +1,117 @@
+[R3-D1] Device=cuda | ExtraSeeds=[101, 202] | OutDir=results/r3_multiseed_20261216_144736
+[R3-D1] Training Tiny-DSCNN on cifar10 (base=0, seed=101, epochs=120)...
+  [E1 Epoch   1/120] test_acc=49.49% (best=49.49%)
+  [E1 Epoch  24/120] test_acc=78.29% (best=78.29%)
+  [E1 Epoch  48/120] test_acc=78.70% (best=78.70%)
+  [E1 Epoch  72/120] test_acc=82.58% (best=82.58%)
+  [E1 Epoch  96/120] test_acc=87.38% (best=87.38%)
+  [E1 Epoch 120/120] test_acc=88.30% (best=88.30%)
+[R3-D1] Saved checkpoint -> results/r3_multiseed_20261216_144736/checkpoints/dscnn_c10_s101.pt
+[R3-D1] Training Tiny-DSCNN on cifar10 (base=0, seed=202, epochs=120)...
+  [E1 Epoch   1/120] test_acc=51.14% (best=51.14%)
+  [E1 Epoch  24/120] test_acc=79.19% (best=79.19%)
+  [E1 Epoch  48/120] test_acc=77.10% (best=79.19%)
+  [E1 Epoch  72/120] test_acc=84.60% (best=84.60%)
+  [E1 Epoch  96/120] test_acc=86.59% (best=86.59%)
+  [E1 Epoch 120/120] test_acc=88.07% (best=88.07%)
+[R3-D1] Saved checkpoint -> results/r3_multiseed_20261216_144736/checkpoints/dscnn_c10_s202.pt
+  [R3-D1] Evaluated dscnn_zero backbone_seed=42
+  [R3-D1] Evaluated dscnn_zero backbone_seed=101
+  [R3-D1] Evaluated dscnn_zero backbone_seed=202
+[R3-D1] Training Tiny-DSCNN on cifar100 (base=50, seed=101, epochs=120)...
+  [E1 Epoch   1/120] test_acc=18.30% (best=18.30%)
+  [E1 Epoch  24/120] test_acc=58.32% (best=58.32%)
+  [E1 Epoch  48/120] test_acc=63.20% (best=63.20%)
+  [E1 Epoch  72/120] test_acc=67.62% (best=67.62%)
+  [E1 Epoch  96/120] test_acc=70.34% (best=70.34%)
+  [E1 Epoch 120/120] test_acc=71.28% (best=71.28%)
+[R3-D1] Saved checkpoint -> results/r3_multiseed_20261216_144736/checkpoints/dscnn_c100_b50_s101.pt
+[R3-D1] Training Tiny-DSCNN on cifar100 (base=50, seed=202, epochs=120)...
+  [E1 Epoch   1/120] test_acc=19.82% (best=19.82%)
+  [E1 Epoch  24/120] test_acc=60.16% (best=60.16%)
+  [E1 Epoch  48/120] test_acc=62.82% (best=62.82%)
+  [E1 Epoch  72/120] test_acc=67.30% (best=67.30%)
+  [E1 Epoch  96/120] test_acc=71.52% (best=71.52%)
+  [E1 Epoch 120/120] test_acc=72.08% (best=72.08%)
+[R3-D1] Saved checkpoint -> results/r3_multiseed_20261216_144736/checkpoints/dscnn_c100_b50_s202.pt
+  [R3-D1] Evaluated dscnn_std_b50 backbone_seed=42
+  [R3-D1] Evaluated dscnn_std_b50 backbone_seed=101
+  [R3-D1] Evaluated dscnn_std_b50 backbone_seed=202
+[KWS] Loading cached Mel-3ch tensors from /root/mbse/tiny-acl/base-session/dataset/speech_commands_v2/speech_commands_v2_mel32.pt ...
+[R3-D1] Training Tiny-DSCNN on KWS 15-base (seed=101, epochs=45)...
+  [KWS Seed 101 | Epoch  1/45] base15_acc=91.78%
+  [KWS Seed 101 | Epoch 11/45] base15_acc=95.00%
+  [KWS Seed 101 | Epoch 22/45] base15_acc=94.33%
+  [KWS Seed 101 | Epoch 33/45] base15_acc=96.07%
+  [KWS Seed 101 | Epoch 44/45] base15_acc=95.98%
+  [KWS Seed 101 | Epoch 45/45] base15_acc=96.00%
+[R3-D1] Saved KWS checkpoint -> results/r3_multiseed_20261216_144736/checkpoints/kws_dscnn_b15_s101.pt
+[R3-D1] Training Tiny-DSCNN on KWS 15-base (seed=202, epochs=45)...
+  [KWS Seed 202 | Epoch  1/45] base15_acc=87.73%
+  [KWS Seed 202 | Epoch 11/45] base15_acc=95.07%
+  [KWS Seed 202 | Epoch 22/45] base15_acc=95.26%
+  [KWS Seed 202 | Epoch 33/45] base15_acc=96.36%
+  [KWS Seed 202 | Epoch 44/45] base15_acc=96.42%
+  [KWS Seed 202 | Epoch 45/45] base15_acc=96.46%
+[R3-D1] Saved KWS checkpoint -> results/r3_multiseed_20261216_144736/checkpoints/kws_dscnn_b15_s202.pt
+  [R3-D1] Evaluated KWS backbone_seed=42
+  [R3-D1] Evaluated KWS backbone_seed=101
+  [R3-D1] Evaluated KWS backbone_seed=202
+
+================ [R3-D1: 3-Backbone-Seed Robustness Summary] ================
+  dscnn_zero              | cil           | O-FSCIL_Proto_INT8        | Last=20.56+/-0.18% | vs SLDA=-13.23 (min -13.38, 0/3) | vs FeCAM=-10.00 (0/3)
+  dscnn_zero              | cil           | DeepSLDA_Plastic_Q15Q7    | Last=33.79+/-0.29% | vs SLDA=+0.00 (min +0.00, 0/3) | vs FeCAM=+3.23 (3/3)
+  dscnn_zero              | cil           | DeepSLDA_Plastic_Q15Q15   | Last=33.73+/-0.36% | vs SLDA=-0.06 (min -0.12, 1/3) | vs FeCAM=+3.17 (3/3)
+  dscnn_zero              | cil           | FeCAM_Shared_Q15Q7        | Last=30.56+/-0.48% | vs SLDA=-3.23 (min -3.42, 0/3) | vs FeCAM=+0.00 (0/3)
+  dscnn_zero              | cil           | FeCAM_Shared_Q15Q15       | Last=30.62+/-0.50% | vs SLDA=-3.17 (min -3.45, 0/3) | vs FeCAM=+0.06 (2/3)
+  dscnn_zero              | cil           | TinyACL_v3_QA-OAS_Q7Q7    | Last=31.92+/-0.45% | vs SLDA=-1.87 (min -2.10, 0/3) | vs FeCAM=+1.36 (3/3)
+  dscnn_zero              | cil           | TinyACL_v3_QA-OAS_Q15Q7   | Last=35.38+/-0.49% | vs SLDA=+1.59 (min +1.35, 3/3) | vs FeCAM=+4.82 (3/3)
+  dscnn_zero              | cil           | TinyACL_v3_QA-OAS_Q15Q15  | Last=36.29+/-0.41% | vs SLDA=+2.50 (min +2.40, 3/3) | vs FeCAM=+5.73 (3/3)
+  dscnn_zero              | si_blurry     | O-FSCIL_Proto_INT8        | Last=20.56+/-0.18% | vs SLDA=-12.84 (min -13.13, 0/3) | vs FeCAM=-9.90 (0/3)
+  dscnn_zero              | si_blurry     | DeepSLDA_Plastic_Q15Q7    | Last=33.40+/-0.49% | vs SLDA=+0.00 (min +0.00, 0/3) | vs FeCAM=+2.94 (3/3)
+  dscnn_zero              | si_blurry     | DeepSLDA_Plastic_Q15Q15   | Last=33.73+/-0.37% | vs SLDA=+0.34 (min +0.15, 3/3) | vs FeCAM=+3.28 (3/3)
+  dscnn_zero              | si_blurry     | FeCAM_Shared_Q15Q7        | Last=30.46+/-0.51% | vs SLDA=-2.94 (min -2.96, 0/3) | vs FeCAM=+0.00 (0/3)
+  dscnn_zero              | si_blurry     | FeCAM_Shared_Q15Q15       | Last=30.62+/-0.50% | vs SLDA=-2.77 (min -2.80, 0/3) | vs FeCAM=+0.17 (3/3)
+  dscnn_zero              | si_blurry     | TinyACL_v3_QA-OAS_Q7Q7    | Last=31.80+/-0.52% | vs SLDA=-1.59 (min -1.63, 0/3) | vs FeCAM=+1.35 (3/3)
+  dscnn_zero              | si_blurry     | TinyACL_v3_QA-OAS_Q15Q7   | Last=34.34+/-0.62% | vs SLDA=+0.94 (min +0.81, 3/3) | vs FeCAM=+3.88 (3/3)
+  dscnn_zero              | si_blurry     | TinyACL_v3_QA-OAS_Q15Q15  | Last=36.26+/-0.40% | vs SLDA=+2.87 (min +2.76, 3/3) | vs FeCAM=+5.81 (3/3)
+  dscnn_50ov_std_b50inc50 | std_b50_inc50 | O-FSCIL_Proto_INT8        | Last=37.94+/-0.09% | vs SLDA=-5.12 (min -5.57, 0/3) | vs FeCAM=-4.74 (0/3)
+  dscnn_50ov_std_b50inc50 | std_b50_inc50 | DeepSLDA_Plastic_Q15Q7    | Last=43.06+/-0.33% | vs SLDA=+0.00 (min +0.00, 0/3) | vs FeCAM=+0.38 (3/3)
+  dscnn_50ov_std_b50inc50 | std_b50_inc50 | DeepSLDA_Plastic_Q15Q15   | Last=43.05+/-0.33% | vs SLDA=-0.01 (min -0.06, 2/3) | vs FeCAM=+0.38 (3/3)
+  dscnn_50ov_std_b50inc50 | std_b50_inc50 | FeCAM_Shared_Q15Q7        | Last=42.68+/-0.16% | vs SLDA=-0.38 (min -0.57, 0/3) | vs FeCAM=+0.00 (0/3)
+  dscnn_50ov_std_b50inc50 | std_b50_inc50 | FeCAM_Shared_Q15Q15       | Last=42.64+/-0.10% | vs SLDA=-0.42 (min -0.69, 0/3) | vs FeCAM=-0.04 (1/3)
+  dscnn_50ov_std_b50inc50 | std_b50_inc50 | TinyACL_v3_QA-OAS_Q7Q7    | Last=42.43+/-0.30% | vs SLDA=-0.63 (min -0.71, 0/3) | vs FeCAM=-0.25 (0/3)
+  dscnn_50ov_std_b50inc50 | std_b50_inc50 | TinyACL_v3_QA-OAS_Q15Q7   | Last=43.27+/-0.56% | vs SLDA=+0.21 (min +0.03, 3/3) | vs FeCAM=+0.59 (3/3)
+  dscnn_50ov_std_b50inc50 | std_b50_inc50 | TinyACL_v3_QA-OAS_Q15Q15  | Last=43.26+/-0.51% | vs SLDA=+0.20 (min +0.06, 3/3) | vs FeCAM=+0.58 (3/3)
+  kws_all35               | cil           | O-FSCIL_Proto_INT8        | Last=67.87+/-0.78% | vs SLDA=-7.23 (min -8.31, 0/3) | vs FeCAM=-5.59 (0/3)
+  kws_all35               | cil           | DeepSLDA_Plastic_Q15Q7    | Last=75.11+/-0.38% | vs SLDA=+0.00 (min +0.00, 0/3) | vs FeCAM=+1.64 (3/3)
+  kws_all35               | cil           | DeepSLDA_Plastic_Q15Q15   | Last=75.16+/-0.43% | vs SLDA=+0.05 (min -0.05, 2/3) | vs FeCAM=+1.69 (3/3)
+  kws_all35               | cil           | FeCAM_Shared_Q15Q7        | Last=73.47+/-0.13% | vs SLDA=-1.64 (min -1.89, 0/3) | vs FeCAM=+0.00 (0/3)
+  kws_all35               | cil           | FeCAM_Shared_Q15Q15       | Last=73.43+/-0.16% | vs SLDA=-1.67 (min -1.89, 0/3) | vs FeCAM=-0.03 (0/3)
+  kws_all35               | cil           | TinyACL_v3_QA-OAS_Q7Q7    | Last=74.23+/-0.19% | vs SLDA=-0.88 (min -1.04, 0/3) | vs FeCAM=+0.76 (3/3)
+  kws_all35               | cil           | TinyACL_v3_QA-OAS_Q15Q7   | Last=77.31+/-0.82% | vs SLDA=+2.20 (min +1.71, 3/3) | vs FeCAM=+3.84 (3/3)
+  kws_all35               | cil           | TinyACL_v3_QA-OAS_Q15Q15  | Last=77.56+/-0.77% | vs SLDA=+2.46 (min +2.12, 3/3) | vs FeCAM=+4.10 (3/3)
+  kws_all35               | si_blurry     | O-FSCIL_Proto_INT8        | Last=57.25+/-1.02% | vs SLDA=-11.62 (min -12.86, 0/3) | vs FeCAM=-9.65 (0/3)
+  kws_all35               | si_blurry     | DeepSLDA_Plastic_Q15Q7    | Last=68.87+/-0.31% | vs SLDA=+0.00 (min +0.00, 0/3) | vs FeCAM=+1.97 (3/3)
+  kws_all35               | si_blurry     | DeepSLDA_Plastic_Q15Q15   | Last=68.95+/-0.37% | vs SLDA=+0.08 (min -0.09, 2/3) | vs FeCAM=+2.05 (3/3)
+  kws_all35               | si_blurry     | FeCAM_Shared_Q15Q7        | Last=66.90+/-0.14% | vs SLDA=-1.97 (min -2.16, 0/3) | vs FeCAM=+0.00 (0/3)
+  kws_all35               | si_blurry     | FeCAM_Shared_Q15Q15       | Last=66.85+/-0.18% | vs SLDA=-2.02 (min -2.19, 0/3) | vs FeCAM=-0.05 (0/3)
+  kws_all35               | si_blurry     | TinyACL_v3_QA-OAS_Q7Q7    | Last=67.54+/-0.25% | vs SLDA=-1.33 (min -1.39, 0/3) | vs FeCAM=+0.64 (3/3)
+  kws_all35               | si_blurry     | TinyACL_v3_QA-OAS_Q15Q7   | Last=72.79+/-0.91% | vs SLDA=+3.92 (min +3.31, 3/3) | vs FeCAM=+5.89 (3/3)
+  kws_all35               | si_blurry     | TinyACL_v3_QA-OAS_Q15Q15  | Last=72.87+/-0.76% | vs SLDA=+4.00 (min +3.71, 3/3) | vs FeCAM=+5.97 (3/3)
+  kws_zero20              | cil           | O-FSCIL_Proto_INT8        | Last=61.47+/-1.03% | vs SLDA=-10.87 (min -11.96, 0/3) | vs FeCAM=-7.48 (0/3)
+  kws_zero20              | cil           | DeepSLDA_Plastic_Q15Q7    | Last=72.33+/-0.34% | vs SLDA=+0.00 (min +0.00, 0/3) | vs FeCAM=+3.39 (3/3)
+  kws_zero20              | cil           | DeepSLDA_Plastic_Q15Q15   | Last=72.34+/-0.48% | vs SLDA=+0.01 (min -0.13, 1/3) | vs FeCAM=+3.40 (3/3)
+  kws_zero20              | cil           | FeCAM_Shared_Q15Q7        | Last=68.94+/-0.48% | vs SLDA=-3.39 (min -3.88, 0/3) | vs FeCAM=+0.00 (0/3)
+  kws_zero20              | cil           | FeCAM_Shared_Q15Q15       | Last=68.90+/-0.48% | vs SLDA=-3.43 (min -3.92, 0/3) | vs FeCAM=-0.04 (0/3)
+  kws_zero20              | cil           | TinyACL_v3_QA-OAS_Q7Q7    | Last=70.44+/-0.23% | vs SLDA=-1.89 (min -2.04, 0/3) | vs FeCAM=+1.50 (3/3)
+  kws_zero20              | cil           | TinyACL_v3_QA-OAS_Q15Q7   | Last=75.21+/-0.92% | vs SLDA=+2.88 (min +1.95, 3/3) | vs FeCAM=+6.27 (3/3)
+  kws_zero20              | cil           | TinyACL_v3_QA-OAS_Q15Q15  | Last=75.69+/-0.87% | vs SLDA=+3.36 (min +2.29, 3/3) | vs FeCAM=+6.75 (3/3)
+  kws_zero20              | si_blurry     | O-FSCIL_Proto_INT8        | Last=60.76+/-0.83% | vs SLDA=-10.54 (min -11.51, 0/3) | vs FeCAM=-7.33 (0/3)
+  kws_zero20              | si_blurry     | DeepSLDA_Plastic_Q15Q7    | Last=71.30+/-0.60% | vs SLDA=+0.00 (min +0.00, 0/3) | vs FeCAM=+3.21 (3/3)
+  kws_zero20              | si_blurry     | DeepSLDA_Plastic_Q15Q15   | Last=71.32+/-0.63% | vs SLDA=+0.02 (min -0.04, 1/3) | vs FeCAM=+3.23 (3/3)
+  kws_zero20              | si_blurry     | FeCAM_Shared_Q15Q7        | Last=68.09+/-0.25% | vs SLDA=-3.21 (min -3.69, 0/3) | vs FeCAM=+0.00 (0/3)
+  kws_zero20              | si_blurry     | FeCAM_Shared_Q15Q15       | Last=68.02+/-0.24% | vs SLDA=-3.27 (min -3.78, 0/3) | vs FeCAM=-0.06 (0/3)
+  kws_zero20              | si_blurry     | TinyACL_v3_QA-OAS_Q7Q7    | Last=69.39+/-0.50% | vs SLDA=-1.91 (min -2.24, 0/3) | vs FeCAM=+1.30 (3/3)
+  kws_zero20              | si_blurry     | TinyACL_v3_QA-OAS_Q15Q7   | Last=74.17+/-1.00% | vs SLDA=+2.87 (min +1.46, 3/3) | vs FeCAM=+6.08 (3/3)
+  kws_zero20              | si_blurry     | TinyACL_v3_QA-OAS_Q15Q15  | Last=74.69+/-0.72% | vs SLDA=+3.39 (min +2.16, 3/3) | vs FeCAM=+6.60 (3/3)

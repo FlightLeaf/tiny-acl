@@ -1,9 +1,9 @@
-# TinyACL 论文逻辑骨架（Paper Skeleton — Round 3 Gate R3-A 同步）
+# TinyACL 论文逻辑骨架（Paper Skeleton — Phase P3 `F412ZG` 真机闭环同步）
 
-> **更新日期**：2026-12-16（100% 对齐 [paper_assets/tables/tables_auto.md](paper_assets/tables/tables_auto.md)、[docs/phase2_stage_report.md](docs/phase2_stage_report.md) 与 [docs/board_h7a3_results.md](docs/board_h7a3_results.md) 唯一事实真源）  
+> **更新日期**：2026-12-18（100% 对齐 [paper_assets/tables/tables_auto.md](paper_assets/tables/tables_auto.md)、[docs/phase3_stage_report.md](docs/phase3_stage_report.md)、[docs/board_f412_results.md](docs/board_f412_results.md) 与 [docs/board_h7a3_results.md](docs/board_h7a3_results.md) 唯一事实真源）  
 > **主选标题**：*Quantization-Aware Streaming Second-Order Analytic Continual Learning on Sub-256 KB Bare-Metal Microcontrollers*  
 > **备选标题**：*Less Is More Under 256 KB SRAM: Quantized Second-Order Continual Learning for Bare-Metal Microcontrollers*  
-> **投稿定位**：以**定点数值–存储–硬件协同设计**为核心新颖性，首选 **IEEE DATE / DAC / ICCAD**；待 Round 3 统计/消融收口及 Phase P3（`NUCLEO-F412ZG + INA219` 原始输入端到端骨干与物理能耗）到位后即定稿投稿。
+> **投稿定位**：以**定点数值–存储–硬件协同设计**为核心新颖性，首选 **ESWEEK 2027 (CODES+ISSS → ACM TECS)** 或 **ICCAD 2027**（备选 **IEEE TCAD / ACM TECS** 常规长文）；Phase P3 主目标板 `NUCLEO-F412ZG (256 KB SRAM1) + INA219` Stage 1 & Stage 2 端到端硅验证已全部完成。
 
 ---
 
@@ -27,8 +27,8 @@
 | **Challenge 2 → Module B** | **跨模态/跨位宽零失败且免逐数据集调参的自适应收缩** → $\alpha_{\text{QA-OAS}} = \alpha_{\text{OAS}}(\Sigma_{\text{within}}, N) + c_q\sqrt{D/3}\frac{\|S\|_\infty}{N(2^{b-1}-1)}$（$c_q=1.0$ 为 Wigner 半圆律渐近谱边界，$c_q=2.0$ 为覆盖有限维外溢的解析 $2\times$ 安全裕量，且 10/10 LOTO & 2/2 跨模态 CV 全选 `2.0`；实现 `0/1,320` 初始失败，Q15 代价仅 `0.01–0.20 pp`）。 |
 | **Challenge 3 → Module C** | **零 `malloc` 裸机静态池、零 W-RAM XIP 与可信持久化** → 编译期 `.bss` 静态分配 + 与前向激活 Arena 时分复用的 `FP32` 打包原地 Cholesky 工作区 + 双扇区 A/B Ping-Pong NOR Flash 流式写 `W` 与 XIP 预测（实测 `0 B` W-RAM、`864 B` 调用栈峰值、Bank-2 XIP `0.33–0.35 ms`）。 |
 | **Contribution 1** | **问题剖析与同预算实证**：在双轨透明 SRAM 口径（实际代码布局 vs 理论打包下界）与预注册 E0 门控下，界定固定线性 RP、一阶原型与密集 FP32 二阶基线在 `<256 KB` MCU 上的失效边界。 |
-| **Contribution 2** | **数值–存储协同设计与跨模态验证（Chan/Welford PSD + Wigner `QA-OAS`）**：明确将精度增益分解为“OAS 闭式自适应收缩 + 打包省 SRAM 后升格无损 Q15 原型”；在零重叠视觉、音频 KWS 与标准 `B50-Inc50` 上均显著优于量化 `Deep SLDA`（**同精度 Q15/Q7** `+0.48–4.02 pp`，**iso-SRAM Q15/Q15** `+0.41–4.30 pp`）与量化 `FeCAM-Shared`（**同精度** `+0.45–8.15 pp`，**iso-SRAM** `+0.49–8.43 pp`），在同域 `50%-Ov. MV2` 上统计持平而省 `31.1 KB` SRAM，并在 10 轨 × 5 精度达成 `0 / 1,320` 初始 Cholesky 失败（配对 McNemar & 10k Bootstrap 95% CI 佐证）。 |
-| **Contribution 3** | **纯 C99 裸机引擎与三配置真机硅验证**：实现零 `malloc`、零 W-RAM Flash XIP 纯 C99 引擎，通过 GCC & Clang 双编译器 5 目标离线位精确回归（`8.05e-6 ~ 4.79e-5`）与 NUCLEO-H7A3ZI-Q @ 280 MHz 全部 3 配置真机验证（`120.3–154.6 KB` 静态 RAM、`864 B` 栈水印、Bank-2 Flash XIP `0.33–0.35 ms`、`E8-Val` `66.80/46.20%` 与 PyTorch 差 Last `0.000 pp` / AIA `0.014 pp`），并规划 Phase P3 在 `NUCLEO-F412ZG (DS11139) + INA219` 上完成原始输入端到端与物理能耗闭环。 |
+| **Contribution 2** | **数值–存储协同设计与跨模态验证（Chan/Welford PSD + Wigner `QA-OAS`）**：通过增量归因表与瀑布图（Fig. 5 / Table 6）将增益分解为“OAS 闭式自适应收缩 + 打包省 SRAM 后升格无损 Q15 原型”；经完整测试集配对精确 McNemar + **Holm–Bonferroni FWER=0.05 校正**与 10,000 次 Bootstrap 95% CI 检验：在零重叠视觉（4/4 列）与音频 KWS（4/4 列）上显著优于量化 `Deep SLDA` 与 `FeCAM-Shared`（`Tiny-DSCNN` 3 独立骨干种子 `21/21` 领先，Table 7）；在 `Std B50 MV2` 胜 `Deep SLDA` 而与 `FeCAM` 持平，在 `Std B50 DSCNN` 与同域 `50%-Ov.` 视觉上与最优量化二阶基线经 Holm 校正统计持平而省 `31.1–35.8 KB` SRAM；全 10 轨 × 5 精度实现 `0 / 1,320` 初始失败（2/2 跨模态 CV 全选 `c_q=2.0`）。 |
+| **Contribution 3** | **纯 C99 裸机引擎与双平台（256 KB `F412ZG` + `H7A3`）端到端硅验证（Table 8）**：实现零 `malloc`、零 W-RAM Flash XIP 纯 C99 引擎，通过 GCC & Clang 双编译器离线位精确回归、`NUCLEO-H7A3ZI-Q` @ 280 MHz 三配置跨核验证，以及主目标板 **`NUCLEO-F412ZG` @ 100 MHz（物理 256 KB SRAM1）+ `INA219` Stage 1 & Stage 2 完整闭环**：静态 RAM `124.2–158.5 KB`（含 8 KB 栈，`+97.5 KB` 裕量，`888 B` 实测栈水印）、XIP 分类头 `0.78–0.83 ms`（`81–94 µJ`）、VCP 10 任务 `E8-Val` `66.71/45.50%` 冷启动恢复 PASS；片上 BN 折叠 INT8 `Tiny-DSCNN` 骨干（`86.95 KB` Flash、`30.00 KB` Arena 复用 **`+0 B` 额外 `.bss`**，Gate G7b `4.47e-08`）端到端推理 `295.9 ms / 22.39 mJ`（TinyACL 头占 `+0.26%` 时延 / `+0.56%` 能耗），完整 48 样本新关键词注册 + 双扇区 A/B Flash 提交 `17.48 s / 1.269 J`（TinyACL 占 `199.7 mJ = 15.7%`）。 |
 
 ---
 
@@ -46,6 +46,6 @@
   - 5.1 E0 预注册门控裁决（`results_summary/e0_verdict.json`）；
   - 5.2 视觉 2×2（**Table 1**）、音频 KWS（**Table 2**）、标准 `B50-Inc50`（**Table 4**）主表（并列 iso-SRAM 与同精度 Δ 及配对显著性标记）+ 跨模态实际 SRAM 帕累托前沿（**Figure 3**）+ **增益分解瀑布图（Figure 5 / Table 6）** + MCU 头端系统基线与 `QA-Cond` 附录（**Table 5**）；
   - 5.3 数值稳定性与 WCET 消融：Chan/Welford 零相消（E0c）+ **`OAS-only (c_q=0)` vs `Fixed-Shrinkage SLDA` 系数扫描 vs `QA-OAS (c_q ∈ {0.5,1,2,4})` + 10 折 LOTO & 跨模态 CV**（**Table 3**, **Figure 4**）；明确交代 Q15 下 `α_OAS` 贡献主增益（Wigner 代价 `0.01–0.20 pp`，MV2 较 Naive `50.76%` 低 `-0.08 pp`），而低位宽 `Q10/Q7` 下 Wigner 项决定零失败确定性与无重试 WCET；
-  - 5.4 STM32 裸机实测（G4 / E5–E8）：离线 GCC & Clang 双编译器 5 目标全过（`host_gate_g4_all_raw.log`）+ **H7A3 三配置硅验证矩阵**（`D=179 Q15/Q7`, `D=192 Q15/Q7`, `D=192 Q15/Q15`）+ **`E8-Val`**（Real-Feature 10-Task Head Validation）+ F412ZG + INA219 主目标列（`[TODO: Phase P3]`）；
-  - 5.5 Limitations & Failure Modes（诚实披露 6 项边界：视觉 50%-Ov. 下与量化 FeCAM-Shared/Deep SLDA 持平；共享协方差在视觉上弱于 24.5–28.2 MB 每类协方差 FeCAM 上界；冻结小骨干远域表达上限与 CORe50 未跑；大类数 $K>500$ 原型线性增长；当前 `0.33–0.35 ms` 严格为分类头耗时不含 CNN 骨干；硅片写中途物理断电拉拔与 F412ZG/INA219 实测留待 Phase P3）。
-- **Section 6 (Conclusion)**：`[TODO: Phase P3 硬件终测收束后定稿]`。
+  - 5.4 STM32 双平台裸机与端到端硅验证（G4 / E5–E8，**Table 8**）：离线 GCC & Clang 双编译器 5 目标全过（`host_gate_g4_all_raw.log`）+ **NUCLEO-F412ZG (256 KB SRAM1) + INA219 Stage 1 & Stage 2 全量实测**（`124.2–158.5 KB` 静态 RAM、`+0 B` CNN Arena 复用、XIP `0.78–0.83 ms`、VCP `E8-Val` `66.71/45.50%`、端到端推理 `295.9 ms / 22.39 mJ`、48 样新关键词注册 `17.48 s / 1.269 J`）+ **H7A3 跨核对照三配置**（`0.33–0.35 ms` XIP、`E8-Val` `66.80/46.20%`）；
+  - 5.5 Limitations & Failure Modes（诚实披露 6 项边界：视觉 50%-Ov. 与 Std B50 DSCNN 下与量化二阶基线经 Holm 校正持平；共享协方差在视觉上弱于 24.5–28.2 MB 每类协方差 FeCAM 上界；冻结小骨干远域表达上限与 CORe50 未跑；大类数 $K>500$ 原型线性增长；Stage 2 标量 C99 骨干 `295 ms` 为保守未 SIMD 化上界；物理擦写中途拉拔断电与 `Q7/Q7` C99 WCET 实测留作后续工作）。
+- **Section 6 (Conclusion)**：基于全套算法 + 物理 `NUCLEO-F412ZG` Stage 1 & Stage 2 实测结果收束定稿。

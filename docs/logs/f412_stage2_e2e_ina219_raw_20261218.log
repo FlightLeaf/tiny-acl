@@ -1,0 +1,44 @@
+# NUCLEO-H7A3ZI-Q External INA219 Precision Energy Meter — Stage 2 End-to-End 5-Window Capture
+# Target: NUCLEO-F412ZG @ 100 MHz, D=192 K=100 Q15/Q15 + Tiny-DSCNN INT8 (30 KB Arena Overlay, ALL LEDs OFF)
+# Captured: 2026-12-18 19:36–19:37 CST
+# Wiring: INA219 in series with F412ZG JP5 (IDD), R_shunt=0.100 Ohm, Config=0x05DF (16V, +-40mV PGA /1, 8-avg)
+# Trigger: F412ZG PD14 (D10) -> H7A3ZI-Q PD14 (D10) + shared GND
+# Note: H7A3 meter firmware reuses Stage 1 window label strings (W1..W5); window mapping to Stage 2 is:
+#   H7 W1_IDLE_WFI        -> Stage 2 E2E_W1 IDLE_WFI (3000 ms sleep baseline)
+#   H7 W2_IDLE_SPIN       -> Stage 2 E2E_W2 BACKBONE_ONLY (N=30 raw 32x32x3 Tiny-DSCNN INT8 inferences)
+#   H7 W3_SAMPLE_UPDATE   -> Stage 2 E2E_W3 E2E_PREDICT (N=30 backbone + 100-cls Flash-XIP head)
+#   H7 W4_BATCH_UPDATE_48 -> Stage 2 E2E_W4 E2E_SAMPLE_UPDATE (N=20 backbone + single-sample update)
+#   H7 W5_CONSOLIDATE     -> Stage 2 E2E_W5 E2E_ENROLL_48 (1x full 48-sample enroll + 6x batch_i8(8) + A/B Flash commit)
+# Ignore H7 auto-computed "Per-sample/Per-solve" sublines (which used Stage 1 N denominators); use exact P_mean * t_DWT_F4 / N_stage2.
+
+[19:36:05.608]
+================ [NUCLEO-H7A3ZI-Q: INA219 Precision Energy Meter] ================
+I2C: PB8(D15)=SCL, PB9(D14)=SDA (addr 0x40, R_shunt=0.100 Ohm, PGA=+-40mV, 8-avg)
+Trigger In: PD14(D10) <-- Connect to F412ZG PD14(D10) + shared GND
+[INA219] Detected @ 0x40 | Config=0x05DF (PASS!)
+
+[19:36:05.661][INA219 Live] V_bus=3.3040 V | I=21.900 mA | P=72.358 mW | Trig(D10)=0
+Waiting for F412ZG E7 trigger pulses on D10 (press H7A3 USER B1 to reset window counter)...
+
+[19:36:32.867][INA219 W1_IDLE_WFI] dur=3020 ms | N=302 | V=3.3120 V | I=6.899+/-1.009 mA | P=22.850 mW | E_tot=69.007 mJ
+
+[19:36:34.866][Standby] V=3.3040 V | I=24.800 mA | P= 81.939 mW | next=W2
+
+[19:36:43.737][INA219 W2_IDLE_SPIN] dur=8920 ms | N=892 | V=3.3045 V | I=22.832+/-2.402 mA | P=75.447 mW | E_tot=672.984 mJ
+
+[19:36:45.734][Standby] V=3.3040 V | I=24.600 mA | P= 81.278 mW | next=W3
+
+[19:36:54.627][INA219 W3_SAMPLE_UPDATE] dur=8940 ms | N=894 | V=3.3043 V | I=22.901+/-2.368 mA | P=75.670 mW | E_tot=676.487 mJ
+    -> Per-sample: E_tot=1.3530 mJ (1352.97 uJ) | E_dyn_vs_WFI=0.9444 mJ (944.42 uJ) | E_dyn_vs_SPIN=0.0040 mJ (3.99 uJ)
+
+[19:36:56.636][Standby] V=3.3040 V | I=25.000 mA | P= 82.600 mW | next=W4
+
+[19:37:03.091][INA219 W4_BATCH_UPDATE_48] dur=6490 ms | N=649 | V=3.3045 V | I=22.710+/-2.521 mA | P=75.043 mW | E_tot=487.030 mJ
+    -> Per-sample: E_tot=0.2029 mJ (202.93 uJ) | E_dyn_vs_WFI=0.1411 mJ (141.14 uJ) | E_dyn_vs_SPIN=-0.0011 mJ (-1.09 uJ)
+
+[19:37:05.097][Standby] V=3.3040 V | I=24.700 mA | P= 81.609 mW | next=W5
+
+[19:37:22.587][INA219 W5_CONSOLIDATE] dur=17600 ms | N=1760 | V=3.3051 V | I=21.962+/-3.461 mA | P=72.582 mW | E_tot=1277.444 mJ
+    -> Per-solve: E_tot=63.8722 mJ (63872.18 uJ) | E_dyn_vs_WFI=43.7642 mJ (43764.21 uJ) | E_dyn_vs_SPIN=-2.5208 mJ (-2520.82 uJ)
+
+[19:37:24.595][Standby] V=3.3080 V | I=20.400 mA | P= 67.483 mW | next=W6
