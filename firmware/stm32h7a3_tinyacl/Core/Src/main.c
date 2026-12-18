@@ -24,6 +24,7 @@
 #include <stdio.h>
 #include "tinyacl_flash_h7.h"
 #include "tinyacl_stm32_bench.h"
+#include "ina219_meter_h7.h"
 #include "vcp_printf.h"
 
 /* USER CODE END Includes */
@@ -62,6 +63,7 @@ static void MX_GPIO_Init(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+#if !TINYACL_H7_INA219_METER_MODE
 static void tinyacl_vcp_print(const char *s)
 {
   if (s != NULL)
@@ -143,6 +145,7 @@ static void tinyacl_run_once_with_leds(void)
     BSP_LED_On(LED_RED);
   }
 }
+#endif /* !TINYACL_H7_INA219_METER_MODE */
 /* USER CODE END 0 */
 
 /**
@@ -213,11 +216,15 @@ int main(void)
   /* printf already reaches USART3 / ST-LINK VCP through BSP COM1 (115200 8N1),
    * so only stdout unbuffering is needed before running TinyACL v3.0. */
   vcp_printf_init();
+#if TINYACL_H7_INA219_METER_MODE
+  ina219_h7_meter_run_forever();
+#else
   printf("\r\n[NUCLEO-H7A3ZI-Q] TinyACL v3.0 Phase P2 Bare-Metal Verification (280 MHz, SMPS, Bank2 Flash XIP)\r\n");
   printf("fmt-check: [%.6f] (must read 1.500000)\r\n", 1.5);
 
   tinyacl_run_once_with_leds();
   printf("Press USER button (B1) to re-run benchmark...\r\n");
+#endif
 
   /* USER CODE END BSP */
 
@@ -225,13 +232,14 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-
+#if !TINYACL_H7_INA219_METER_MODE
     /* Re-run TinyACL benchmark on demand when blue USER button (B1) is pressed */
     if (BspButtonState == BUTTON_PRESSED)
     {
       BspButtonState = BUTTON_RELEASED;
       tinyacl_run_once_with_leds();
     }
+#endif
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */

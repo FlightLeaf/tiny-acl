@@ -94,3 +94,6 @@ Thumbs.db
 desktop.ini
 .env
 .env.*
+*.launch
+.ai/
+docs/ina219/
