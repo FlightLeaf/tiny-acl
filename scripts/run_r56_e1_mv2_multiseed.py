@@ -71,15 +71,13 @@ def _train_mv2_seed(
     ckpt_out: Path,
     device: torch.device,
     download: bool = True,
+    num_workers: Optional[int] = None,
+    cudnn_benchmark: bool = True,
 ) -> Path:
     if ckpt_out.exists():
         print(f"[E-1 MV2] Reusing existing checkpoint: {ckpt_out}", flush=True)
         return ckpt_out
-    print(
-        f"[E-1 MV2] Training MobileNetV2-Tiny (w=0.35) on {dataset} "
-        f"(base={base_classes}, seed={seed}, epochs={epochs})...",
-        flush=True,
-    )
+    t_seed = time.time()
     set_seed(seed)
     # Keep canonical base50 class partition fixed (seed=42) for B50 so only model init/SGD varies
     split_seed = 42 if base_classes > 0 else seed
@@ -95,13 +93,26 @@ def _train_mv2_seed(
     base_split, _ = builder.build_base_and_incremental_splits()
     tr_ds = base_split.train_subset if base_split is not None else builder.train_ds
     te_ds = base_split.test_subset if base_split is not None else builder.test_ds
-    tr_loader = make_train_loader(tr_ds, batch_size=128)
-    te_loader = make_eval_loader(te_ds, batch_size=256)
+    tr_loader = make_train_loader(tr_ds, batch_size=128, num_workers=num_workers)
+    te_loader = make_eval_loader(te_ds, batch_size=256, num_workers=num_workers, persistent_workers=True)
 
-    set_seed(seed)
-    model = build_backbone("mobilenetv2_tiny", num_classes=builder.num_classes, width_mult=0.35)
-    best_acc = train_backbone(model, tr_loader, te_loader, epochs=epochs, lr=0.05, weight_decay=5e-4, device=device)
-    final_acc = evaluate_cls(model, te_loader, device)
+    use_bench = bool(cudnn_benchmark) and (device.type == "cuda")
+    print(
+        f"[E-1 MV2] Training MobileNetV2-Tiny (w=0.35) on {dataset} "
+        f"(base={base_classes}, seed={seed}, epochs={epochs}, "
+        f"num_workers={tr_loader.num_workers}, persistent_workers={tr_loader.persistent_workers}, "
+        f"cudnn_benchmark={use_bench})...",
+        flush=True,
+    )
+    set_seed(seed, deterministic=not use_bench, cudnn_benchmark=use_bench)
+    try:
+        model = build_backbone("mobilenetv2_tiny", num_classes=builder.num_classes, width_mult=0.35)
+        best_acc = train_backbone(model, tr_loader, te_loader, epochs=epochs, lr=0.05, weight_decay=5e-4, device=device)
+        final_acc = evaluate_cls(model, te_loader, device)
+    finally:
+        if torch.cuda.is_available():
+            torch.backends.cudnn.deterministic = True
+            torch.backends.cudnn.benchmark = False
     ckpt_out.parent.mkdir(parents=True, exist_ok=True)
     cfg = {
         "backbone": "mobilenetv2_tiny",
@@ -115,7 +126,11 @@ def _train_mv2_seed(
         "final_fp32_acc": round(final_acc, 2),
     }
     torch.save({"state_dict": model.state_dict(), "config": cfg, "num_classes": builder.num_classes}, ckpt_out)
-    print(f"[E-1 MV2] Saved checkpoint -> {ckpt_out} (final_acc={final_acc:.2f}%)", flush=True)
+    print(
+        f"[E-1 MV2] Saved checkpoint -> {ckpt_out} "
+        f"(final_acc={final_acc:.2f}%, elapsed={time.time() - t_seed:.1f}s)",
+        flush=True,
+    )
     return ckpt_out
 
 
@@ -241,6 +256,8 @@ def main() -> None:
     parser.add_argument("--eval-only-s42", action="store_true", help="Fast smoke test: evaluate existing seed-42 ckpts only")
     parser.add_argument("--sync-summary", action="store_true")
     parser.add_argument("--device", type=str, default="auto")
+    parser.add_argument("--num-workers", type=int, default=None, help="DataLoader workers (default: auto, 4 on Linux/Colab CUDA, 0 on Windows/CPU)")
+    parser.add_argument("--no-cudnn-benchmark", action="store_true", help="Disable cuDNN auto-tuner during 32x32 backbone pretraining (strict cuDNN determinism)")
     args = parser.parse_args()
 
     t0 = time.time()
@@ -250,18 +267,35 @@ def main() -> None:
     data_root = Path(args.data_root)
     device = get_device(args.device)
     download = not args.no_download
+    cudnn_bench = (not args.no_cudnn_benchmark) and (device.type == "cuda")
     seeds_extra = [] if args.eval_only_s42 else list(args.extra_seeds)
-    print(f"[E-1 MV2] Device={device} | ExtraSeeds={seeds_extra} | OutDir={out_dir}", flush=True)
+    print(
+        f"[E-1 MV2] Device={device} | ExtraSeeds={seeds_extra} | "
+        f"NumWorkers={args.num_workers if args.num_workers is not None else 'auto'} | "
+        f"cuDNNBenchmark={cudnn_bench} | OutDir={out_dir}",
+        flush=True,
+    )
+
+    if download and not (data_root / "cifar-100-python").exists():
+        import torchvision
+        data_root.mkdir(parents=True, exist_ok=True)
+        torchvision.datasets.CIFAR100(root=str(data_root), train=True, download=True)
 
     raw_rows: List[Dict[str, object]] = []
 
     # 1. Vision Zero-Overlap (CIFAR-10 full pretrain -> CIFAR-100 CIL & Si-Blurry)
     c10_s42 = Path(args.ckpt_mv2_c10_s42)
     if not c10_s42.exists():
-        c10_s42 = _train_mv2_seed("cifar10", 0, 42, args.vision_epochs, data_root, ckpt_dir / "mv2_c10_s42.pt", device, download)
+        c10_s42 = _train_mv2_seed(
+            "cifar10", 0, 42, args.vision_epochs, data_root, ckpt_dir / "mv2_c10_s42.pt",
+            device, download, num_workers=args.num_workers, cudnn_benchmark=cudnn_bench,
+        )
     c10_ckpts: Dict[int, Path] = {42: c10_s42}
     for s in seeds_extra:
-        c10_ckpts[s] = _train_mv2_seed("cifar10", 0, s, args.vision_epochs, data_root, ckpt_dir / f"mv2_c10_s{s}.pt", device, download)
+        c10_ckpts[s] = _train_mv2_seed(
+            "cifar10", 0, s, args.vision_epochs, data_root, ckpt_dir / f"mv2_c10_s{s}.pt",
+            device, download, num_workers=args.num_workers, cudnn_benchmark=cudnn_bench,
+        )
 
     for s, cp in c10_ckpts.items():
         F_tr, y_tr, F_te, y_te, _, D = _extract_full_cifar100_features("mobilenetv2_tiny", cp, 8, data_root, device)
@@ -274,10 +308,16 @@ def main() -> None:
     # 2. Vision 50%-Overlap (CIFAR-100 B50 pretrain -> 50%-Ov. CIL/SiB + Standard B50-Inc50)
     c100_s42 = Path(args.ckpt_mv2_c100_s42)
     if not c100_s42.exists():
-        c100_s42 = _train_mv2_seed("cifar100", 50, 42, args.vision_epochs, data_root, ckpt_dir / "mv2_c100_b50_s42.pt", device, download)
+        c100_s42 = _train_mv2_seed(
+            "cifar100", 50, 42, args.vision_epochs, data_root, ckpt_dir / "mv2_c100_b50_s42.pt",
+            device, download, num_workers=args.num_workers, cudnn_benchmark=cudnn_bench,
+        )
     c100_ckpts: Dict[int, Path] = {42: c100_s42}
     for s in seeds_extra:
-        c100_ckpts[s] = _train_mv2_seed("cifar100", 50, s, args.vision_epochs, data_root, ckpt_dir / f"mv2_c100_b50_s{s}.pt", device, download)
+        c100_ckpts[s] = _train_mv2_seed(
+            "cifar100", 50, s, args.vision_epochs, data_root, ckpt_dir / f"mv2_c100_b50_s{s}.pt",
+            device, download, num_workers=args.num_workers, cudnn_benchmark=cudnn_bench,
+        )
 
     for s, cp in c100_ckpts.items():
         F_tr, y_tr, F_te, y_te, ckpt, D = _extract_full_cifar100_features("mobilenetv2_tiny", cp, 8, data_root, device)

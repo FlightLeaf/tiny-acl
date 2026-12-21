@@ -111,11 +111,12 @@ def _train_vision_dscnn_seed(
     data_root: Path,
     ckpt_out: Path,
     device: torch.device,
+    num_workers: Optional[int] = None,
+    cudnn_benchmark: bool = True,
 ) -> Path:
     if ckpt_out.exists():
         print(f"[R3-D1] Reusing existing checkpoint: {ckpt_out}", flush=True)
         return ckpt_out
-    print(f"[R3-D1] Training Tiny-DSCNN on {dataset} (base={base_classes}, seed={seed}, epochs={epochs})...", flush=True)
     set_seed(seed)
     # Keep canonical base50 class partition fixed (seed=42) for B50-Inc50 so only model init/SGD varies!
     split_seed = 42 if base_classes > 0 else seed
@@ -131,12 +132,23 @@ def _train_vision_dscnn_seed(
     base_split, _ = builder.build_base_and_incremental_splits()
     tr_ds = base_split.train_subset if base_split is not None else builder.train_ds
     te_ds = base_split.test_subset if base_split is not None else builder.test_ds
-    tr_loader = make_train_loader(tr_ds, batch_size=128)
-    te_loader = make_eval_loader(te_ds, batch_size=256)
+    tr_loader = make_train_loader(tr_ds, batch_size=128, num_workers=num_workers)
+    te_loader = make_eval_loader(te_ds, batch_size=256, num_workers=num_workers, persistent_workers=True)
 
-    set_seed(seed)
-    model = build_backbone("tiny_dscnn", num_classes=builder.num_classes, width_mult=1.0)
-    train_backbone(model, tr_loader, te_loader, epochs=epochs, lr=0.05, weight_decay=5e-4, device=device)
+    use_bench = bool(cudnn_benchmark) and (device.type == "cuda")
+    print(
+        f"[R3-D1] Training Tiny-DSCNN on {dataset} (base={base_classes}, seed={seed}, epochs={epochs}, "
+        f"num_workers={tr_loader.num_workers}, cudnn_benchmark={use_bench})...",
+        flush=True,
+    )
+    set_seed(seed, deterministic=not use_bench, cudnn_benchmark=use_bench)
+    try:
+        model = build_backbone("tiny_dscnn", num_classes=builder.num_classes, width_mult=1.0)
+        train_backbone(model, tr_loader, te_loader, epochs=epochs, lr=0.05, weight_decay=5e-4, device=device)
+    finally:
+        if torch.cuda.is_available():
+            torch.backends.cudnn.deterministic = True
+            torch.backends.cudnn.benchmark = False
     ckpt_out.parent.mkdir(parents=True, exist_ok=True)
     cfg = {
         "backbone": "tiny_dscnn",
@@ -171,8 +183,9 @@ def _train_kws_dscnn_seed(
     base_set = set(base15_ids)
     tr_mask = torch.tensor([int(y) in base_set for y in y_tr.tolist()], dtype=torch.bool)
     te_mask = torch.tensor([int(y) in base_set for y in y_te.tolist()], dtype=torch.bool)
-    tr_loader = DataLoader(TensorDataset(X_tr[tr_mask], y_tr[tr_mask]), batch_size=128, shuffle=True)
-    te_loader = DataLoader(TensorDataset(X_te[te_mask], y_te[te_mask]), batch_size=256, shuffle=False)
+    pin = device.type == "cuda"
+    tr_loader = DataLoader(TensorDataset(X_tr[tr_mask], y_tr[tr_mask]), batch_size=128, shuffle=True, pin_memory=pin)
+    te_loader = DataLoader(TensorDataset(X_te[te_mask], y_te[te_mask]), batch_size=256, shuffle=False, pin_memory=pin)
 
     model = build_backbone("tiny_dscnn", num_classes=35, width_mult=1.0).to(device)
     opt = torch.optim.SGD(model.parameters(), lr=0.05, momentum=0.9, weight_decay=5e-4)
@@ -180,8 +193,8 @@ def _train_kws_dscnn_seed(
     for ep in range(1, epochs + 1):
         model.train()
         for xb, yb in tr_loader:
-            xb, yb = xb.to(device), yb.to(device)
-            opt.zero_grad()
+            xb, yb = xb.to(device, non_blocking=pin), yb.to(device, non_blocking=pin)
+            opt.zero_grad(set_to_none=True)
             F.cross_entropy(model(xb), yb).backward()
             opt.step()
         sched.step()
@@ -240,6 +253,8 @@ def main() -> None:
     parser.add_argument("--kws-epochs", type=int, default=45)
     parser.add_argument("--sync-summary", action="store_true")
     parser.add_argument("--device", type=str, default="auto")
+    parser.add_argument("--num-workers", type=int, default=None)
+    parser.add_argument("--no-cudnn-benchmark", action="store_true")
     args = parser.parse_args()
 
     out_dir = Path(args.out_dir)
@@ -247,7 +262,8 @@ def main() -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     data_root = Path(args.data_root)
     device = get_device(args.device)
-    print(f"[R3-D1] Device={device} | ExtraSeeds={args.extra_seeds} | OutDir={out_dir}", flush=True)
+    cudnn_bench = (not args.no_cudnn_benchmark) and (device.type == "cuda")
+    print(f"[R3-D1] Device={device} | ExtraSeeds={args.extra_seeds} | cuDNNBenchmark={cudnn_bench} | OutDir={out_dir}", flush=True)
 
     raw_rows: List[Dict[str, object]] = []
 
@@ -255,7 +271,8 @@ def main() -> None:
     c10_ckpts: Dict[int, Path] = {42: Path(args.ckpt_dscnn_c10_s42)}
     for s in args.extra_seeds:
         c10_ckpts[s] = _train_vision_dscnn_seed(
-            "cifar10", 0, s, args.vision_epochs, data_root, ckpt_dir / f"dscnn_c10_s{s}.pt", device
+            "cifar10", 0, s, args.vision_epochs, data_root, ckpt_dir / f"dscnn_c10_s{s}.pt",
+            device, num_workers=args.num_workers, cudnn_benchmark=cudnn_bench,
         )
     for s, cp in c10_ckpts.items():
         F_tr, y_tr, F_te, y_te, _, D = _extract_full_cifar100_features("tiny_dscnn", cp, 8, data_root, device)
@@ -268,7 +285,8 @@ def main() -> None:
     c100_ckpts: Dict[int, Path] = {42: Path(args.ckpt_dscnn_c100_s42)}
     for s in args.extra_seeds:
         c100_ckpts[s] = _train_vision_dscnn_seed(
-            "cifar100", 50, s, args.vision_epochs, data_root, ckpt_dir / f"dscnn_c100_b50_s{s}.pt", device
+            "cifar100", 50, s, args.vision_epochs, data_root, ckpt_dir / f"dscnn_c100_b50_s{s}.pt",
+            device, num_workers=args.num_workers, cudnn_benchmark=cudnn_bench,
         )
     for s, cp in c100_ckpts.items():
         F_tr, y_tr, F_te, y_te, ckpt, D = _extract_full_cifar100_features("tiny_dscnn", cp, 8, data_root, device)

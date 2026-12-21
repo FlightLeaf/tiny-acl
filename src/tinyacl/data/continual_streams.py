@@ -7,7 +7,9 @@ as well as both standard disjoint Class-Incremental Learning (CIL) and Si-Blurry
 from __future__ import annotations
 
 from dataclasses import dataclass
+import os
 from pathlib import Path
+import random
 from typing import Dict, List, Optional, Tuple
 
 import numpy as np
@@ -208,9 +210,94 @@ class ContinualStreamBuilder:
         raise ValueError(f"Unsupported protocol: {self.protocol}. Use 'cil' or 'si_blurry'.")
 
 
-def make_eval_loader(dataset: Dataset, batch_size: int = 128, num_workers: int = 0) -> DataLoader:
-    return DataLoader(dataset, batch_size=batch_size, shuffle=False, num_workers=num_workers, pin_memory=torch.cuda.is_available())
+def _is_in_memory_tensor_dataset(dataset: Dataset) -> bool:
+    """Return True if `dataset` (unwrapping nested `Subset`s) is already an in-memory tensor dataset."""
+    cur: Dataset = dataset
+    while isinstance(cur, Subset):
+        cur = cur.dataset
+    return isinstance(cur, (TensorDataset, SyntheticContinualDataset))
 
 
-def make_train_loader(dataset: Dataset, batch_size: int = 128, num_workers: int = 0) -> DataLoader:
-    return DataLoader(dataset, batch_size=batch_size, shuffle=True, num_workers=num_workers, pin_memory=torch.cuda.is_available())
+def _seed_worker(worker_id: int) -> None:
+    """Deterministically seed NumPy & Python RNGs inside DataLoader worker subprocesses."""
+    del worker_id
+    worker_seed = torch.initial_seed() % (2**32)
+    np.random.seed(worker_seed)
+    random.seed(worker_seed)
+
+
+def resolve_num_workers(
+    dataset: Dataset,
+    num_workers: Optional[int] = None,
+    *,
+    for_training: bool = True,
+) -> int:
+    """Select a safe, high-throughput DataLoader worker count across Linux/Colab and Windows.
+
+    - Explicit `num_workers` (int) or `TINYACL_NUM_WORKERS` env var is always respected.
+    - CPU-only runs, in-memory tensor datasets, and tiny datasets (<2,048 samples) stay at `0`.
+    - POSIX (Linux/Colab/AutoDL, fast CoW `fork`) defaults to `min(4, cpu_count)` when
+      `cpu_count >= 2` (yielding 2 on 2-vCPU Colab T4, 4 on Colab L4 / 4+ vCPU hosts).
+    - Windows (`spawn` pickles CIFAR's ~150 MB array per worker, ~15-35s startup) defaults to `0`
+      so local verification/smoke scripts never stall or fail outside `__main__`.
+    """
+    del for_training
+    if num_workers is not None:
+        return max(0, int(num_workers))
+    env_val = os.environ.get("TINYACL_NUM_WORKERS", "").strip()
+    if env_val != "":
+        return max(0, int(env_val))
+    if not torch.cuda.is_available():
+        return 0
+    if os.name == "nt":
+        return 0
+    if _is_in_memory_tensor_dataset(dataset):
+        return 0
+    try:
+        if len(dataset) < 2048:
+            return 0
+    except TypeError:
+        pass
+    cpu_cnt = os.cpu_count() or 1
+    if cpu_cnt <= 1:
+        return 0
+    return min(4, cpu_cnt)
+
+
+def make_eval_loader(
+    dataset: Dataset,
+    batch_size: int = 128,
+    num_workers: Optional[int] = None,
+    persistent_workers: bool = False,
+) -> DataLoader:
+    nw = resolve_num_workers(dataset, num_workers, for_training=False)
+    kwargs: Dict[str, object] = {
+        "batch_size": batch_size,
+        "shuffle": False,
+        "num_workers": nw,
+        "pin_memory": torch.cuda.is_available(),
+    }
+    if nw > 0:
+        kwargs["persistent_workers"] = bool(persistent_workers)
+        kwargs["worker_init_fn"] = _seed_worker
+    return DataLoader(dataset, **kwargs)
+
+
+def make_train_loader(
+    dataset: Dataset,
+    batch_size: int = 128,
+    num_workers: Optional[int] = None,
+    persistent_workers: Optional[bool] = None,
+) -> DataLoader:
+    nw = resolve_num_workers(dataset, num_workers, for_training=True)
+    persist = (nw > 0) if persistent_workers is None else (bool(persistent_workers) and nw > 0)
+    kwargs: Dict[str, object] = {
+        "batch_size": batch_size,
+        "shuffle": True,
+        "num_workers": nw,
+        "pin_memory": torch.cuda.is_available(),
+    }
+    if nw > 0:
+        kwargs["persistent_workers"] = persist
+        kwargs["worker_init_fn"] = _seed_worker
+    return DataLoader(dataset, **kwargs)

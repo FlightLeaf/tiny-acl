@@ -11,15 +11,20 @@ import numpy as np
 import torch
 
 
-def set_seed(seed: int = 42) -> None:
-    """Fix random seeds across Python, NumPy, and PyTorch for reproducibility."""
+def set_seed(seed: int = 42, *, deterministic: bool = True, cudnn_benchmark: bool = False) -> None:
+    """Fix random seeds across Python, NumPy, and PyTorch for reproducibility.
+
+    Defaults to strict cuDNN determinism (`deterministic=True, cudnn_benchmark=False`).
+    Fixed-input-shape GPU training scripts may explicitly pass
+    `deterministic=False, cudnn_benchmark=True` so cuDNN auto-tuning is not overwritten.
+    """
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
-        torch.backends.cudnn.deterministic = True
-        torch.backends.cudnn.benchmark = False
+        torch.backends.cudnn.deterministic = deterministic
+        torch.backends.cudnn.benchmark = cudnn_benchmark
 
 
 def get_device(prefer: str = "auto") -> torch.device:

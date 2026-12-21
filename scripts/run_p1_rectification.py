@@ -108,8 +108,9 @@ def _extract_full_cifar100_features(
 
     def _run_ds(ds):
         xs, ys = [], []
+        non_blocking = device.type == "cuda"
         for xb, yb in make_eval_loader(ds, batch_size=512):
-            xs.append(extractor(xb.to(device)).cpu())
+            xs.append(extractor(xb.to(device, non_blocking=non_blocking)).cpu())
             ys.append(yb)
         return torch.cat(xs, dim=0), torch.cat(ys, dim=0)
 
