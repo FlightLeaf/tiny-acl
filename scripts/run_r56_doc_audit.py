@@ -19,6 +19,7 @@ ACTIVE_FILES = [
     ROOT / "paper_skeleton.md",
     ROOT / "experiment_matrix.md",
     ROOT / "docs/phase3_stage_report.md",
+    ROOT / "docs/phase4_stage_report.md",
     ROOT / "docs/board_f412_results.md",
     ROOT / "docs/contribution_positioning_20261216.md",
     ROOT / "docs/review_audit_ledger.md",

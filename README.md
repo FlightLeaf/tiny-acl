@@ -62,6 +62,7 @@
 | 类别 | 文档路径 | 说明 |
 | :--- | :--- | :--- |
 | **★ 现行自动图表真源（Active SSOT）** | [`paper_assets/tables/tables_auto.md`](paper_assets/tables/tables_auto.md) & [`paper_assets/`](paper_assets/) | 由 `results_summary/` 全自动生成的 **Fig. 1–7**、**Table 1–8** 与双轨 SRAM 台账 |
+| **★ 第四阶段终版总报告（Phase P4 SSOT）** | [`docs/phase4_stage_report.md`](docs/phase4_stage_report.md) | 第四阶段全闭环验收：`E-1` MV2 3 种子程序化审计、`Gate R56-A/B/C` + `R3-C` 总闭环与投前清单 |
 | **★ 现行综合报告（Active SSOT）** | [`docs/phase3_stage_report.md`](docs/phase3_stage_report.md) | 精简现行真源：覆盖 Fixed-Point Streaming LDA 理论、Gate R56-A/B 实证数据与 Fig.1–7 / Table 1–8 总览 |
 | **★ 现行主目标板报告（Active SSOT）** | [`docs/board_f412_results.md`](docs/board_f412_results.md) & [`docs/logs/ERRATA.md`](docs/logs/ERRATA.md) | `NUCLEO-F412ZG` + `INA219` Stage 1 & 2 硅验证报告、误差预算与独立原始日志勘误 |
 | **★ 跨核对照板报告（Active SSOT）** | [`docs/board_h7a3_results.md`](docs/board_h7a3_results.md) | `NUCLEO-H7A3ZI-Q` 三配置硅验证与 `E8-Val` |
