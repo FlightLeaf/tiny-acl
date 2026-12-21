@@ -194,12 +194,14 @@ def estimate_welford_tinyacl_sram(
     stack_kb: float = DEFAULT_STACK_KB,
     hal_kb: float = DEFAULT_HAL_KB,
 ) -> Tuple[float, float, float]:
-    """Exact C99-aligned SRAM breakdown for TinyACL v3.0 (Chan/Welford PSD + Packed FP32 Cholesky).
+    """Exact C99-aligned SRAM breakdown for TinyACL v3.0 (Chan/Welford PSD + QA-OAS-Cum + Packed FP32 Cholesky).
 
     Matches `sizeof(tinyacl_state_t)` and `sizeof(tinyacl_workspace_t)` in `tinyacl_v3.h`
-    to the exact byte (including 16 B scalar header and 4-byte struct alignment padding):
-      - D=179, K=100, Q15/Q7 -> state = 51,336 B (50.13 KB), workspace = 66,588 B (65.03 KB)
-      - D=192, K=100, Q15/Q7 -> state = 57,472 B (56.12 KB), workspace = 76,416 B (74.62 KB)
+    to the exact byte (including 20 B scalar header with `+4 B sum_delta2` and 4-byte struct padding):
+      - D=179, K=100, Q15/Q7  -> state = 51,340 B (50.14 KB), workspace = 66,588 B (65.03 KB)
+      - D=192, K=100, Q15/Q7  -> state = 57,476 B (56.13 KB), workspace = 76,416 B (74.62 KB)
+      - D=192, K=100, Q15/Q15 -> state = 76,676 B (74.88 KB), workspace = 76,416 B (74.62 KB)
+      - D=192, K=100, Q7/Q7   -> state = 38,948 B (38.04 KB), workspace = 76,416 B (74.62 KB)
 
     Returns:
         (state_kb, workspace_kb, peak_sram_kb) under the unified formula:
@@ -209,8 +211,8 @@ def estimate_welford_tinyacl_sram(
     gb = PRECISION_BYTES[gamma_prec.lower()]
     tri = (feat_dim * (feat_dim + 1)) // 2
 
-    # 16 B header (feat_dim, num_classes, n_total, c_q, scale_S) + packed S + C
-    raw_prefix = 16 + int(round(tri * sb)) + int(round(feat_dim * num_classes * gb))
+    # 20 B header (feat_dim, num_classes, n_total, c_q, scale_S, sum_delta2) + packed S + C
+    raw_prefix = 20 + int(round(tri * sb)) + int(round(feat_dim * num_classes * gb))
     # 4-byte alignment padding before float scale_C[K]
     aligned_prefix = ((raw_prefix + 3) // 4) * 4
     state_bytes = aligned_prefix + num_classes * 12  # scale_C (4K) + counts (4K) + bias (4K)

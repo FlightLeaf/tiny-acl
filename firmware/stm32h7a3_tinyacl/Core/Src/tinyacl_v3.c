@@ -1,8 +1,9 @@
 /*
- * TinyACL v3.0 — Bare-Metal C99 Implementation
+ * TinyACL v3.0 — Bare-Metal C99 Implementation (Gate R56-B / R3-C)
  * Strictly ISO C99, zero heap allocation, hardware FP32 FPU friendly (Cortex-M4F / M7).
- * Supports both Q7 and Q15 per-class prototypes (`TINYACL_PROTO_BITS`) and full
- * Dual-Sector A/B Ping-Pong NOR Flash persistence with zero-W-RAM XIP inference.
+ * Supports Q15/Q7 covariance (`TINYACL_COV_BITS`), Q7/Q15 prototypes (`TINYACL_PROTO_BITS`),
+ * Cumulative Wigner QA-OAS-Cum (`TINYACL_USE_CUM_WIGNER`, +4 B scalar `sum_delta2`), and
+ * tear-safe Dual-Sector A/B Ping-Pong NOR Flash persistence with zero-W-RAM XIP inference.
  */
 
 #include "tinyacl_v3.h"
@@ -14,16 +15,26 @@
 #define TINYACL_Q7_MAX  127.0f
 #define TINYACL_EPS     1.0e-12f
 
+#if TINYACL_COV_BITS == 15
+#define TINYACL_COV_QMAX TINYACL_Q15_MAX
+#else
+#define TINYACL_COV_QMAX TINYACL_Q7_MAX
+#endif
+
 #if TINYACL_PROTO_BITS == 15
 #define TINYACL_PROTO_QMAX TINYACL_Q15_MAX
 #else
 #define TINYACL_PROTO_QMAX TINYACL_Q7_MAX
 #endif
 
+/* Compile-time ISO C99 guard: flash header must stay exactly 32 B (2 x 128-bit H7 flash words) */
+typedef char tinyacl_hdr_size_guard_[(sizeof(tinyacl_flash_header_t) == 32u) ? 1 : -1];
+
 static inline size_t low_idx(uint16_t i, uint16_t j) {
     return ((size_t)i * ((size_t)i + 1u)) / 2u + (size_t)j;
 }
 
+#if (TINYACL_COV_BITS == 15) || (TINYACL_PROTO_BITS == 15)
 static inline int16_t quant_q15(float val, float scale) {
     float q = nearbyintf(val / scale);
     if (q > TINYACL_Q15_MAX) {
@@ -34,8 +45,9 @@ static inline int16_t quant_q15(float val, float scale) {
     }
     return (int16_t)q;
 }
+#endif
 
-#if TINYACL_PROTO_BITS == 7
+#if (TINYACL_COV_BITS == 7) || (TINYACL_PROTO_BITS == 7)
 static inline int8_t quant_q7(float val, float scale) {
     float q = nearbyintf(val / scale);
     if (q > TINYACL_Q7_MAX) {
@@ -58,13 +70,14 @@ int tinyacl_init(tinyacl_state_t *st, uint16_t feat_dim, uint16_t num_classes, f
     st->num_classes = num_classes;
     st->c_q = c_q;
     st->scale_S = 1.0f;
+    st->sum_delta2 = 0.0f;
     for (uint16_t c = 0u; c < num_classes; ++c) {
         st->scale_C[c] = 1.0f;
     }
     return 0;
 }
 
-static void requantize_scatter_q15(tinyacl_state_t *st, const float *L_fp32) {
+static void requantize_scatter(tinyacl_state_t *st, const float *L_fp32) {
     const size_t tri = TINYACL_TRI_LEN(st->feat_dim);
     float max_abs = TINYACL_EPS;
     for (size_t k = 0u; k < tri; ++k) {
@@ -73,11 +86,18 @@ static void requantize_scatter_q15(tinyacl_state_t *st, const float *L_fp32) {
             max_abs = a;
         }
     }
-    const float scale = max_abs / TINYACL_Q15_MAX;
+    const float scale = max_abs / TINYACL_COV_QMAX;
     st->scale_S = scale;
+    st->sum_delta2 += scale * scale;
+#if TINYACL_COV_BITS == 15
     for (size_t k = 0u; k < tri; ++k) {
-        st->S_q15[k] = quant_q15(L_fp32[k], scale);
+        st->S_cov[k] = quant_q15(L_fp32[k], scale);
     }
+#else
+    for (size_t k = 0u; k < tri; ++k) {
+        st->S_cov[k] = quant_q7(L_fp32[k], scale);
+    }
+#endif
 }
 
 static void requantize_class_col(tinyacl_state_t *st, uint16_t c, const float *col_fp32) {
@@ -122,9 +142,9 @@ int tinyacl_update_batch(
     const uint16_t K = st->num_classes;
     const size_t tri = TINYACL_TRI_LEN(D);
 
-    /* 1. Unpack existing Q15 scatter into FP32 workspace */
+    /* 1. Unpack existing Q15/Q7 scatter into FP32 workspace */
     for (size_t k = 0u; k < tri; ++k) {
-        ws->L_packed[k] = (float)st->S_q15[k] * st->scale_S;
+        ws->L_packed[k] = (float)st->S_cov[k] * st->scale_S;
     }
 
     /* 2. Chan/Welford exact PSD scatter accumulation per present class */
@@ -194,7 +214,7 @@ int tinyacl_update_batch(
     }
 
     st->n_total += batch_size;
-    requantize_scatter_q15(st, ws->L_packed);
+    requantize_scatter(st, ws->L_packed);
     return 0;
 }
 
@@ -226,9 +246,9 @@ int tinyacl_update_batch_i8(
     const uint16_t K = st->num_classes;
     const size_t tri = TINYACL_TRI_LEN(D);
 
-    /* 1. Unpack existing Q15 scatter into FP32 workspace */
+    /* 1. Unpack existing Q15/Q7 scatter into FP32 workspace */
     for (size_t k = 0u; k < tri; ++k) {
-        ws->L_packed[k] = (float)st->S_q15[k] * st->scale_S;
+        ws->L_packed[k] = (float)st->S_cov[k] * st->scale_S;
     }
 
     /* 2. Chan/Welford exact PSD scatter accumulation directly from INT8 features */
@@ -300,7 +320,7 @@ int tinyacl_update_batch_i8(
     }
 
     st->n_total += batch_size;
-    requantize_scatter_q15(st, ws->L_packed);
+    requantize_scatter(st, ws->L_packed);
     return 0;
 }
 
@@ -351,9 +371,9 @@ static void load_shrunk_cov(const tinyacl_state_t *st, float *L_out, float alpha
     for (uint16_t i = 0u; i < D; ++i) {
         const size_t row_i = ((size_t)i * ((size_t)i + 1u)) / 2u;
         for (uint16_t j = 0u; j < i; ++j) {
-            L_out[row_i + (size_t)j] = (float)st->S_q15[row_i + (size_t)j] * scale_over_n;
+            L_out[row_i + (size_t)j] = (float)st->S_cov[row_i + (size_t)j] * scale_over_n;
         }
-        L_out[row_i + (size_t)i] = (float)st->S_q15[row_i + (size_t)i] * scale_over_n + alpha;
+        L_out[row_i + (size_t)i] = (float)st->S_cov[row_i + (size_t)i] * scale_over_n + alpha;
     }
 }
 
@@ -380,10 +400,10 @@ int tinyacl_consolidate(
     for (uint16_t i = 0u; i < D; ++i) {
         const size_t row_i = ((size_t)i * ((size_t)i + 1u)) / 2u;
         for (uint16_t j = 0u; j < i; ++j) {
-            double v = (double)st->S_q15[row_i + (size_t)j] * (double)scale_over_n;
+            double v = (double)st->S_cov[row_i + (size_t)j] * (double)scale_over_n;
             tr_s2 += 2.0 * v * v;
         }
-        double d = (double)st->S_q15[row_i + (size_t)i] * (double)scale_over_n;
+        double d = (double)st->S_cov[row_i + (size_t)i] * (double)scale_over_n;
         tr_s += d;
         tr_s2 += d * d;
     }
@@ -411,7 +431,11 @@ int tinyacl_consolidate(
         rho = 0.999;
     }
     const float alpha_oas = (float)((rho / (1.0 - rho)) * (tr_s / dp));
+#if TINYACL_USE_CUM_WIGNER
+    const float alpha_quant = st->c_q * sqrtf(p / 3.0f) * (sqrtf(st->sum_delta2) / n_f);
+#else
     const float alpha_quant = st->c_q * sqrtf(p / 3.0f) * scale_over_n;
+#endif
     const float alpha_eff = alpha_oas + alpha_quant;
 
     /* 3. Load S + alpha_eff * I and run in-place packed FP32 Cholesky */
@@ -589,7 +613,7 @@ int tinyacl_flash_verify_slot(
     if (hdr.magic != TINYACL_FLASH_MAGIC ||
         hdr.commit_magic != TINYACL_COMMIT_MAGIC ||
         hdr.state_bytes != (uint32_t)sizeof(tinyacl_state_t) ||
-        hdr.proto_bits != (uint32_t)TINYACL_PROTO_BITS ||
+        hdr.format_bits != (uint32_t)TINYACL_FORMAT_TAG ||
         hdr.generation == 0u) {
         return 0;
     }
@@ -802,7 +826,7 @@ int tinyacl_flash_consolidate_and_commit(
     hdr.state_crc32 = tinyacl_crc32(st_xip, hdr.state_bytes);
     hdr.w_crc32 = tinyacl_crc32(w_xip, hdr.w_bytes);
     hdr.commit_magic = TINYACL_COMMIT_MAGIC;
-    hdr.proto_bits = (uint32_t)TINYACL_PROTO_BITS;
+    hdr.format_bits = (uint32_t)TINYACL_FORMAT_TAG;
 
     /* 6. Atomic commit: program 32-byte header LAST */
     if (hal->program(target_slot, 0u, &hdr, (uint32_t)sizeof(hdr), hal->hal_ctx) != 0) {
@@ -838,7 +862,7 @@ void tinyacl_make_flash_header(
     hdr_out->state_crc32 = tinyacl_crc32(st, sizeof(tinyacl_state_t));
     hdr_out->w_crc32 = 0u;
     hdr_out->commit_magic = TINYACL_COMMIT_MAGIC;
-    hdr_out->proto_bits = (uint32_t)TINYACL_PROTO_BITS;
+    hdr_out->format_bits = (uint32_t)TINYACL_FORMAT_TAG;
 }
 
 int tinyacl_verify_flash_record(

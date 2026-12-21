@@ -1,7 +1,10 @@
-"""Export TinyACL v3.0 (Chan/Welford PSD Q15/Q7 + Wigner QA-OAS) C99 Golden Vectors.
+"""Export TinyACL v3.0 (Chan/Welford PSD Q15/Q7 + QA-OAS-Cum / Single-Shot) C99 Golden Vectors.
 
-Generates `firmware/tinyacl_mcu/tinyacl_v3_golden.h` so `test_host_bitexact.c` (and later
-STM32F412ZG / STM32H7A3 firmware) can verify bit-exact numerical agreement against PyTorch.
+Generates independent golden headers (`d179_q7`, `d192_q7`, `d192_q15`, `d192_q7q7`) so
+`test_host_bitexact.c` and STM32F412ZG / STM32H7A3 firmware verify bit-exact numerical agreement
+against PyTorch across all covariance bit-widths (`TINYACL_COV_BITS` in {7, 15}), prototype
+bit-widths (`TINYACL_PROTO_BITS` in {7, 15}), and cumulative vs single-shot Wigner bounds
+(`TINYACL_USE_CUM_WIGNER` in {1, 0}).
 """
 
 from __future__ import annotations
@@ -51,17 +54,22 @@ def run_pytorch_reference_and_export(
     num_tasks: int = 4,
     samples_per_task: int = 48,
     num_test: int = 32,
-    c_q: float = 2.0,
+    c_q: float = 1.0,
+    cov_bits: int = 15,
     proto_bits: int = 7,
+    use_cum_wigner: int = 1,
     seed: int = 42,
 ) -> dict:
-    """Run exact Chan/Welford PSD Q15/Q7 + Wigner QA-OAS reference in PyTorch and emit C99 header.
+    """Run exact Chan/Welford PSD + QA-OAS(-Cum) reference in PyTorch and emit C99 header.
 
     Uses realistic anisotropic L2-normalized features with BOTH disjoint new classes AND
     reappearing classes across tasks so both single-task and cross-batch Chan merge paths are tested!
     """
+    assert cov_bits in (7, 15), f"Unsupported cov_bits={cov_bits}"
+    assert proto_bits in (7, 15), f"Unsupported proto_bits={proto_bits}"
+    assert use_cum_wigner in (0, 1), f"Unsupported use_cum_wigner={use_cum_wigner}"
+
     rng = np.random.default_rng(seed)
-    # Construct anisotropic class prototypes + correlated noise (mirrors frozen INT8 MCU features)
     proj = rng.normal(0.0, 1.0, size=(feat_dim, feat_dim)).astype(np.float32)
     eigs = np.geomspace(1.0, 0.02, num=feat_dim).astype(np.float32)
     aniso = (proj * eigs[None, :]) / math.sqrt(feat_dim)
@@ -72,7 +80,6 @@ def run_pytorch_reference_and_export(
     seen_list: List[int] = []
 
     for t in range(num_tasks):
-        # Mix new classes + previously seen classes (exercises BOTH fresh & merge Chan paths!)
         new_cls = list(range(t * 10, min((t + 1) * 10, num_classes)))
         active_cls = new_cls + (seen_list[:5] if seen_list else [])
         seen_list.extend(new_cls)
@@ -87,7 +94,6 @@ def run_pytorch_reference_and_export(
         task_feats.append(torch.from_numpy(np.stack(xs, axis=0)))
         task_labels.append(torch.tensor(ys, dtype=torch.long))
 
-    # Test features sampled from seen classes
     test_xs = []
     for i in range(num_test):
         c = seen_list[i % len(seen_list)]
@@ -99,10 +105,15 @@ def run_pytorch_reference_and_export(
     # --- Exact PyTorch Reference (mirrors tinyacl_v3.c 1-to-1) ---
     D = feat_dim
     K = num_classes
+    cov_prec = "q15" if cov_bits == 15 else "q7_global"
+    cov_qmax = 32767.0 if cov_bits == 15 else 127.0
+    gamma_prec = "q15" if proto_bits == 15 else "q7"
+
     A = torch.zeros(D, D, dtype=torch.float32)
     C = torch.zeros(D, K, dtype=torch.float32)
     counts = torch.zeros(K, dtype=torch.float32)
     N_total = 0.0
+    sum_delta2 = 0.0
 
     for zf, yf in zip(task_feats, task_labels):
         Y = torch.zeros(zf.shape[0], K, dtype=torch.float32)
@@ -122,8 +133,10 @@ def run_pytorch_reference_and_export(
                 diff = mean_batch - mu_old
                 delta_S = delta_S + (n_old * m_c / (n_old + m_c)) * torch.outer(diff, diff)
 
-        A = quantize_tensor_fixed_point(A + delta_S, precision="q15")
-        gamma_prec = "q15" if proto_bits == 15 else "q7"
+        A_pre = A + delta_S
+        scale_t = float(A_pre.abs().max().clamp(min=1e-12).item()) / cov_qmax
+        sum_delta2 += scale_t * scale_t
+        A = quantize_tensor_fixed_point(A_pre, precision=cov_prec)
         C = quantize_tensor_fixed_point(C + zf.T @ Y, precision=gamma_prec, block_dim=0)
         counts = counts + Y.sum(dim=0)
         N_total += float(zf.shape[0])
@@ -138,8 +151,11 @@ def run_pytorch_reference_and_export(
     rho = min(max(num / den, 0.0), 0.999)
     alpha_oas = (rho / (1.0 - rho)) * (tr_s / p)
 
-    scale_S = float(A_sym.abs().max().clamp(min=1e-12).item()) / 32767.0
-    alpha_quant = c_q * math.sqrt(p / 3.0) * (scale_S / N_total)
+    if use_cum_wigner == 1:
+        alpha_quant = c_q * math.sqrt(p / 3.0) * (math.sqrt(sum_delta2) / N_total)
+    else:
+        scale_S = float(A_sym.abs().max().clamp(min=1e-12).item()) / cov_qmax
+        alpha_quant = c_q * math.sqrt(p / 3.0) * (scale_S / N_total)
     alpha_eff = alpha_oas + alpha_quant
 
     reg_mat = S + alpha_eff * torch.eye(D, dtype=torch.float32)
@@ -148,18 +164,17 @@ def run_pytorch_reference_and_export(
     seen_c = counts > 0
     mu_cls = torch.zeros_like(C)
     mu_cls[:, seen_c] = C[:, seen_c] / counts[seen_c].unsqueeze(0)
-    W = torch.cholesky_solve(mu_cls, L)          # [D, K]
-    bias = -0.5 * (mu_cls * W).sum(dim=0)        # [K]
+    W = torch.cholesky_solve(mu_cls, L)
+    bias = -0.5 * (mu_cls * W).sum(dim=0)
 
-    logits = test_feats @ W + bias.unsqueeze(0)  # [N_test, K]
+    logits = test_feats @ W + bias.unsqueeze(0)
     logits = logits.masked_fill((~seen_c).unsqueeze(0), -1.0e9)
 
-    # Emit C99 golden header
     out_path.parent.mkdir(parents=True, exist_ok=True)
     all_tr_f = torch.cat(task_feats, dim=0).numpy().astype(np.float32)
     all_tr_y = torch.cat(task_labels, dim=0).numpy().astype(np.int32)
     task_sizes = np.array([int(x.shape[0]) for x in task_feats], dtype=np.uint32)
-    w_cols = W.T.contiguous().numpy().astype(np.float32)  # [K, D] column-major per class
+    w_cols = W.T.contiguous().numpy().astype(np.float32)
 
     header_lines = [
         "/* Auto-generated by scripts/export_v3_golden.py for Host Gate G4 & STM32 verification. */",
@@ -170,7 +185,9 @@ def run_pytorch_reference_and_export(
         "",
         f"#define TINYACL_GOLDEN_D          ({D}u)",
         f"#define TINYACL_GOLDEN_K          ({K}u)",
+        f"#define TINYACL_GOLDEN_COV_BITS   ({cov_bits}u)",
         f"#define TINYACL_GOLDEN_PROTO_BITS ({proto_bits}u)",
+        f"#define TINYACL_GOLDEN_USE_CUM    ({use_cum_wigner}u)",
         f"#define TINYACL_GOLDEN_CQ         ({c_q:.6e}f)",
         f"#define TINYACL_GOLDEN_NUM_TASKS  ({num_tasks}u)",
         f"#define TINYACL_GOLDEN_NUM_TEST   ({num_test}u)",
@@ -191,6 +208,10 @@ def run_pytorch_reference_and_export(
         "out_path": str(out_path),
         "D": D,
         "K": K,
+        "cov_bits": cov_bits,
+        "proto_bits": proto_bits,
+        "use_cum_wigner": use_cum_wigner,
+        "c_q": c_q,
         "alpha_oas": alpha_oas,
         "alpha_quant": alpha_quant,
         "alpha_eff": alpha_eff,
@@ -205,8 +226,10 @@ def main() -> None:
     parser.add_argument("--num-tasks", type=int, default=4)
     parser.add_argument("--samples-per-task", type=int, default=48)
     parser.add_argument("--num-test", type=int, default=32)
-    parser.add_argument("--cq", type=float, default=2.0)
+    parser.add_argument("--cq", type=float, default=1.0)
+    parser.add_argument("--cov-bits", type=int, default=15, choices=[7, 15])
     parser.add_argument("--proto-bits", type=int, default=7, choices=[7, 15])
+    parser.add_argument("--use-cum", type=int, default=1, choices=[0, 1])
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
 
@@ -218,7 +241,9 @@ def main() -> None:
         samples_per_task=args.samples_per_task,
         num_test=args.num_test,
         c_q=args.cq,
+        cov_bits=args.cov_bits,
         proto_bits=args.proto_bits,
+        use_cum_wigner=args.use_cum,
         seed=args.seed,
     )
     print("[export_v3_golden] Exported:", info)

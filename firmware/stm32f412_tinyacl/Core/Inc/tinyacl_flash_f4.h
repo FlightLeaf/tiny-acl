@@ -8,9 +8,9 @@
  *     Sectors 10..11 (0x080C0000 - 0x080FFFFF, 256 KB): Slot 1 (Bank B)
  *
  *   32-bit word programming (FLASH_TYPEPROGRAM_WORD, FLASH_VOLTAGE_RANGE_3 at 3.3 V).
- *   For D=179 Q15/Q7 (122,976 B < 128 KB), only 1 x 128 KB sector per slot is erased
- *   (Sector 8 / Sector 10). For D=192 Q15/Q7 (134,304 B) and D=192 Q15/Q15 (153,504 B),
- *   2 x 128 KB sectors per slot are erased (Sectors 8..9 / 10..11).
+ *   For D=179 Q15/Q7 (122,976 B < 128 KB) and D=192 Q7/Q7 (115,792 B < 128 KB), only
+ *   1 x 128 KB sector per slot is erased (Sector 8 / Sector 10). For D=192 Q15/Q7
+ *   (134,320 B) and D=192 Q15/Q15 (153,520 B), 2 x 128 KB sectors per slot are erased.
  *   Flushes STM32F4 Flash ART Data Cache after every erase/program for coherent XIP reads.
  */
 #ifndef TINYACL_FLASH_F4_H
@@ -29,8 +29,9 @@ extern "C" {
 #define TINYACL_F4_SLOT_A_ADDR    (0x08080000UL)
 #define TINYACL_F4_SLOT_B_ADDR    (0x080C0000UL)
 
-/* Compact 1-sector erase for D=179 Q15/Q7 (122,976 B < 128 KB); 2 sectors for D=192 (134-154 KB) */
-#if (TINYACL_MAX_D <= 179u) && (TINYACL_PROTO_BITS == 7)
+/* Compact 1-sector erase (128 KB) for D=179 Q15/Q7 (122,976 B) and D=192 Q7/Q7 (115,792 B);
+ * 2 sectors (256 KB) for D=192 Q15/Q7 (134,320 B) and D=192 Q15/Q15 (153,520 B). */
+#if ((TINYACL_MAX_D <= 179u) && (TINYACL_PROTO_BITS == 7)) || ((TINYACL_COV_BITS == 7) && (TINYACL_PROTO_BITS == 7))
 #define TINYACL_F4_SLOT_SECTORS   (1u)
 #else
 #define TINYACL_F4_SLOT_SECTORS   (2u)

@@ -117,7 +117,7 @@ static void tinyacl_run_once_with_leds(void)
          (unsigned long)g_flash_h7_ctx.last_hal_error);
 
   int rc_e8 = 0;
-#if defined(TINYACL_ENABLE_E8_REAL_STREAM) && (TINYACL_MAX_D == 179) && (TINYACL_PROTO_BITS == 7)
+#if defined(TINYACL_ENABLE_E8_REAL_STREAM) && (TINYACL_MAX_D == 179) && (TINYACL_COV_BITS == 15) && (TINYACL_PROTO_BITS == 7)
   tinyacl_flash_h7_reset_stats(&g_flash_h7_ctx);
   tinyacl_e8_result_t e8_res;
   rc_e8 = tinyacl_run_e8_real_stream(

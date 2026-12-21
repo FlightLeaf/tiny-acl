@@ -30,6 +30,16 @@
 #if TINYACL_GOLDEN_PROTO_BITS != TINYACL_PROTO_BITS
 #error "TINYACL_GOLDEN_PROTO_BITS mismatches TINYACL_PROTO_BITS! Bind the matching golden header."
 #endif
+#ifdef TINYACL_GOLDEN_COV_BITS
+#if TINYACL_GOLDEN_COV_BITS != TINYACL_COV_BITS
+#error "TINYACL_GOLDEN_COV_BITS mismatches TINYACL_COV_BITS! Bind the matching golden header."
+#endif
+#endif
+#ifdef TINYACL_GOLDEN_USE_CUM
+#if TINYACL_GOLDEN_USE_CUM != TINYACL_USE_CUM_WIGNER
+#error "TINYACL_GOLDEN_USE_CUM mismatches TINYACL_USE_CUM_WIGNER! Bind the matching golden header."
+#endif
+#endif
 
 /* Static MCU SRAM allocation (zero heap / zero malloc / ZERO W RAM buffer!) */
 static tinyacl_state_t     g_state;
@@ -43,11 +53,12 @@ int main(void) {
     const uint16_t K = TINYACL_GOLDEN_K;
 
     printf("================ [Host Gate G4: TinyACL v3.0 C99 Verification] ================\n");
-    printf("Config: MAX_D=%u, MAX_K=%u, PROTO_BITS=%d (Q15_S + Q%d_C) | Active: D=%u, K=%u | Golden: %s (D=%u, Q%u)\n",
+    printf("Config: MAX_D=%u, MAX_K=%u, COV_BITS=%d, PROTO_BITS=%d (Q%d_S + Q%d_C), CUM=%d | Active: D=%u, K=%u | Golden: %s\n",
            (unsigned)TINYACL_MAX_D, (unsigned)TINYACL_MAX_K,
-           (int)TINYACL_PROTO_BITS, (int)TINYACL_PROTO_BITS,
-           (unsigned)D, (unsigned)K,
-           TINYACL_GOLDEN_HEADER, (unsigned)TINYACL_GOLDEN_D, (unsigned)TINYACL_GOLDEN_PROTO_BITS);
+           (int)TINYACL_COV_BITS, (int)TINYACL_PROTO_BITS,
+           (int)TINYACL_COV_BITS, (int)TINYACL_PROTO_BITS,
+           (int)TINYACL_USE_CUM_WIGNER,
+           (unsigned)D, (unsigned)K, TINYACL_GOLDEN_HEADER);
     printf("Static SRAM Audit (ZERO malloc, ZERO W RAM buffer):\n");
     printf("  sizeof(tinyacl_state_t)     = %7zu B (%.2f KB) [Persistent]\n",
            sizeof(tinyacl_state_t), (double)sizeof(tinyacl_state_t) / 1024.0);

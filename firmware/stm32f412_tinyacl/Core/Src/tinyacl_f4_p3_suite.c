@@ -91,8 +91,9 @@ int tinyacl_f4_run_e7_energy_suite(
     p3_log(print_fn, "\r\n================ [E7 INA219 7-Window Energy Suite (F412ZG @ %lu MHz)] ================\r\n",
            (unsigned long)(cpu_hz / 1000000u));
     p3_log(print_fn, "Trigger GPIO: PD14 (Arduino D10, CN7-16, ALL LEDs OFF) | HIGH=Active Window, LOW=2000ms Quiet Gap\r\n");
-    p3_log(print_fn, "Config: D=%u, K=%u, Q15_S + Q%d_C, Flash_XIP (0 B W-RAM)\r\n",
-           (unsigned)D, (unsigned)K, (int)TINYACL_PROTO_BITS);
+    p3_log(print_fn, "Config: D=%u, K=%u, Q%d_S + Q%d_C (CUM=%d), Flash_XIP (0 B W-RAM)\r\n",
+           (unsigned)D, (unsigned)K, (int)TINYACL_COV_BITS, (int)TINYACL_PROTO_BITS,
+           (int)TINYACL_USE_CUM_WIGNER);
 
     /* Initial 2 s quiet guard */
     p3_quiet_gap(gpio_trigger_fn, 2000u);
@@ -574,8 +575,8 @@ int tinyacl_f4_run_stage2_e2e_energy(
 
     p3_log(print_fn, "\r\n================ [Stage 2 E7-E2E: 5-Window End-to-End INA219 Suite (F412ZG @ %lu MHz)] ================\r\n",
            (unsigned long)(cpu_hz / 1000000u));
-    p3_log(print_fn, "Trigger GPIO: PD14 (D10, ALL LEDs OFF) | Backbone=Tiny-DSCNN INT8 (30 KB Arena Overlay) | Head=Q15/Q%d XIP\r\n",
-           (int)TINYACL_PROTO_BITS);
+    p3_log(print_fn, "Trigger GPIO: PD14 (D10, ALL LEDs OFF) | Backbone=Tiny-DSCNN INT8 (30 KB Arena Overlay) | Head=Q%d/Q%d XIP (CUM=%d)\r\n",
+           (int)TINYACL_COV_BITS, (int)TINYACL_PROTO_BITS, (int)TINYACL_USE_CUM_WIGNER);
 
     p3_quiet_gap(gpio_trigger_fn, 2000u);
 

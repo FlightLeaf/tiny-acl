@@ -1,15 +1,17 @@
 /*
- * TinyACL v3.0 — Bare-Metal C99 Second-Order Analytic Continual Learning Engine
+ * TinyACL v3.0 — Bare-Metal C99 Fixed-Point Streaming LDA Engine (Gate R56-B / R3-C)
  * Target: Sub-256 KB SRAM Microcontrollers (STM32F412ZG Cortex-M4F / STM32H7A3 Cortex-M7)
  *
  * Key design properties:
  *   - ZERO dynamic memory allocation (no malloc/free/calloc).
- *   - Native-dimension Chan/Welford PSD Q15 lower-triangular scatter accumulator (no RP expansion).
+ *   - Native-dimension Chan/Welford PSD packed lower-triangular scatter accumulator (no RP expansion).
+ *   - Configurable covariance precision via TINYACL_COV_BITS (15 = Q15 default, 7 = Q7 half-SRAM <128 KB).
  *   - Configurable per-class prototype precision via TINYACL_PROTO_BITS (7 = Q7, 15 = Q15).
- *   - Closed-form Wigner Quantization-Aware OAS shrinkage (QA-OAS, fixed c_q = 2.0f).
+ *   - Closed-form Cumulative Wigner Quantization-Aware OAS shrinkage (QA-OAS-Cum, +4 B scalar
+ *     `sum_delta2`, parameter-free c_q' = 1.0f default; toggleable via TINYACL_USE_CUM_WIGNER).
  *   - Packed lower-triangular in-place FP32 FPU Cholesky (65-75 KB workspace, overlays forward Arena).
  *   - Dual-Sector A/B Ping-Pong NOR Flash persistence with streaming W write, XIP readback,
- *     atomic commit magic, CRC32 integrity verification, and power-loss rollback recovery.
+ *     atomic commit magic, CRC32 integrity verification, and tear-safe A/B rollback recovery.
  */
 
 #ifndef TINYACL_V3_H
@@ -31,6 +33,15 @@ extern "C" {
 #define TINYACL_MAX_K 100u
 #endif
 
+/* Covariance scatter quantization bit-width: 15 (Q15, default) or 7 (Q7, half-SRAM <128 KB mode) */
+#ifndef TINYACL_COV_BITS
+#define TINYACL_COV_BITS 15
+#endif
+
+#if (TINYACL_COV_BITS != 7) && (TINYACL_COV_BITS != 15)
+#error "TINYACL_COV_BITS must be either 7 (Q7) or 15 (Q15)"
+#endif
+
 /* Prototype quantization bit-width: 7 (Q7, compact) or 15 (Q15, lossless zero-overlap) */
 #ifndef TINYACL_PROTO_BITS
 #define TINYACL_PROTO_BITS 7
@@ -40,25 +51,44 @@ extern "C" {
 #error "TINYACL_PROTO_BITS must be either 7 (Q7) or 15 (Q15)"
 #endif
 
+/* Cumulative Wigner requantization floor (1 = QA-OAS-Cum [+4 B sum_delta2, default]; 0 = legacy single-shot) */
+#ifndef TINYACL_USE_CUM_WIGNER
+#define TINYACL_USE_CUM_WIGNER 1
+#endif
+
+#if (TINYACL_USE_CUM_WIGNER != 0) && (TINYACL_USE_CUM_WIGNER != 1)
+#error "TINYACL_USE_CUM_WIGNER must be either 0 (single-shot) or 1 (cumulative)"
+#endif
+
 #define TINYACL_TRI_LEN(d)      (((size_t)(d) * ((size_t)(d) + 1u)) / 2u)
 #define TINYACL_MAX_TRI         TINYACL_TRI_LEN(TINYACL_MAX_D)
 #define TINYACL_ALIGN16(n)      (((size_t)(n) + 15u) & ~((size_t)15u))
 
 #define TINYACL_FLASH_MAGIC     0x54414333u /* 'TAC3' */
 #define TINYACL_COMMIT_MAGIC    0x434F4D54u /* 'COMT' — written atomically LAST */
+#define TINYACL_FORMAT_TAG      ((((uint32_t)TINYACL_COV_BITS) << 16) | \
+                                 (((uint32_t)TINYACL_USE_CUM_WIGNER) << 8) | \
+                                 ((uint32_t)TINYACL_PROTO_BITS))
 
-/* Persistent MCU SRAM state:
- *   D=179, K=100, Q15/Q7  -> 51,336 B (50.13 KB)
- *   D=192, K=100, Q15/Q7  -> 57,472 B (56.12 KB)
- *   D=192, K=100, Q15/Q15 -> 76,672 B (74.88 KB)
+/* Persistent MCU SRAM state (+4 B `sum_delta2` scalar for QA-OAS-Cum):
+ *   D=179, K=100, Q15/Q7  -> 51,340 B (50.14 KB)
+ *   D=192, K=100, Q15/Q7  -> 57,476 B (56.13 KB)
+ *   D=192, K=100, Q15/Q15 -> 76,676 B (74.88 KB)
+ *   D=192, K=100, Q7/Q7   -> 38,948 B (38.04 KB; <128 KB total peak SRAM, single 128 KB Flash sector)
+ *   D=179, K=100, Q7/Q7   -> 35,232 B (34.41 KB)
  */
 typedef struct {
     uint16_t feat_dim;
     uint16_t num_classes;
     uint32_t n_total;
-    float    c_q;                            /* Wigner quantization floor multiplier (default 2.0f) */
-    float    scale_S;                        /* Global Q15 dequant scale for S_q15 */
-    int16_t  S_q15[TINYACL_MAX_TRI];         /* Packed lower-triangular within-class scatter (Q15) */
+    float    c_q;                            /* Wigner multiplier (1.0f for Cum default, 2.0f for legacy single-shot) */
+    float    scale_S;                        /* Latest global Q15/Q7 dequant scale (Delta_{S,t}) for S_cov */
+    float    sum_delta2;                     /* (+4 B) Cumulative sum_t Delta_{S,t}^2 for QA-OAS-Cum */
+#if TINYACL_COV_BITS == 15
+    int16_t  S_cov[TINYACL_MAX_TRI];         /* Packed lower-triangular within-class scatter (Q15) */
+#else
+    int8_t   S_cov[TINYACL_MAX_TRI];         /* Packed lower-triangular within-class scatter (Q7, half-SRAM) */
+#endif
 #if TINYACL_PROTO_BITS == 15
     int16_t  C_proto[TINYACL_MAX_K * TINYACL_MAX_D]; /* Column-major per-class prototype sums (Q15) */
 #else
@@ -99,7 +129,7 @@ typedef struct {
     uint32_t state_crc32;    /* CRC32 of Flash-resident tinyacl_state_t */
     uint32_t w_crc32;        /* CRC32 of Flash-resident W_cols */
     uint32_t commit_magic;   /* TINYACL_COMMIT_MAGIC — guards against torn writes */
-    uint32_t proto_bits;     /* TINYACL_PROTO_BITS (7 or 15) */
+    uint32_t format_bits;    /* TINYACL_FORMAT_TAG: (COV_BITS<<16) | (USE_CUM<<8) | PROTO_BITS */
 } tinyacl_flash_header_t;
 
 /* Portable NOR Flash HAL (implemented by tinyacl_flash_sim.c on Host, tinyacl_flash_h7.c on H7A3,
@@ -125,7 +155,7 @@ typedef void (*tinyacl_emit_col_fn)(
 /* Initialize persistent state (zeroes all buffers; no heap allocation). */
 int tinyacl_init(tinyacl_state_t *st, uint16_t feat_dim, uint16_t num_classes, float c_q);
 
-/* Exact Chan/Welford PSD batch update: updates S_q15, C_proto, counts, n_total in-place. */
+/* Exact Chan/Welford PSD batch update: updates S_cov, sum_delta2, C_proto, counts, n_total in-place. */
 int tinyacl_update_batch(
     tinyacl_state_t *st,
     tinyacl_workspace_t *ws,
@@ -154,8 +184,9 @@ int tinyacl_update_batch_i8(
 );
 
 /* End-of-task consolidation:
- *   1. Computes exact OAS shrinkage + Wigner Q15 quantization noise floor (QA-OAS).
- *   2. Performs in-place packed FP32 Cholesky on (S + alpha_eff * I) in `ws->L_packed`.
+ *   1. Computes exact OAS shrinkage + Wigner quantization noise floor (QA-OAS-Cum or single-shot).
+ *   2. Performs in-place packed FP32 Cholesky on (Sigma_b + alpha_eff * I) in `ws->L_packed`
+ *      with an 8-step bounded geometric jitter retry fallback (never mutates persistent state).
  *   3. Streams each seen class column w_c and exact LDA bias b_c = -0.5 * mu_c^T w_c to `emit_cb`.
  */
 int tinyacl_consolidate(
@@ -199,7 +230,7 @@ int tinyacl_flash_verify_slot(
     tinyacl_flash_header_t *hdr_out
 );
 
-/* Recover the latest valid committed slot after boot / power-loss (automatic A/B rollback).
+/* Recover the latest valid committed slot after boot / reset (tear-safe automatic A/B rollback).
  * Copies state into `st_out` (if non-NULL) and sets `w_xip_out` to the Flash XIP W pointer.
  * Returns 0 on success, -1 if neither slot holds a valid committed record. */
 int tinyacl_flash_recover(
@@ -210,7 +241,7 @@ int tinyacl_flash_recover(
     const float **w_xip_out
 );
 
-/* End-to-end zero-W-RAM consolidation + atomic Dual-Sector A/B Ping-Pong Flash commit:
+/* End-to-end zero-W-RAM consolidation + tear-safe Dual-Sector A/B Ping-Pong Flash commit:
  *   1. Selects inactive Ping-Pong slot and erases it.
  *   2. Runs `tinyacl_consolidate`, streaming each column w_c directly to Flash (0 B W RAM!).
  *   3. Programs persistent `tinyacl_state_t` to Flash.

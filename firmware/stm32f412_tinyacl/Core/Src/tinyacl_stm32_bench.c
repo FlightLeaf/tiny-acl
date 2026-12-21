@@ -19,6 +19,16 @@
 #if TINYACL_GOLDEN_PROTO_BITS != TINYACL_PROTO_BITS
 #error "TINYACL_GOLDEN_PROTO_BITS mismatches TINYACL_PROTO_BITS!"
 #endif
+#ifdef TINYACL_GOLDEN_COV_BITS
+#if TINYACL_GOLDEN_COV_BITS != TINYACL_COV_BITS
+#error "TINYACL_GOLDEN_COV_BITS mismatches TINYACL_COV_BITS!"
+#endif
+#endif
+#ifdef TINYACL_GOLDEN_USE_CUM
+#if TINYACL_GOLDEN_USE_CUM != TINYACL_USE_CUM_WIGNER
+#error "TINYACL_GOLDEN_USE_CUM mismatches TINYACL_USE_CUM_WIGNER!"
+#endif
+#endif
 #if TINYACL_GOLDEN_D > TINYACL_MAX_D || TINYACL_GOLDEN_K > TINYACL_MAX_K
 #error "Golden dimensions exceed compile-time TINYACL_MAX_D / TINYACL_MAX_K!"
 #endif
@@ -184,8 +194,10 @@ int tinyacl_run_stm32_benchmark(
 #endif
 
     bench_log(print_fn, "\r\n================ [TinyACL v3.0 STM32 Bare-Metal Benchmark (P2)] ================\r\n");
-    bench_log(print_fn, "CPU_HZ=%lu | D=%u | K=%u | Q15_S + Q%d_C + FP32_FPU + QA-OAS | W_mode=%s\r\n",
-              (unsigned long)cpu_hz, (unsigned)D, (unsigned)K, (int)TINYACL_PROTO_BITS,
+    bench_log(print_fn, "CPU_HZ=%lu | D=%u | K=%u | Q%d_S + Q%d_C + FP32_FPU + %s | W_mode=%s\r\n",
+              (unsigned long)cpu_hz, (unsigned)D, (unsigned)K,
+              (int)TINYACL_COV_BITS, (int)TINYACL_PROTO_BITS,
+              (TINYACL_USE_CUM_WIGNER == 1) ? "QA-OAS-Cum" : "QA-OAS",
               (flash_hal != NULL) ? "NOR_FLASH_XIP (0 B W RAM)" : "RAM_TEST_BUF");
     bench_log(print_fn, "[E5 SRAM] state=%lu B (%.2f KB) | workspace=%lu B (%.2f KB) | sum=%.2f KB (<256KB: %s)\r\n",
               (unsigned long)res.state_bytes, (double)res.state_bytes / 1024.0,
