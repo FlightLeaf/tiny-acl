@@ -301,3 +301,26 @@ def make_train_loader(
         kwargs["persistent_workers"] = persist
         kwargs["worker_init_fn"] = _seed_worker
     return DataLoader(dataset, **kwargs)
+
+
+def load_deterministic_cifar10(
+    data_root: str | Path = "./base-session/dataset",
+    download: bool = False,
+) -> Tuple[Dataset, Dataset]:
+    """Load CIFAR-10 train/test with deterministic eval transforms (no random augmentation).
+
+    Uses the canonical CIFAR-10 normalization statistics matching `ContinualStreamBuilder`
+    so frozen-backbone feature caches are strictly reproducible across runs.
+    """
+    root = Path(data_root)
+    if download:
+        root.mkdir(parents=True, exist_ok=True)
+    mean, std = (0.4914, 0.4822, 0.4465), (0.2470, 0.2435, 0.2616)
+    eval_tf = T.Compose([T.ToTensor(), T.Normalize(mean, std)])
+    train_ds = torchvision.datasets.CIFAR10(
+        root=str(root), train=True, download=download, transform=eval_tf
+    )
+    test_ds = torchvision.datasets.CIFAR10(
+        root=str(root), train=False, download=download, transform=eval_tf
+    )
+    return train_ds, test_ds
