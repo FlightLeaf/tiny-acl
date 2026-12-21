@@ -29,15 +29,19 @@ for m in ['TinyACL_v3_QA-OAS_Q7Q7','TinyACL_v3_QA-OAS_Q15Q7','TinyACL_v3_QA-OAS_
 ## 步骤 3：复现 Gate R56-B 全部理论、归因与确定性单调性实验（零云 GPU）
 ```powershell
 D:\miniconda3\envs\torch_env\python.exe scripts/run_r56_gate_b_suite.py
+D:\miniconda3\envs\torch_env\python.exe scripts/run_r56_e2_e3_supplements.py
 D:\miniconda3\envs\torch_env\python.exe scripts/run_r56_export_e0c_and_ina_budget.py
+D:\miniconda3\envs\torch_env\python.exe scripts/run_r56_doc_audit.py
 ```
 *预期产出（全部落盘至 `results_summary/`）*：
 - `r56_std_b50_last_paired_significance.csv`（Table 4 全 100 类 `Last` 与 `Novel-50` 双终点配对检验）
-- `r56_fixed_shrink_extended_summary.csv`、`r56_slda_base_cv_summary.csv`、`r56_alpha_magnitude_audit.csv`（9 点扩展扫描、无泄漏 `base-CV` 调优 `Deep SLDA` 与实际 $\alpha$ 量级表）
+- `r56_fixed_shrink_extended_summary.csv`、`r56_slda_base_cv_summary.csv`、`r56_e3_full_base_cv_summary.csv`、`r56_alpha_magnitude_audit.csv`（9 点扩展扫描、全 14 组无泄漏 `base-CV` 调优 `Deep SLDA` 与实际 $\alpha$ 量级表）
+- `r56_e2_small_n_oas_ablation.csv`（小样本 $N\sim D$ 单任务与增量流双分离消融）
 - `r56_a8_spectral_audit.csv`、`r56_a8_microbatch_audit.csv`（A8 1,056 步四路误差分解与累积重量化界验证）
 - `r56_dim_scaling_audit.csv`、`r56_cq_fine_cv.csv`（受控合成 $\sqrt{D}$ 缩放与细网格 LOTO/跨模态 CV）
 - `r56_deterministic_ablation_cond.csv`（单环境 CPU IEEE-754 严格单调性 + 条件数/谱余量分布）
 - `e0c_subtraction_vs_welford_summary.csv`、`r56_ina219_uncertainty_budget.csv`
+- `run_r56_doc_audit.py` 输出：`Red-line hits=0 | Broken links=0`
 
 ## 步骤 4：一键重生成全部论文插图（Fig. 1–7）与 LaTeX 表格（Table 1–8）
 ```powershell

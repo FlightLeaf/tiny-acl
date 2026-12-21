@@ -1,6 +1,6 @@
 # TinyACL v3.0 第五、六轮独立评审综合逐条回复（Author Response — Rounds 5 & 6）
 
-> **回复日期**：2026-12-20  
+> **回复日期**：2026-12-20 ｜ **执行闭环更新**：2026-12-21（**Gate R56-A & Gate R56-B 已全部实证闭环**；作者已确认 **D1–D6** 全部按严谨路线执行，并将 **`QA-OAS-Cum (+4 B)` 合入固件** 与 **`R3-C` (`Q7/Q7` 固件 + WCET)** 升格为必做 P1 硬件闭环；当前正推进补充实验 E-1/E-2/E-3 与硬件 `Gate R56-C + R3-C`）
 > **针对报告**：
 > - 第五轮独立评审：[review_report_round5_20261218.md](review_report_round5_20261218.md)（Phase P3 源码、日志、`.su`/`.map`、表格与统计全面审计）
 > - 第六轮独立评审：[review_report_round6_20261218.md](review_report_round6_20261218.md)（理论推导、归因一致性、数值单调性与硬件测量严谨性审计）

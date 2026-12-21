@@ -1,45 +1,46 @@
-# TinyACL 实验验证矩阵（Experiment Matrix — Round 2 Gate A–D 终版同步）
+# TinyACL 实验验证矩阵（Experiment Matrix — Gate R56-A/B 闭环与 R56-C 硬件深化版）
 
-> **更新日期**：2026-12-15（100% 对齐 `results_summary/`、`paper_assets/tables/tables_auto.md` 与 `docs/board_h7a3_results.md` 唯一事实真源）  
+> **更新日期**：2026-12-21（100% 对齐 `results_summary/`、[`paper_assets/tables/tables_auto.md`](paper_assets/tables/tables_auto.md)、[`docs/phase3_stage_report.md`](docs/phase3_stage_report.md) 与 [`docs/board_f412_results.md`](docs/board_f412_results.md) 唯一事实真源）  
 > **状态总览**：
-> - **Phase 0 & P0（E1 同权重复验 / E0 自动裁决 / 统一口径）**：✅ **100% 完成**
-> - **Phase 1 + P1 + Round 2 Gate B & C（多模态 3 随机类序 + `OAS-only` 消融 + `Deep SLDA` / 量化 `FeCAM-Shared` / MCU 系统基线 / 双轨 SRAM / Table 1–5 & Fig. 1–4）**：✅ **100% 完成**（无剩余云 GPU 算力需求）
-> - **Phase 2 + Round 2 Gate A & D（GCC/Clang 离线 5 目标全复现 + H7A3 三配置真机硅矩阵 + Bank-2 真 Flash XIP + `E8-Val` + 全仓文档 SSOT 统一）**：✅ **100% 完成**
-> - **Phase P3（主目标板 `NUCLEO-F412ZG [DS11139]` + 端到端 `Tiny-DSCNN` 骨干 + `INA219` 物理能耗 + 英文成稿）**：⏳ **待硬件到货启动**
+> - **Phase 0–2 & Round 1–4（E0–E4 全算法基线 / 112 组 Holm 校正 / `Tiny-DSCNN` 3 骨干种子 / Host G4 双编译器 / `H7A3` 3 配置）**：✅ **100% 完成**
+> - **Phase P3 Stage 1 & Stage 2 微基准（主目标 `NUCLEO-F412ZG` 256 KB SRAM1 + `INA219`）**：✅ **已完成**（Stage 1 3 配置 + VCP `E8-Val` + Stage 2 标量 C99 `spectrogram-to-label` 微基准）
+> - **Gate R56-A/B（A8 1,056 步误差分解 + `QA-OAS-Cum` 累积界 + $T=500$ 微批压测 + $\sqrt{D}$ 缩放 + 9 点扫描与全 14 组 `Base-CV` 诚实归因 + 小样本 $N\sim D$ 双分离消融 + 单环境确定性单调性 + Table 4/7/8 修复 + `INA219` 误差预算）**：✅ **全部完成**（E-1 Colab `MV2-Tiny` 3 种子脚本 [`run_r56_e1_mv2_multiseed.py`](scripts/run_r56_e1_mv2_multiseed.py) 已就绪）
+> - **Gate R56-C + R3-C（硬件深化总闭环：VCP 原始语谱图真端到端新词注册与 Zero-20 准确率、`INA219` $n=5$ 重复校准、Stage 2 栈帧 `<1.5 KB` 与 8 KB 水印、F412 板上稠密 `Deep SLDA` 与 `Q7/Q7` + `QA-OAS-Cum` 固件 WCET 实测）**：⏳ **待接板执行**
 
 ---
 
-## 1. 硬件平台分工与双轨 SRAM 核算红线
+## 1. 硬件平台分工与双轨 SRAM 核算口径
 
-> **双轨透明 SRAM 核算（Round 2 R2-B1）**：
-> `Peak SRAM = Persistent_State + max(Forward_Arena, FP32_Cholesky_Workspace) + Stack (8 KB) + HAL (5 KB)`（所有方法均统一假设 Flash-XIP `W`、`0 B` W-RAM）。主表与 Fig. 2/3 报告 **Actual Code Layout**（与 `baselines.py` / C99 `sizeof` 严格一致）；[`tables_auto.md`](paper_assets/tables/tables_auto.md) 同步给出 **Packed Lower-Bound**（若将基线手工重写为打包下三角无常驻逆布局后的理论下界）。
+> **双轨透明 SRAM 核算**：
+> `Peak SRAM = Persistent_State + max(Forward_Arena, FP32_Cholesky_Workspace) + Stack (8 KB) + HAL (5 KB)`（全方法统一假设 Flash-XIP `W`、`0 B` W-RAM）。主表与 Fig. 2/3 报告 **Actual Code Layout**，[`tables_auto.md`](paper_assets/tables/tables_auto.md) 同步列出 **Packed Lower-Bound**。
 
-| 角色 | 硬件规格 | 核心职责 | 硬件红线 / Flash 方案 |
+| 角色 | 硬件规格 | 核心职责 | 关键约束与状态 |
 | :--- | :--- | :--- | :--- |
-| **GPU 仿真与训练端** | 本地 CUDA GPU / AutoDL Tesla T4 / PC RTX 5070 Ti | E0–E4 预训练、多类序基线、消融实验与黄金向量导出（✅ **已全部跑完，云 GPU 可释放**） | 全部精简汇总入 `results_summary/`，Git 可直接复现全套图表 |
-| **跨核对照 MCU（已有，已实测 3 配置）** | **ST NUCLEO-H7A3ZI-Q**（`STM32H7A3ZIT6Q`, Rev Z, Cortex-M7 @ 280 MHz, 1.4 MB 多 bank SRAM, 2 MB 双 Bank Flash, SMPS） | ✅ 已完成 `D=179 Q15/Q7`、`D=192 Q15/Q7`、`D=192 Q15/Q15` 全三配置真机硅验证、Bank-2 真 Flash XIP（192 KB 槽位）与 `E8-Val` 真实 10 任务头端校验 | 强制保留 `PWR_DIRECT_SMPS_SUPPLY`；MPU Region 1 覆盖 Bank 2 Non-Cacheable |
-| **主目标 MCU（物理 ≤256 KB，Phase P3 待到货）** | **ST NUCLEO-F412ZG**（`STM32F412ZGT6`, Cortex-M4F @ 100 MHz, FPv4-SP, **256 KB 连续 SRAM1 无 CCM**, 1 MB Flash [ST **DS11139** / RM0402] — MCUNetV2 评测平台之一） | 论文主结果的 `<256 KB` 物理裸机实证：`.ld`/`.map`、实测 `0xA5` 栈水位、100 MHz DWT 端到端骨干+分类头延迟、真 Flash 擦写与 INA219 活跃能耗 | 1 MB Flash（`4×16 + 1×64 + 7×128 KB`, 32-bit Word 编程）：**VCP UART 流式灌入特征（`0 B` 特征 `.rodata`）**；`D=179` 用单 128 KB/槽（余 768 KB），`D=192` 用双 128 KB/槽（余 512 KB 装固件 + 80 KB `Tiny-DSCNN` 骨干） |
-| **功耗测量模块（Phase P3 待到货）** | **INA219**（0.1 Ω 分流电阻，断开 ST-Link 串接 `IDD` 跳线） | $N = 500\text{–}1000$ 次活跃窗口积分 ÷ $N$ 实测动态能耗（`µJ/update`, `mJ/consolidate`, `µJ/infer`） | 明确不测 µA 深度休眠电流；同步报扣静流前后两列 |
+| **本地 / Colab GPU 端** | 本地 MX450 / Colab T4 | E0–E4 预训练、多骨干种子（`Tiny-DSCNN` 已完成，`MV2-Tiny` 见 `run_r56_e1_mv2_multiseed.py`）、确定性 CPU 理论/归因套件 | 线性代数强制 CPU IEEE-754（关闭 TF32），全量结果落盘 `results_summary/` |
+| **跨核对照 MCU（已实测 3 配置）** | **ST NUCLEO-H7A3ZI-Q**（Cortex-M7 @ 280 MHz, 1.4 MB SRAM, 2 MB 双 Bank Flash） | ✅ 三配置真 Bank-2 Flash XIP、`864 B` 栈水印、`E8-Val`（head-level, `66.80/46.20%`）+ 兼任 `INA219` 精密采样读表端 | 强制保留 `PWR_DIRECT_SMPS_SUPPLY`；MPU Region 1 覆盖 Bank 2 Non-Cacheable |
+| **主目标 MCU（已实测 Stage 1–2；待 `R56-C + R3-C`）** | **ST NUCLEO-F412ZG**（`STM32F412ZGT6`, Cortex-M4F @ 100 MHz, **256 KB 连续 SRAM1**, 1 MB 单 Bank Flash [ST DS11139 / RM0402]） | ✅ Stage 1 三配置（`124.2–158.5 KB` 含 8 KB 栈）+ VCP `E8-Val` + Stage 2 标量 C99 微基准（`+0 B` Arena 复用）<br>⏳ `R56-C + R3-C`：真端到端新词注册准确率、栈优化、板上稠密 `Deep SLDA` 与 `Q7/Q7` WCET | 单 Bank 擦写期间 CPU 阻塞（blocking commit）；寿命 `20,000` 次 A/B 提交；App Flash `501.46/512 KB`，新词注册走 VCP 流式原始语谱图 |
+| **功耗测量模块（已测单次误差预算；待 `R56-C2` 重复）** | **INA219**（`0.1 Ω` 分流电阻，断开 ST-Link 串接 `IDD` 跳线，ALL LEDs OFF） | DWT 校钟能量估算 $E = P_{\text{mean}}\cdot t_{\text{DWT}}$，同步报总能耗与扣 WFI 动态能耗 + 95% 组合不确定度（`1.30–2.59%`） | `W3−W2` 低于测量分辨率（`≤0.6%`），头能耗引用 Stage 1 孤立 `85.5±1.1 µJ`；`R56-C2` 补 $n=5$ 独立重复与电阻单点校准 |
 
 ---
 
-## 2. 仿真与算法消融矩阵（E0–E4 + P1 + Gate B/C，100% 完成）
+## 2. 算法、理论与归因矩阵（E0–E4 + Gate R56-B）
 
-| 实验 ID | 脚本与数据真源 | 覆盖范围 | 状态 | 核心实测结论（Round 2 SSOT） |
+| 实验 ID | 脚本与数据真源 | 覆盖范围 | 状态 | 核心实测结论（Active SSOT） |
 | :---: | :--- | :--- | :---: | :--- |
-| **E1** | `scripts/run_e1_pretrain.py`<br>`results_summary/e1_verified_final_ckpt.json` | 5 组极小骨干（`MV2-Tiny` 258 KB & `Tiny-DSCNN` 80 KB）+ 最终保存权重同 checkpoint FP32/INT8/INT4 核验 | ✅ **已完成** | INT8 变化 `-0.13 ~ +0.10 pp`（`|Δ| ≤ 0.13 pp`）；INT4 在视觉掉点 `8.05–27.21 pp`，在音频掉点 `0.61 pp` |
-| **E0 v2.1** | `scripts/run_e0_kill_gate.py`<br>`results_summary/e0_verdict.json` | 9 臂 × CIFAR-100（108 组）+ 自动化预注册 Branch A/B/C 裁决 | ✅ **已完成** | 自动裁决 **`BRANCH_B_LESS_IS_MORE_NATIVE_D_WINS`**：最佳 `≤96 KB` 投影臂 `A2` 较 `A0` 低 `-1.80 pp`（95% CI `[-1.94, -1.68]`）且状态大 `1.71×`（注：远域 CORe50 Branch C 尚未执行） |
-| **E0b / E0c** | `scripts/run_e0b_*.py`, `run_e0c_*.py` | Base/Novel 拆解；减法重构 vs Chan/Welford PSD；`QA-OAS / QA-Trace / QA-Cond` 对比 | ✅ **已完成** | 捕获混合精度减法重构灾难性相消（`5/5 → 0/5` 负特征值）；确立 Chan/Welford + `QA-OAS` |
-| **E2 视觉 (2×2 & Std B50)** | `run_p1_rectification.py` + `run_r2_gate_b_patch.py`<br>`paper_assets/tables/table1_*.tex`, `table4_*.tex`, `table5_*.tex` | 3 随机类序（`seeds 42/43/44`）× 2×2 全因子 & 标准 `B50-Inc50`；全覆盖 `O-FSCIL†`（简化一阶原型）、`CORE-ACL`、`Raw Ridge`、`Deep SLDA (FP32/Q15/Q7)`、`FeCAM-Shared (FP32/Q15/Q7)`、`FeCAM PerClass (OOM)`、`QA-Cond` 与 5 个头端梯度/回放 MCU 基线 | ✅ **已完成** | **零重叠视觉与标准 `B50-Inc50` 显著领先，同域 `50%-Ov.` 持平且省 `31.1–35.8 KB` SRAM**：视觉零重叠 `DSCNN` 达 `49.24 / 36.75±0.03%`（**iso-SRAM** 领先 `Deep SLDA Q15/Q7` `+2.63 pp`、量化 `FeCAM-Shared Q15/Q7` `+5.65 pp` 且省 `17.1 KB`；**同精度 `Q15/Q7`** `35.89%` 领先 `+1.77 / +4.79 pp` 且省 `35.8 KB`；领先 `O-FSCIL†` `+16.01 pp`）；`Std B50` 同精度 `Q15/Q7` 领先量化 FeCAM `+0.45–1.03 pp`、领先 SLDA `+0.48–0.88 pp`；同域 `50%-Ov. MV2` 上与量化 FeCAM-Shared 统计持平（`50.74 vs 50.73%` / 同精度 `50.68 vs 50.68%`） |
-| **E2 音频 (KWS)** | `run_kws_v3.py` + `run_p1_rectification.py` + `run_r2_gate_b_patch.py`<br>`paper_assets/tables/table2_*.tex`, `p1_3_kws_ridge_diag_summary.csv` | Speech Commands v2 官方跨说话人（35 词 B15 & 20 未见词 Zero-Overlap），3 随机类序 + `Raw Ridge` 归因修复（旧行已标 `Deprecated`） | ✅ **已完成** | 35 词 CIL 达 `88.41 / 79.09±0.75%`（**iso-SRAM** `+2.65` vs SLDA Q15/Q7、`+4.53` vs FeCAM Q15/Q7，省 `29.2 KB`；**同精度 `Q15/Q7`** `78.98%` 领先 `+2.54 / +4.42 pp` 且省 `35.8 KB`；`+10.32` vs O-FSCIL†）；20 未见词 Si-Blurry 达 `79.60 / 75.69±0.51%`（**iso-SRAM** `+4.30 / +8.43 pp`，**同精度 `Q15/Q7`** `75.41%` 领先 `+4.02 / +8.15 pp`，反超 9.9 MB `FeCAM PerClass` `+3.58 pp`） |
-| **E4 / R-P1-1 低位宽稳定性消融** | `run_p1_rectification.py --stage p1_1_oas`<br>`paper_assets/tables/table3_*.tex`, `fig4_*.pdf` | 10 轨 × 5 精度 = **1,320 次求解**（W8 CIL 3 轨 = 72 次/精度）；`Naive` / `Fixed-Shrinkage SLDA (1e-4, online cov)` / `OAS-only (c_q=0)` / `QA-OAS (c_q ∈ {0.5,1,2,4})` | ✅ **已完成** | `OAS-only (c_q=0)` 在 Q10 失效 `42/72`（MV2 `0/30`、DSCNN `30/30`、Audio `12/12`），在 Q7 失效 **`72/72`**（全 10 轨 **`264/264`**）；`QA-OAS (c_q=2.0)` 为 Wigner 谱边界 $\Delta\sqrt{D/3}$ 的 $2\times$ 安全裕量（且 10/10 LOTO & 2/2 跨模态 CV 全选 `c_q=2.0`），达成 **`0 / 1,320`** 初始失败（Q15 代价 `0.01–0.20 pp`） |
+| **E1 / E0 / E0c** | `run_e1_pretrain.py`、`run_e0_kill_gate.py`、`run_r56_export_e0c_and_ina_budget.py`<br>`e1_verified_final_ckpt.json`、`e0_verdict.json`、`e0c_subtraction_vs_welford_summary.csv` | 5 组骨干同权重 PTQ；固定线性 RP 门控（108 runs）；单遍减法重构 vs Chan/Welford（10 轨） | ✅ | INT8 PTQ 变化 `-0.13 ~ +0.10 pp`；`<256 KB` 线性 RP 劣于 $M=D$ `-1.80 pp`（`A1` $\kappa=4.48\times 10^{16}$）；E0c 减法反例失败 `60/90` vs Welford `0/90` |
+| **E2 主基准 & Table 4/7** | `run_p1_rectification.py`、`run_r3_rectification.py`、`run_r3_multiseed_backbone.py`、`run_r56_gate_b_suite.py`<br>`table1/2/4/5/7`、`r3_paired_significance.csv`、`r56_std_b50_last_paired_significance.csv` | 视觉 2×2、标准 `B50-Inc50`、音频 KWS（3 类序 + Holm 校正）+ `Tiny-DSCNN` 3 种子/任务（9 独立骨干） | ✅ | 零重叠视觉（4/4）与音频（4/4）Holm 显著优于默认 `1e-4` SLDA & FeCAM；同域 `50%-Ov.` 与 `Std B50` All-100 Holm 持平（省 `31.1–35.8 KB`）；Table 4 严格仅加粗实测 `Novel-50` 终点；`Tiny-DSCNN` 每场景 `3/3` 种子领先（`0/477` 失败） |
+| **R56-B1（诚实归因）** | `run_r56_gate_b_suite.py`<br>`r56_fixed_shrink_extended_summary.csv`、`r56_slda_base_cv_summary.csv`、`r56_alpha_magnitude_audit.csv`、`fig5/6`、`table6` | 9 点固定收缩（$10^{-6}\text{–}3\times 10^{-2}$）+ 无泄漏 Task-0 5 折 `Base-CV Deep SLDA` + 实际 $\alpha$ 量级审计 | ✅ | Q15 `Base-CV` 可追平默认 `1e-4` 大部分差距，但部署至 Q7 失败 `54/72`（MV2 `12/30`、DSCNN `30/30`、KWS `12/12`）；Q7 安全值 `3e-4` 在 Q15 掉点 `0.56–5.80 pp`；`QA-OAS-Cum` 免调参自动追踪最优量级 |
+| **R56-B2/B3/B4（A8 理论闭环）** | `run_r56_gate_b_suite.py`<br>`r56_a8_spectral_audit.csv`、`r56_a8_microbatch_audit.csv`、`r56_dim_scaling_audit.csv`、`r56_cq_fine_cv.csv`、`r56_deterministic_ablation_cond.csv`、`fig4/7`、`table3` | 1,056 步四路误差分解 + 累积界 `QA-OAS-Cum`（+4 B）+ $T\in\{10,100,500\}$ 微批压测 + $D\in\{64..384\}$ 缩放 + 细网格 CV + 单环境 CPU 确定性单调性 | ✅ | 单步比 `0.984–0.987×`；多步累积比 `1.48–1.86×`；**`QA-OAS-Cum (c_q'=1.0)` 回归 `0.985–1.006×`、`0/1,056` 失败、$T=500$ 全 PASS、Q7 KWS `71.30%`**；$\sqrt{D}$ 斜率 `0.49–0.52`（$R^2\ge 0.997$）；单环境 `0` 例单调性违背 |
+| **E-2 / E-3（小样本双分离 & 全 14 组 Base-CV）** | `run_r56_e2_e3_supplements.py`<br>`r56_e2_small_n_oas_ablation.csv`、`r56_e3_full_base_cv_summary.csv` | **E-2**：$N\sim D$ 单任务 & 增量小样本流（5 seeds × 4 精度）；**E-3**：全部 14 组主基准无泄漏 `Base-CV` × 3 类序 × 3 档精度 | ✅ **已完成** | **E-2**：$N\approx D$ Q15 下去 OAS 掉点 **`-17.52 ~ -21.76 pp`**（FP32 `-33.02 pp`），去 Wigner 在 Q7 失败 `15/20–40/50`，`QA-OAS-Cum` 全 `0` 失败；**E-3**：`Base-CV` 在 `Std B50` & `KWS 35w SiB` 因分布偏移反跌 **`-1.98 ~ -4.64 pp`** 且 Q15→Q7 大面积崩溃，`QA-OAS-Cum` 全 14 组 `0` 失败 |
+| **E-1（Colab `MV2-Tiny` 3 骨干种子）** | `run_r56_e1_mv2_multiseed.py` | `MobileNetV2-Tiny` 3 独立训练种子（42/101/202）× 5 场景（含 `Base-CV` 与 `QA-OAS-Cum`） | ⏳ **脚本就绪，待 Colab T4 跑** | 补齐 Table 7 双视觉骨干训练方差（约 15–20 分钟 T4） |
 
 ---
 
-## 3. 纯 C99 引擎与 STM32 物理板级实测矩阵（Gate A / Gate D / Phase P3）
+## 3. 纯 C99 引擎与 STM32 双平台硅验证矩阵（Host / H7A3 / F412ZG）
 
-| 实验 ID | 对应代码与日志 | 实测内容与验收标准 | 当前状态 |
+| 实验 ID | 对应代码与日志 | 实测内容与验收标准 | 状态 |
 | :---: | :--- | :--- | :---: |
-| **Host Gate G4（全目标）** | `firmware/tinyacl_mcu/` (`make test_all`)<br>`docs/logs/host_gate_g4_all_raw.log` | 3 份独立入库 Golden + `#error` 编译期防错；**GCC 16.2 & Clang** 双编译器 5 目标 + 2 项负例校验（`-std=c99 -O3 -Wall -Wextra -Werror -pedantic`） | ✅ **PASS（0 warnings）**：`D=179 Q7` (`8.05e-6`)、`D=192 Q7` (`4.79e-5`)、`D=192 Q15` (`1.51e-5`)、`bench_nowram` & `e8_val` (`0.000 pp`) |
-| **H7A3 跨核硅验证（3 配置）** | `firmware/stm32h7a3_tinyacl`<br>`docs/board_h7a3_results.md`<br>`docs/logs/h7a3_*_raw_20261215.log` | NUCLEO-H7A3ZI-Q @ 280 MHz (`Release -O3`, `0 errors, 0 warnings`)：全部 3 配置（`D=179 Q15/Q7`, `D=192 Q15/Q7`, `D=192 Q15/Q15`）零 W-RAM Bank-2 Flash XIP、`0xA5` 栈水印、DWT 时延、真 Flash 擦写 + `E8-Val`（真实 10 任务 CIFAR-100 2k/1k 头端校验） | ✅ **全部 PASS**：静态 RAM `120.3 / 135.9 / 154.6 KB`、`864 B` 栈水印、XIP `0.3266 / 0.3497 / 0.3497 ms`、`max_rel_err` `8.17e-6 / 4.80e-5 / 1.50e-5`、`err=0`；`E8-Val` `66.80/46.20%`（PT 差 Last `0.000 pp` / AIA `0.014 pp`）、跨复位冷启动 PASS |
-| **Phase P3（F412ZG + INA219 终测）** | `NUCLEO-F412ZG (DS11139)` + `INA219` + `tinyacl_flash_f4.{h,c}` | 100 MHz Cortex-M4F 物理 `256 KB` SRAM1 链接与固化 `.ld/.map`；**原始 `3×32×32` 输入**经 VCP 灌入片上实测 `Tiny-DSCNN` INT8 骨干 + TinyACL 端到端延迟与实测 Arena+输入缓冲；INA219 $N=500\text{–}1000$ 活跃窗口双列能耗；可选 100 次 MOSFET 物理写中途掉电拉拔 | ⏳ **待硬件到货执行** |
+| **Host Gate G4** | `firmware/tinyacl_mcu/`、`docs/logs/host_gate_g4_all_raw.log` | GCC 16.2 & Clang 23.1 双编译器 5 目标 + 2 负例 + 严格 NOR 撕裂写仿真 | ✅ **PASS（0 warnings）** |
+| **H7A3 跨核对照（3 配置）** | `firmware/stm32h7a3_tinyacl/`、`docs/board_h7a3_results.md` | 280 MHz 三配置真 Bank-2 Flash XIP、`864 B` 栈水印、`E8-Val` `66.80/46.20%` 冷启动 PASS | ✅ **全部 PASS** |
+| **F412ZG Stage 1 & Stage 2 微基准** | `firmware/stm32f412_tinyacl/`、`docs/board_f412_results.md`、`r56_ina219_uncertainty_budget.csv`、`table8` | 100 MHz 物理 256 KB SRAM1：三配置 `124.2–158.5 KB`（含 8 KB 栈）、VCP `E8-Val`（head-level）`66.71/45.50%`、Stage 2 `Tiny-DSCNN INT8` (`+0 B` `.bss`, G7b `4.47e-08`, `cos=1.000000`) 推理 `295.9 ms / 22.4±0.3 mJ`、W5 48× 微基准 `17.48 s / 1.27±0.02 J`（±U95 `1.30–2.59%`） | ✅ **微基准 PASS** |
+| **Gate R56-C1~C4 + R3-C（硬件总闭环）** | `tinyacl_v3.{h,c}` + `firmware/stm32f412_tinyacl/` | ① 固件合入 **`QA-OAS-Cum (+4 B)`** 与 **`TINYACL_COV_BITS=7` (`Q7/Q7`)**；② **`R56-C1`**：VCP 原始语谱图跑真实 Base-15 + ≥3 新词（48 真实训练样/词）注册与 Zero-20 片上准确率；③ **`R56-C2`**：`INA219` $n=5$ 重复 + 电阻校准；④ **`R56-C3`**：Stage 2 栈帧压至 `<1.5 KB` + 8 KB 水印；⑤ **`R56-C4 + R3-C`**：F412 板上稠密 `Deep SLDA Q15/Q15` 及 `Q7/Q7` 重试 WCET 分布实测 | ⏳ **下一阶段执行** |
