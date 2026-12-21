@@ -1,0 +1,10 @@
+scenario,mb_size,n_requants,state_prec,emp_err_norm,emp_err_lmin,emp_sigma_q_lmin,pred_single_cq1,pred_cum_cq1,ratio_emp_over_single,ratio_emp_over_cum,ok_single_cq2,ok_cum_cq1,ok_cum_cq125
+vision_dscnn_zero_W8_cil,5000,10,q15,1.1457e-06,-1.1457e-06,3.2449e-06,5.8908e-07,1.1731e-06,1.945,0.977,1,1,1
+vision_dscnn_zero_W8_cil,5000,10,q10,7.4824e-05,-7.4824e-05,-3.6888e-05,3.7727e-05,7.5178e-05,1.983,0.995,1,1,1
+vision_dscnn_zero_W8_cil,5000,10,q7_global,4.3416e-04,-3.9104e-04,-1.8669e-04,1.5251e-04,3.0316e-04,2.847,1.432,1,1,1
+vision_dscnn_zero_W8_cil,500,100,q15,3.3890e-06,-3.3551e-06,3.1001e-06,5.8909e-07,3.4819e-06,5.753,0.973,1,1,1
+vision_dscnn_zero_W8_cil,500,100,q10,5.2682e-04,-5.2682e-04,-1.4382e-04,3.7709e-05,2.2307e-04,13.971,2.362,0,1,1
+vision_dscnn_zero_W8_cil,500,100,q7_global,1.9933e-03,-1.9785e-03,-5.5212e-04,1.5212e-04,8.9548e-04,13.104,2.226,0,1,1
+vision_dscnn_zero_W8_cil,100,500,q15,8.1079e-06,-7.5784e-06,2.6584e-06,5.8912e-07,7.7413e-06,13.763,1.047,1,1,1
+vision_dscnn_zero_W8_cil,100,500,q10,2.0723e-03,-1.9601e-03,-3.7675e-04,3.7813e-05,4.9660e-04,54.803,4.173,0,1,1
+vision_dscnn_zero_W8_cil,100,500,q7_global,7.4567e-03,-7.4567e-03,-4.2298e-04,1.5037e-04,1.9847e-03,49.589,3.757,0,1,1

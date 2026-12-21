@@ -70,7 +70,5 @@ Trigger GPIO: PD14 (D10, ALL LEDs OFF) | Backbone=Tiny-DSCNN INT8 (30 KB Arena O
 [19:37:05.097][E2E_W5_START] E2E_ENROLL_48 (48 raw utterances -> 6x batch_i8(8) -> A/B Flash commit)
 [19:37:22.584][E2E_W5_END]   E2E_ENROLL_48 | dur=17479.07 ms (1 full 48-sample keyword enroll + A/B Flash commit)
 [E2E_W5_FLASH] erase=1776.65 ms | prog=0.13 ms | err=0x00000000
-# Note on [E2E_W5_FLASH] prog=0.13 ms: firmware printed flash_ctx->last_program_cycles (the final 4-byte commit_magic write);
-# full slot programming time across all 153,504 B is ~629.6 ms (included inside the 17479.07 ms DWT total and INA219 window).
 
 [19:37:23.600]================ [Stage 2 E7-E2E Energy Suite Complete] ================
