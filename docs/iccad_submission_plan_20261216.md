@@ -2,7 +2,7 @@
 
 > **日期**：2026-12-16
 > **前提（作者已确认）**：F412ZG 与 INA219 下周到货；目标 **ICCAD 2027**；冲会议；Q7/Q7 档位保留并加一块 **NUCLEO-F411RE**；没有 CCF 硬性要求，最好是 A。
-> **上游文档**：[review_report_round4_20261216.md](review_report_round4_20261216.md)
+> **上游文档**：[archive/review_report_round4_20261216.md](archive/review_report_round4_20261216.md)（注：2026-12-21 已全部闭环 `Gate R56-A/B/C` 与 `Gate R3-C`，最新全量结果见 [phase4_stage_report.md](phase4_stage_report.md)）
 > **注意**：截稿时间和 CCF 等级来自往年惯例与 CCF 2022 版目录，**请以 ICCAD 官网 CFP 和最新 CCF 目录为准**。
 
 ---

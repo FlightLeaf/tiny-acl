@@ -61,13 +61,13 @@
 
 | 类别 | 文档路径 | 说明 |
 | :--- | :--- | :--- |
-| **★ 现行自动图表真源（Active SSOT）** | [`paper_assets/tables/tables_auto.md`](paper_assets/tables/tables_auto.md) & [`paper_assets/`](paper_assets/) | 由 `results_summary/` 全自动生成的 **Fig. 1–7**、**Table 1–8** 与双轨 SRAM 台账 |
+| **★ 现行自动图表与核验引文（Active SSOT）** | [`paper_assets/tables/tables_auto.md`](paper_assets/tables/tables_auto.md) ｜ [`paper_assets/references_r56_verified.bib`](paper_assets/references_r56_verified.bib) | 由 `results_summary/` 全自动生成的 **Fig. 1–7**、**Table 1–8** 与全网核验的 22 条 BibTeX（12 篇最小核心 + 10 篇同伴/基石） |
 | **★ 第四阶段终版总报告（Phase P4 SSOT）** | [`docs/phase4_stage_report.md`](docs/phase4_stage_report.md) | 第四阶段全闭环验收：`E-1` MV2 3 种子程序化审计、`Gate R56-A/B/C` + `R3-C` 总闭环与投前清单 |
 | **★ 现行综合报告（Active SSOT）** | [`docs/phase3_stage_report.md`](docs/phase3_stage_report.md) | 精简现行真源：覆盖 Fixed-Point Streaming LDA 理论、Gate R56-A/B 实证数据与 Fig.1–7 / Table 1–8 总览 |
 | **★ 现行主目标板报告（Active SSOT）** | [`docs/board_f412_results.md`](docs/board_f412_results.md) & [`docs/logs/ERRATA.md`](docs/logs/ERRATA.md) | `NUCLEO-F412ZG` + `INA219` Stage 1 & 2 硅验证报告、误差预算与独立原始日志勘误 |
 | **★ 跨核对照板报告（Active SSOT）** | [`docs/board_h7a3_results.md`](docs/board_h7a3_results.md) | `NUCLEO-H7A3ZI-Q` 三配置硅验证与 `E8-Val` |
 | **★ 论文骨架、实验矩阵与复现手册** | [`paper_skeleton.md`](paper_skeleton.md) ｜ [`experiment_matrix.md`](experiment_matrix.md) ｜ [`docs/verification_runbook.md`](docs/verification_runbook.md) | 全部同步至 Gate R56-A/B 现行口径 |
-| **评审台账与文献底稿（Audit Trail）** | [`docs/review_audit_ledger.md`](docs/review_audit_ledger.md) ｜ [`docs/review_response_round5_6_20261220.md`](docs/review_response_round5_6_20261220.md) ｜ [`docs/rectification_plan_round5_6_20261220.md`](docs/rectification_plan_round5_6_20261220.md) ｜ [`docs/literature_review_2023_2026_key_works.md`](docs/literature_review_2023_2026_key_works.md) | 六轮评审全闭环台账、Round 5/6 联合回复与整改计划、2023–2026 关键文献综述（26 篇） |
+| **评审台账、文献与历史归档（Audit Trail）** | [`docs/review_audit_ledger.md`](docs/review_audit_ledger.md) ｜ [`docs/literature_review_2023_2026_key_works.md`](docs/literature_review_2023_2026_key_works.md) ｜ [`docs/archive/README.md`](docs/archive/README.md) | 六轮评审全闭环台账、2023–2026 关键文献综述（含 Gate R56-D3 核验台账）及 Round 1–4 历史归档 |
 
 ---
 

@@ -31,6 +31,9 @@ ACTIVE_FILES = [
 LINK_CHECK_FILES = ACTIVE_FILES + [
     ROOT / "docs/review_response_round5_6_20261220.md",
     ROOT / "docs/rectification_plan_round5_6_20261220.md",
+    ROOT / "docs/literature_review_2023_2026_key_works.md",
+    ROOT / "docs/iccad_submission_plan_20261216.md",
+    ROOT / "docs/archive/README.md",
     ROOT / "docs/logs/ERRATA.md",
 ]
 

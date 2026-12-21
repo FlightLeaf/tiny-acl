@@ -1,6 +1,6 @@
 # TinyACL v3.0 第三阶段综合报告（Active SSOT — Gate R56-A/B/C + R3-C 理论与真板全闭环版）
 
-> **报告日期**：2026-12-21（**`Gate R56-A`、`Gate R56-B`（含 `E-1/E-2/E-3`）、`Gate R56-C1~C4` 与 `Gate R3-C` 全部理论、统计与真板硅验证已完整闭环**；仅剩投前归档 `Gate R56-D3`）  
+> **报告日期**：2026-12-21（**`Gate R56-A`、`Gate R56-B`（含 `E-1/E-2/E-3`）、`Gate R56-C1~C4`、`Gate R3-C` 与 `Gate R56-D3`（历史归档 + 22 篇已核验 BibTeX + Tag `v3.1-r56-verified`）全部完整闭环**；第四阶段验收总报告见 [`docs/phase4_stage_report.md`](phase4_stage_report.md)）  
 > **报告定位**：面向论文定稿与内部核验的现行唯一综合真源（Active SSOT）。历史六轮评审演化明细已拆至 [`docs/review_audit_ledger.md`](review_audit_ledger.md)，离线复现命令清单已拆至 [`docs/verification_runbook.md`](verification_runbook.md)，原始日志勘误隔离于 [`docs/logs/ERRATA.md`](logs/ERRATA.md)。  
 > **编写原则**：(1) 每一项公式、字节、精度与能耗指标均严格溯源至 git 追踪的 `results_summary/*.csv`、`docs/logs/*` 与源码行号；(2) 采用中性、可证伪的学术工程表述，明确区分真板实测边界与多类序 Python 仿真边界。
 
@@ -84,7 +84,7 @@
 | **R56-B1 + E-2 / E-3（诚实归因与小样本双分离实证）** | **9 点固定收缩扫描（$10^{-6}\text{–}3\times 10^{-2}$）+ 全 14 组场景×协议无泄漏 `Base-CV Deep SLDA` + 实际 $\alpha$ 量级 + 小样本 $N\sim D$ 早期流消融** | [`scripts/run_r56_gate_b_suite.py`](../scripts/run_r56_gate_b_suite.py)、[`scripts/run_r56_e2_e3_supplements.py`](../scripts/run_r56_e2_e3_supplements.py) | [`r56_fixed_shrink_extended_summary.csv`](../results_summary/r56_fixed_shrink_extended_summary.csv)、[`r56_slda_base_cv_summary.csv`](../results_summary/r56_slda_base_cv_summary.csv)、[`r56_e3_full_base_cv_summary.csv`](../results_summary/r56_e3_full_base_cv_summary.csv)、[`r56_e2_small_n_oas_ablation.csv`](../results_summary/r56_e2_small_n_oas_ablation.csv)、[`r56_alpha_magnitude_audit.csv`](../results_summary/r56_alpha_magnitude_audit.csv)、`fig5/6`、`table6` | ✅ |
 | **R56-B2/B3/B4（A8 理论闭环）** | **1,056 步 A8 误差分解 + `QA-OAS-Cum` 累积界 + 微批 $T\in\{10,100,500\}$ 压测 + $\sqrt{D}$ 缩放 + 细网格 CV + 单环境 CPU 确定性单调性与 $\kappa$ 分布** | [`scripts/run_r56_gate_b_suite.py`](../scripts/run_r56_gate_b_suite.py) | [`r56_a8_spectral_audit.csv`](../results_summary/r56_a8_spectral_audit.csv)、[`r56_a8_microbatch_audit.csv`](../results_summary/r56_a8_microbatch_audit.csv)、[`r56_dim_scaling_audit.csv`](../results_summary/r56_dim_scaling_audit.csv)、[`r56_cq_fine_cv.csv`](../results_summary/r56_cq_fine_cv.csv)、[`r56_deterministic_ablation_cond.csv`](../results_summary/r56_deterministic_ablation_cond.csv)、`fig4/7`、`table3` | ✅ |
 | **Host G4 / H7A3 / F412ZG Stage 1–2 + `Gate R56-C1~C4` + `Gate R3-C`** | 双编译器 8 目标 + 3 负例离线回归；H7A3 3 配置；**F412ZG 四配置（含 `Q7/Q7 <128 KB` 单扇区 + 200 微批 WCET）、路线 B 真片上 KWS 注册 & Zero-20、3× 冷复位 INA219、全 8 KB 栈审计、板上稠密 `Deep SLDA` 与 OOM 证伪** | `run_host_gate_all.py`、`build_f412_firmware.py`、`run_f412_r3c_q7_wcet.py`、`run_f412_vcp_e2e_kws.py`、`run_f412_ina219_suite.py`、`summarize_f412_r56c_hardware.py` | [`host_gate_g4_all_raw.log`](logs/host_gate_g4_all_raw.log)、[`board_h7a3_results.md`](board_h7a3_results.md)、[`board_f412_results.md`](board_f412_results.md)、[`r56_f412_ina219_repeat_summary.csv`](../results_summary/r56_f412_ina219_repeat_summary.csv)、[`r56_f412_r3c_q7_wcet.csv`](../results_summary/r56_f412_r3c_q7_wcet.csv)、[`r56_f412_stage2_real_enroll_kws.csv`](../results_summary/r56_f412_stage2_real_enroll_kws.csv)、[`r56_f412_stage2_zero20_e2e_acc.csv`](../results_summary/r56_f412_stage2_zero20_e2e_acc.csv)、`table8` | ✅ **全部硅验证闭环** |
-| **Gate R56-D2/D3（可选与发版）** | `R56-D3` 文献并入、历史归档与发版 Tag（必做）；`R56-D2` MOSFET 断电注入（可选，不阻塞） | 投前收尾 | — | ⏳ 投前收尾 |
+| **Gate R56-D2/D3（归档发版与可选）** | **`R56-D3` 全部完成**（Round 1–4 归档至 [`docs/archive/`](archive/README.md)、22 篇核验 BibTeX [`references_r56_verified.bib`](../paper_assets/references_r56_verified.bib)、Tag `v3.1-r56-verified`）；`R56-D2` MOSFET 断电可选不阻塞 | 投前发版 | [`archive/README.md`](archive/README.md)、[`references_r56_verified.bib`](../paper_assets/references_r56_verified.bib) | ✅ **`D3` 已闭环** |
 
 ---
 
@@ -190,10 +190,10 @@
 
 ---
 
-## 4. 下一步执行路线（投前收尾 `Gate R56-D3`）
+## 4. 终态收尾（`Gate R56-D3` 已闭环）
 
-当前 **`Gate R56-A`、`Gate R56-B`（含 `E-1/E-2/E-3`）、`Gate R56-C1~C4` 与 `Gate R3-C` 已全部闭环**。进入英文成稿前仅剩投前发版与归档：
-1. **`Gate R56-D3`（投前发版与归档）**：并入 [`literature_review_2023_2026_key_works.md`](literature_review_2023_2026_key_works.md) 12 篇最小引用集、归档历史 Round 1–4 文档至 `docs/archive/`、打里程碑 Tag（如 `v3.1-r56-verified`）并准备双盲匿名包。
+当前 **`Gate R56-A`、`Gate R56-B`（含 `E-1/E-2/E-3`）、`Gate R56-C1~C4`、`Gate R3-C` 与 `Gate R56-D3` 已全部闭环**：
+1. **`Gate R56-D3` 已完成验收**：已独立核验 [`literature_review_2023_2026_key_works.md`](literature_review_2023_2026_key_works.md) 的 12 篇最小核心集（+ 4 篇同伴 + 6 篇基石）并导出 [`paper_assets/references_r56_verified.bib`](../paper_assets/references_r56_verified.bib)、将 14 份 Round 1–4 与 Phase 0–2 历史文档归档至 [`docs/archive/`](archive/README.md)、并打里程碑 Tag **`v3.1-r56-verified`**；仓库已冻结就绪，待用户指令即可启动英文成稿与双盲匿名打包。
 
 > **关联导航**：
 > - 六轮评审演进与逐项闭环台账：[`docs/review_audit_ledger.md`](review_audit_ledger.md)

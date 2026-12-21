@@ -1,6 +1,6 @@
 # TinyACL v3.0 第四阶段综合报告（Phase P4：Rounds 5–6 全整改、`E-1/E-2/E-3` 补测与 `NUCLEO-F412ZG` 终版硅验证全闭环）
 
-> **报告日期**：2026-12-21（**第四阶段 `Phase P4` 全部技术工单闭环完成**：`Gate R56-A`、`Gate R56-B`、补充实验 `E-1 / E-2 / E-3`、`Plan B` C99 引擎升级、`Gate R3-C` 与 `Gate R56-C1~C4` 真板硅验证均 100% 验收通过；当前仅余投前发版归档 `Gate R56-D3`）  
+> **报告日期**：2026-12-21（**第四阶段 `Phase P4` 全部技术与投前工单闭环完成**：`Gate R56-A`、`Gate R56-B`、补充实验 `E-1 / E-2 / E-3`、`Plan B` C99 引擎升级、`Gate R3-C`、`Gate R56-C1~C4` 真板硅验证与 **`Gate R56-D3`（历史归档 + 12 篇最小核心文献全网核验 BibTeX + Tag `v3.1-r56-verified`）** 均 100% 验收通过）  
 > **报告定位**：汇总并验收第四阶段（2026-12-20 至 2026-12-21）围绕第五、六轮审阅报告（[`review_report_round5_20261218.md`](review_report_round5_20261218.md)、[`review_report_round6_20261218.md`](review_report_round6_20261218.md)）完成的全部理论、统计、固件与物理硬件闭环工作，并给出 Colab `E-1`（`MV2-Tiny` 3 独立骨干种子）数据的完整程序化核验审计。  
 > **数据与审计原则**：每一项精度、方差、字节数、周期数、功耗与失败计数均严格溯源至 git 追踪的 `results_summary/*.csv`、`docs/logs/*` 与 C99/Python 源码；全篇通过 [`scripts/run_r56_doc_audit.py`](../scripts/run_r56_doc_audit.py) 红线措辞与相对链接自动化核验。
 
@@ -19,7 +19,7 @@
 | **`Plan B`（裸机 C99 引擎与双板镜像）** | `569e3e5` | `tinyacl_v3.{h,c}` 原生合入 `TINYACL_COV_BITS={7,15}` 与 `QA-OAS-Cum (+4 B sum_delta2)`；4 份累积 Golden（含 `d192_q7q7`）；新增 `test_q7_cum_stress.c`；GCC 16.2 + Clang 23.1 **8 目标 + 3 负例 0 warnings**；STM32 F412/H7A3 32 对象构建 + 8 扇区守卫 0 warnings | ✅ **PASS** |
 | **`Gate R3-C`（真板 `Q7/Q7 <128 KB` + WCET）** | `2fdd126` | `F412ZG` `D=192 Q7/Q7` 静态 RAM **`121.65 KB < 128 KB`**（含 8 KB 栈 + 30 KB CNN Arena 复用）；单 128 KB 扇区提交 **`1.83 s / 95.9±2.1 mJ`（-47.2% 能耗）**；200 微批 KWS Zero-20 实测 `QA-OAS-Cum` **`0/20`** 重试（WCET `281.8 ms`, `AIA 68.62%`）vs `OAS-only` `20/20`（`87` 重试，WCET `341.5 ms`，同类别数最高 `+53.5%`） | ✅ **PASS** |
 | **`Gate R56-C1~C4`（真注册/3×能耗/8KB栈/稠密对照）** | `2fdd126` | **C1 路线 B**：真片上原始语谱图 Base-15 (`96.0%→95.0%`) + `yes/stop/left` 3 未见新词注册（`17.16–17.34 s`/词），冷启动后 `N=1,050` 达 **`90.86%`**（新词均值 `85.33%`，**`100.00%` 匹配 PyTorch**）；Zero-20 `N=1,000` 达 **`66.10%`**（`99.70%` 匹配，`0` 重试）。**C2**：`n=3` 冷复位 INA219 轮间 CV `0.07–0.50%`。**C3**：全部应用 `.su ≤ 1,736 B`，全 8 KB 栈实测峰值 **`2,328–2,384 B`**（`+0 B .bss`）。**C4**：全稠密 `Deep SLDA` 链接 **OOM `+10,064 B`**，混合稠密 `194.20 KB`（`+35.7–72.6 KB`） | ✅ **PASS** |
-| **`Gate R56-D3`（投前归档与发版）** | 待执行 | 推送最新提交、并入 12 篇最小文献引用集、归档 Round 1–4 历史文档至 `docs/archive/`、打里程碑 Tag `v3.1-r56-verified`、双盲打包与英文成稿 | ⏳ **投前收尾** |
+| **`Gate R56-D3`（投前归档、文献核验与发版）** | `v3.1-r56-verified` | 14 份 Round 1–4 与 Phase 0–2 历史文档归档至 [`docs/archive/`](archive/README.md)；独立全网核验 12 篇最小核心 + 4 篇同伴 + 6 篇基石文献（修正 `Scott & Tůma` 与 `Chan 1983` 著录），导出 [`paper_assets/references_r56_verified.bib`](../paper_assets/references_r56_verified.bib)；推送远端并打里程碑 Tag `v3.1-r56-verified` | ✅ **PASS** |
 
 **整体成熟度判定**：经第四阶段全套补测与真板硅验证，TinyACL v3.0 已从 Round 5/6 评审前的 `B+ / B−` 跃升至 **`A` 级完整无短板投前状态**，可直接进入 **ESWEEK 2027 (CODES+ISSS) / ICCAD 2027 / IEEE TCAD** 英文成稿阶段。
 
@@ -180,9 +180,9 @@
 3. **理论界与重试兜底**：`QA-OAS-Cum` 基于近独立均匀舍入的随机矩阵近似（非对抗最坏情况确定性保证），尽管在全部测试与真硅流上达成经验零初始失败，固件仍显式保留 8 步有界几何重试兜底机制。
 4. **精度统计边界**：在同域 `50%-Ov.`（4 列）与 `Std B50-Inc50`（`All-100` 及 DSCNN `Novel-50`）上，TinyACL 与量化二阶基线经 Holm 校正统计持平（主优势为节省 `31.1–35.8 KB` SRAM、免链接 OOM 与跨位宽免调参）；视觉零重叠绝对精度受限于冻结极小骨干表征上限（`~20–36%`）。
 
-### 6.3 下一步：`Gate R56-D3` 投前收尾与英文成稿清单
+### 6.3 `Gate R56-D3` 投前收尾完成核查与后续成稿入口
 
-- [ ] **Git 远端同步与发版冻结**：提交本阶段报告并将含 `de64c10` 在内的全部 Phase 4 产物推送至 `origin/main`，打里程碑 Tag `v3.1-r56-verified`。
-- [ ] **文献最小引用集并入**：将 [`docs/literature_review_2023_2026_key_works.md`](literature_review_2023_2026_key_works.md) 中的 12 篇最小核心引用逐篇核验 BibTeX 并融入英文稿 Related Work 与 Method 边界。
-- [ ] **仓库目录归档与双盲打包**：将 Round 1–4 历史评审/整改文档与早期 `phase0/1/2_stage_report.md` 归档至 `docs/archive/`，准备匿名代码与复现包（`anonymous.4open.science`）。
-- [ ] **英文论文撰写与五维预审**：基于 [`paper_skeleton.md`](../paper_skeleton.md) 与 Fig. 1–7 / Table 1–8 完成 6–8 页会议稿（**ESWEEK 2027 CODES+ISSS / ICCAD 2027**，后续可扩展至 **IEEE TCAD**）并运行 `pre-submission-reviewer` 终审。
+- [x] **历史文档归档（`docs/archive/`）**：已将 Round 1–4 评审/回复/整改与 `phase0/1/2_stage_report.md` 共 14 份历史快照归档至 [`docs/archive/`](archive/README.md) 并更新全仓链接，自动化断链审计 `0` 断链。
+- [x] **12 篇最小核心文献全网核验与 BibTeX 入库**：已逐篇核验 12 篇最小核心文献 + 4 篇高相关同伴 + 6 篇经典基石（共 22 条），修正 `Scott & Tůma`（`ACM TOMS 50(2):Art. 9`）与 `Chan et al. (1983)` 精确著录，导出至 [`paper_assets/references_r56_verified.bib`](../paper_assets/references_r56_verified.bib) 并同步至 [`docs/literature_review_2023_2026_key_works.md`](literature_review_2023_2026_key_works.md) §13 与 [`paper_skeleton.md`](../paper_skeleton.md)。
+- [x] **Git 远端同步与里程碑冻结**：推送全部 Phase 4 + `Gate R56-D3` 产物至 `origin/main` 并打里程碑 Tag **`v3.1-r56-verified`**。
+- [ ] **后续英文论文撰写与双盲打包（待用户启动）**：基于 [`paper_skeleton.md`](../paper_skeleton.md)、[`paper_assets/references_r56_verified.bib`](../paper_assets/references_r56_verified.bib) 与 Fig. 1–7 / Table 1–8 撰写 6–8 页会议稿（**ESWEEK 2027 CODES+ISSS / ICCAD 2027**，可扩展至 **IEEE TCAD**），制作 `anonymous.4open.science` 双盲包并执行 `pre-submission-reviewer` 五维终审。

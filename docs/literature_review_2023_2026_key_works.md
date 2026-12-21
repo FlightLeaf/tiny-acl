@@ -11,7 +11,7 @@
 
 2023–2026 年的相关工作呈现出三条清楚但彼此分离的线：一是 MCU/边缘持续学习系统，主要通过回放、元学习或稀疏反向传播降低端侧成本；二是解析/二阶持续学习算法，主要通过协方差原型、随机投影、低秩分解和闭式更新提升精度与可扩展性；三是低比特数值分析，主要处理 Cholesky 分解、协方差估计和量化误差的稳定性。三条线在 2026 年开始出现向“内存受限的解析学习”与“自适应低精度 Cholesky”靠拢的迹象，但**在本轮检索范围内，尚无工作明确报告同时覆盖 ≤256 KB SRAM、冻结极小 INT8 骨干上的头端二阶解析学习、Q7/Q15 定点协方差、Cholesky 零失败和裸机 Flash XIP 这五个条件**。
 
-对 TinyACL 最重要的四篇文献是：CORE-ACL（2026 预印本，内存预算下的解析持续学习，MiB 级）[17]、LoRanPAC（2025，低秩随机特征与数值稳定性）[14]、Zhang & Lyashev（2024，有限位宽 Cholesky 的对角加载）[19]、Scott & Tûma（2024，低精度不完全分解的 breakdown 规避）[20]。它们分别从**内存预算、随机投影与条件数、位宽相关正则化、分解失效**四个方向直接质疑 TinyACL 的叙事边界。TinyACL 的创新点应被重新表述为：在 KiB 级 MCU 预算下，将量化底噪感知的收缩、PSD 累加、打包存储与 Flash XIP 运行时集成为一个可硅验证的系统；而不是“首个位宽感知正则化”“随机投影普遍无效”或“Cholesky 绝不失败”。
+对 TinyACL 最重要的四篇文献是：CORE-ACL（2026 预印本，内存预算下的解析持续学习，MiB 级）[17]、LoRanPAC（2025，低秩随机特征与数值稳定性）[14]、Zhang & Lyashev（2024，有限位宽 Cholesky 的对角加载）[19]、Scott & Tůma（2024，低精度不完全分解的 breakdown 规避）[20]。它们分别从**内存预算、随机投影与条件数、位宽相关正则化、分解失效**四个方向直接质疑 TinyACL 的叙事边界。TinyACL 的创新点应被重新表述为：在 KiB 级 MCU 预算下，将量化底噪感知的收缩、PSD 累加、打包存储与 Flash XIP 运行时集成为一个可硅验证的系统；而不是“首个位宽感知正则化”“随机投影普遍无效”或“Cholesky 绝不失败”。
 
 ---
 
@@ -69,7 +69,7 @@
 | **CORE-ACL（2026，preprint）**[17] | 固定内存预算下的解析 CL，保留精确方差、压缩非对角协方差；35.9 MiB vs 385.3 MiB；在 16–80 MiB 预算下系统性研究宽度 M 与秩 q 的取舍 | TinyACL 是 128–256 KB SRAM、原生维 M=D、Q7/Q15 定点、Q7 协方差状态减半；CORE-ACL 的 M 扩维和 rank-q 压缩针对 MiB 级预算，二者资源档位不同，不能互证“随机投影有益/有害” |
 | **LoRanPAC（2025）**[14] | 低秩随机特征 + SVD 截断，直接回应随机投影带来的病态条件数；可处理数百个任务 | TinyACL 不采用 SVD 截断，而以量化底噪 + OAS 闭式收缩保证低位宽分解；需在 Related Work 中解释为何不用低秩子空间也能在 KB 级预算下稳定 |
 | **Zhang & Lyashev（2024）**[19] | 面向有限位宽 Cholesky，提出改进的概率舍入误差分析和对所有正定矩阵适用的对角加载，并转成指数形式 | “位宽相关对角加载”并非 TinyACL 首创；TinyACL 的差异必须落在**协方差充分统计量的量化底噪闭式项 + OAS 叠加 + 流式 LDA + 打包定点实现**上 |
-| **Scott & Tûma（2024）**[20] | 系统讨论低精度不完全分解中的 breakdown 与避免策略 | TinyACL 的 Cholesky 失败不是“工程小 bug”，而是低位宽因子分解的已知数值现象；应在 Related Work 中承认这一谱系 |
+| **Scott & Tůma（2024）**[20] | 系统讨论低精度不完全分解中的 breakdown 与避免策略 | TinyACL 的 Cholesky 失败不是“工程小 bug”，而是低位宽因子分解的已知数值现象；应在 Related Work 中承认这一谱系 |
 | **O-FSCIL（2024）**[4] | MCU 上 few-shot class-incremental learning，60 mW GAP9、12 mJ/class，是“MCU 上能做在线 CL”的直接先例 | O-FSCIL 是一阶原型；TinyACL 应强调二阶协方差建模、零重叠场景和定点稳定性，而不是把 “MCU 上首次 CL” 当卖点 |
 | **FeCAM（2023）**[10] | 每类协方差 + 各向异性 Mahalanobis 距离，是二阶原型的强基线 | 原版 FeCAM 是每类协方差；TinyACL 的 FeCAM-Shared 是共享协方差受限复现，不能把二者混写 |
 
@@ -142,7 +142,7 @@ FeCAM、TinyACL 关注的是**类内协方差/马氏度量**；DS-AL、GACL、Lo
 | 文献 | 内容 | 对 TinyACL 的直接意味 |
 | :--- | :--- | :--- |
 | Zhang & Lyashev（Sib. Electron. Math. Izv. 2024）[19] | 针对有限位宽计算，改进概率舍入误差分析，选择最优对角加载；声称给出对所有正定矩阵适用的对角加载，并转成指数形式以减少乘法 | **最直接的先例**：位宽相关对角加载不是 TinyACL 首创。TinyACL 应逐项比较其加载尺度与 `c_q sqrt(D/3) * ‖S‖_∞ / (N(2^{b-1}-1))`，说明后者为何是与协方差充分统计量、OAS 和流式 LDA 结构耦合的闭式项 |
-| Scott & Tûma（ACM TOMS 2024）[20] | 低精度不完全分解的 breakdown 与避免策略 | 说明分解失败是低精度线性代数的系统性问题；虽然多数是不完全分解而 TinyACL 用完整 Cholesky，但 breakdown 机制与保护策略有共通性。TinyACL 的“零初始 Cholesky 失败”应作为工程验证结果，而不是与既有数值分析传统割裂的“新现象” |
+| Scott & Tůma（ACM TOMS 2024）[20] | 低精度不完全分解的 breakdown 与避免策略 | 说明分解失败是低精度线性代数的系统性问题；虽然多数是不完全分解而 TinyACL 用完整 Cholesky，但 breakdown 机制与保护策略有共通性。TinyACL 的“零初始 Cholesky 失败”应作为工程验证结果，而不是与既有数值分析传统割裂的“新现象” |
 | Osinsky et al.（DSPA 2024）[21] | 低比特宽 Cholesky 分解中最小二乘误差的概率分析 | 为“低位宽分解误差可以用概率工具刻画”提供直接支撑；TinyACL 的 Wigner 半圆律分析应放在这一谱系中，而不是孤立提出 |
 | Chen, Ng & Wang（IEEE TIT 2023）[22] | 重尾数据量化对统计估计的影响：近极小极大速率、协变量量化、均匀恢复 | 说明量化误差进入统计估计后需要单独建模；支持 TinyACL 把“量化噪声”纳入收缩估计，而不是只量化后直接求逆 |
 | Kulkarni, Demmel & Grigori（arXiv 2026）[23] | 自适应精度 Cholesky 与误差保证；INT8 定点 Ozaki 方案、低精度 GEMM/TRSM、对角扰动 | 2026 年的最前沿已把“固定点 Cholesky + 误差保证 + breakdown 后的对角扰动”作为正式研究对象；其中“若分解失败，对角扰动仍可得到有效预条件子，但失去误差保证”与本文明确定位**概率性边界而非最坏情况保证**高度相关 |
@@ -186,7 +186,7 @@ TinyACL 的音频 KWS 不是“附带应用”，而是最有希望避开 CIFAR-
 - 二阶 LDA/收缩：Deep SLDA（2020）与其后续；FeCAM（2023）把协方差原型推到更强。
 - 解析学习/递归最小二乘：DS-AL（2024）、GACL（2024）、LoRanPAC（2025）。
 - 随机投影：RanPAC（2023）、LoRanPAC（2025）、CORE-ACL（2026）。
-- 位宽相关对角加载：Zhang & Lyashev（2024）；低精度 Cholesky 误差分析：Scott & Tûma（2024）、Osinsky et al.（2024）。
+- 位宽相关对角加载：Zhang & Lyashev（2024）；低精度 Cholesky 误差分析：Scott & Tůma（2024）、Osinsky et al.（2024）。
 - 端侧微调/持续学习系统：PockEngine（2023）、TinyTrain（2024）、LifeLearner（2023）、O-FSCIL（2024）。
 
 因此，贡献不能写成“我们提出了一个全新的二阶解析 CL 算法”或“我们首次处理了位宽问题”。更稳妥的写法是：**组件层面的增量是“把量化底噪作为可解析项纳入 OAS 收缩”，系统层面的增量是“把 PSD 累加、打包下三角、定点 Q7/Q15、FP32 Cholesky、Flash XIP 和掉电恢复组成一个在 ≤256 KB MCU 上可验证的闭环”**。这与 [contribution_positioning_20261216.md](contribution_positioning_20261216.md) 已经提出的方向一致，但 2023–2026 文献使“组件增量”这一表述更重要。
@@ -208,7 +208,7 @@ TinyACL 的音频 KWS 不是“附带应用”，而是最有希望避开 CIFAR-
 | 1 | CORE-ACL（2026）[17] | Related Work 2.2 / Intro | 2026 年最直接的 memory-budgeted ACL；解释 MiB 与 KB 的资源档位差异 |
 | 2 | LoRanPAC（2025）[14] | Related Work 2.2 | 低秩随机特征与条件数；与 E0 和 Cholesky 稳定性对话 |
 | 3 | Zhang & Lyashev（2024）[19] | Related Work 2.3 / Method 边界 | 位宽相关对角加载的直接先例；必须说明 QA-OAS 的差异 |
-| 4 | Scott & Tûma（2024）[20] | Related Work 2.3 | 低精度分解 breakdown 的数值分析谱系 |
+| 4 | Scott & Tůma（2024）[20] | Related Work 2.3 | 低精度分解 breakdown 的数值分析谱系 |
 | 5 | FeCAM（2023）[10] | Related Work 2.2 / 主表 | 每类协方差的原型基线；区分 FeCAM 与 FeCAM-Shared |
 | 6 | RanPAC（2023）[11] | Related Work 2.2 / E0 讨论 | 随机投影的代表；限定 E0 的适用范围 |
 | 7 | O-FSCIL（2024）[4] | Related Work 2.1 / 音频实验 | MCU few-shot CL 的直接先例；`mJ/class` 口径 |
@@ -268,7 +268,7 @@ TinyACL 的音频 KWS 不是“附带应用”，而是最有希望避开 CIFAR-
 
 **RQ2**：解析 CL 在 2023–2026 年从原型/最小二乘推进到了随机投影、低秩特征、广义解析学习、闭式特征适应和内存预算；CORE-ACL 与 LoRanPAC 是最接近 2026 年前沿的工作。但它们的资源档位是 MiB–GB，不是 KB。TinyACL 的 E0 “RP 负结果”应被限定为固定线性 RP + 低秩压缩 + ≤256 KB 的结论；在 MiB 级预算下，已有相反证据。TinyACL 的差异化应落在“极小预算下的定点二阶数值稳定性与系统闭环”。
 
-**RQ3**：低比特 Cholesky 的对角加载、概率误差分析和 breakdown 规避已有直接工作；Zhang & Lyashev（2024）、Scott & Tûma（2024）、Osinsky et al.（2024）是最重要的对照。TinyACL 可以主张的是一个更窄的命题：**在均匀独立量化近似下，用 Wigner 半圆律给出协方差量化底噪的闭式谱边界，并与 OAS 相加，形成跨位宽、跨模态的流式 LDA 收缩**。但不能主张“首次位宽感知对角加载”，也不能把 `c_q=2` 说成 worst-case 保证。A7/A8 与有限维、非 i.i.d. 的讨论，是这一命题成立的前提。
+**RQ3**：低比特 Cholesky 的对角加载、概率误差分析和 breakdown 规避已有直接工作；Zhang & Lyashev（2024）、Scott & Tůma（2024）、Osinsky et al.（2024）是最重要的对照。TinyACL 可以主张的是一个更窄的命题：**在均匀独立量化近似下，用 Wigner 半圆律给出协方差量化底噪的闭式谱边界，并与 OAS 相加，形成跨位宽、跨模态的流式 LDA 收缩**。但不能主张“首次位宽感知对角加载”，也不能把 `c_q=2` 说成 worst-case 保证。A7/A8 与有限维、非 i.i.d. 的讨论，是这一命题成立的前提。
 
 ---
 
@@ -312,7 +312,7 @@ TinyACL 的音频 KWS 不是“附带应用”，而是最有希望避开 CIFAR-
 
 [19] Z. Zhang, V. Lyashev. **Regularized Cholesky decomposition method for finite bit width computing.** Siberian Electronic Mathematical Reports, 21(2): A70–A81, 2024. DOI: [10.33048/semi.2024.21.A04](https://doi.org/10.33048/semi.2024.21.A04).
 
-[20] Jennifer Scott, Miroslav Tûma. **Avoiding Breakdown in Incomplete Factorizations in Low Precision Arithmetic.** ACM Transactions on Mathematical Software, 2024. DOI: [10.1145/3651155](https://doi.org/10.1145/3651155).
+[20] Jennifer Scott, Miroslav Tůma. **Avoiding Breakdown in Incomplete Factorizations in Low Precision Arithmetic.** ACM Transactions on Mathematical Software, 2024. DOI: [10.1145/3651155](https://doi.org/10.1145/3651155).
 
 [21] Alexander Osinsky, Roman Bychkov, Mikhail Trefilov, Vladimir Lyashev, Andrey Ivanov. **Probabilistic Examination of Least Squares Error in Low-Bitwidth Cholesky Decomposition.** IEEE DSPA 2024. DOI: [10.1109/DSPA60853.2024.10510135](https://doi.org/10.1109/DSPA60853.2024.10510135).
 
@@ -343,3 +343,27 @@ TinyACL 的音频 KWS 不是“附带应用”，而是最有希望避开 CIFAR-
 | MCUNetV2（2021）、MCUNetV3（2022）、TTE（2022） | 早期 TinyML 推理/端侧训练系统；本报告聚焦 2023–2026 的后续系统工作 [6]–[9] |
 
 > **引用边界提醒**：TinyACL 论文的 “Related Work” 可以同时包含 2023 年前后的基石与 2023–2026 的新工作；但本次检索报告的主清单严格限定在 2023–2026。若在 rebuttal 中声称“最近工作没有覆盖某点”，应明确写出检索日期、数据库与检索词，并避免把“本轮未检得”写成“领域不存在”。
+
+---
+
+## 13. Gate R56-D3 核验增补（2026-12-21：12 篇最小核心集 + 10 篇同伴/基石全网核验与 BibTeX 入库）
+
+> **核验状态**：✅ **PASS**（独立逐篇复核出版页、arXiv、ACM DL、IEEE Xplore、NeurIPS/ICLR/AAAI/ICML 官网与 Math-Net.Ru）；标准 BibTeX 已导出至 [`paper_assets/references_r56_verified.bib`](../paper_assets/references_r56_verified.bib)（共 22 条）。  
+> **与正文同步说明**：上文 §9.4 与 §10 中 2026-12-16 的早期状态提示（“F412 待测 / A7/A8 未完成 / Q7 未上硅”）均已于 2026-12-21 在 [`docs/phase4_stage_report.md`](phase4_stage_report.md) 与 [`docs/board_f412_results.md`](board_f412_results.md) 中全部闭环完成；文中早期记号 `‖S‖_∞` 在正式论文与现行 SSOT 中已统一修正为 entrywise max 范数 $\|S\|_{\max}$。
+
+| 优先级 | BibTeX Key | 文献简称与核验结果（作者 / Venue / 标识符） | 核验勘误与论文放置位置 |
+| :---: | :--- | :--- | :--- |
+| **1** | `voss2026coreacl` | **CORE-ACL** — Voss, Nomand, Hale, Reyes (2026, `arXiv:2611.23040` preprint) | ✅ 已核实 UW–Madison/UW 预印本；定稿前复核录用 venue；放 Intro & RW 2.2 |
+| **2** | `peng2025loranpac` | **LoRanPAC** — Peng, Elenter, Agterberg, Ribeiro, Vidal (ICLR 2025, `arXiv:2410.00645`) | ✅ 全字段核实；放 RW 2.2（与 E0 线性 RP 边界对话） |
+| **3** | `zhang2024regularized` | **Zhang & Lyashev** — *Sib. Electron. Math. Rep.* 21(2):A70–A81 (2024, `10.33048/semi.2024.21.A04`) | ✅ Math-Net.Ru 核实；放 RW 2.3 & Method（区分对角加载先例） |
+| **4** | `scott2024avoiding` | **Scott & Tůma** — *ACM TOMS* 50(2):Art. 9 (2024, `10.1145/3651155`, `arXiv:2401.17957`) | ✅ 勘误并修正作者拼写 `Tûma → Tůma` 及卷期号 `50(2):9`；放 RW 2.3 |
+| **5** | `goswami2023fecam` | **FeCAM** — Goswami, Liu, Twardowski, van de Weijer (NeurIPS 2023, `arXiv:2309.14062`) | ✅ NeurIPS 官网核实；放 RW 2.2 & 主表（明确区分 `FeCAM-Shared`） |
+| **6** | `mcdonnell2023ranpac` | **RanPAC** — McDonnell, Gong, Parvaneh, Abbasnejad, van den Hengel (NeurIPS 2023, `arXiv:2307.02251`) | ✅ NeurIPS 官网核实；放 RW 2.2 & E0 边界声明 |
+| **7** | `wibowo2024ofscil` | **O-FSCIL** — Wibowo et al. (IEEE DATE 2024, `10.23919/DATE58400.2024.10546598`, `arXiv:2403.07851`) | ✅ 全字段核实；放 RW 2.1 & 硬件/音频主表 |
+| **8** | `kwon2023lifelearner` | **LifeLearner** — Kwon, Chauhan, Jia, Venieris, Mascolo (ACM SenSys 2023, `10.1145/3625687.3625804`) | ✅ DOI 与作者核实；放 RW 2.1 |
+| **9** | `paissan2024structured` | **Structured Sparse BP** — Paissan et al. (CVPRW 2024, `10.1109/CVPRW63382.2024.00222`) | ✅ OpenReview / IEEE DOI 核实；放 RW 2.1 |
+| **10** | `zhuang2024gacl` | **GACL** — Zhuang et al. (NeurIPS 2024, `10.52202/079017-2641`) | ✅ NeurIPS 官网核实；放 RW 2.2（与流式 LDA 范式区分） |
+| **11** | `zhuang2024dsal` | **DS-AL** — Zhuang et al. (AAAI 2024, `10.1609/aaai.v38i15.29670`) | ✅ AAAI 官网核实；放 RW 2.2 |
+| **12** | `kwon2024tinytrain` | **TinyTrain** — Kwon et al. (ICML 2024, `arXiv:2307.09988`) | ✅ ICML 官网核实；放 RW 2.1 |
+| **同伴 13–16** | `osinsky2024probabilistic`, `kulkarni2026adaptive`, `peng2025dekws`, `whitaker2026tessal` | **Osinsky (DSPA 2024, `arXiv:2404.05082`)**、**Kulkarni/Demmel/Grigori (`arXiv:2611.19687`)**、**DE-KWS (ICASSP 2025, `arXiv:2409.08153`)**、**TESSAL (`arXiv:2611.36006`)** | ✅ 全部独立核实；补充 `arXiv:2404.05082` 与 KWS / 低精度 Cholesky 前沿对照 |
+| **基石 17–22** | `hayes2020deepslda`, `zhuang2022acil`, `chen2010oas`, `chan1983algorithms`, `higham2002accuracy`, `wigner1958distribution` | **Deep SLDA (CVPRW 2020)**、**ACIL (NeurIPS 2022)**、**OAS (IEEE TSP 2010)**、**Chan–Golub–LeVeque (Am. Stat. 1983)**、**Higham (SIAM 2002)**、**Wigner (Ann. Math. 1958)** | ✅ 补全全部精确页码、卷期与 DOI（修正 Chan 1983 正式刊名题名） |
