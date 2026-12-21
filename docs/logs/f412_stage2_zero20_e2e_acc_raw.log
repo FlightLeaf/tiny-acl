@@ -1,0 +1,19 @@
+================ [Gate R56-C1 Route B: NUCLEO-F412ZG True On-Board End-to-End KWS (zero20)] ================
+Target Silicon: CPU=100.0 MHz | D=192 K=100 | Q15_S + Q15_C | CUM=1 | FlashSlot=2x128KB | state=76676 B | ws=76416 B | stack8KB_pre=2065 B
+Data Hygiene: Official SpeechCommands v2 train/test split; ZERO test utterances used during update; RAW 32x32x3 INT8 spectrograms run end-to-end through on-chip Tiny-DSCNN INT8 + TinyACL v3.0 + Flash-XIP.
+
+[Zero-20 Task T0: ['backward', 'bed', 'bird', 'cat', 'dog']] Streaming 160 raw train spectrograms (32/cls)...
+  [Zero-20 T0 Cold-Boot Verified] Slot=B Gen=34 | alpha=1.122e-04 ret=0 | E2E Acc(N=100) = 76.00% (PT=76.00%, pred_match=100.00%) | commit=2811.3ms | infer=294.50+0.114 ms
+
+[Zero-20 Task T1: ['follow', 'forward', 'go', 'happy', 'house']] Streaming 160 raw train spectrograms (32/cls)...
+  [Zero-20 T1 Cold-Boot Verified] Slot=A Gen=35 | alpha=5.933e-05 ret=0 | E2E Acc(N=200) = 65.00% (PT=65.00%, pred_match=100.00%) | commit=2824.3ms | infer=294.50+0.208 ms
+
+[Zero-20 Task T2: ['learn', 'left', 'nine', 'one', 'right']] Streaming 160 raw train spectrograms (32/cls)...
+  [Zero-20 T2 Cold-Boot Verified] Slot=B Gen=36 | alpha=3.902e-05 ret=0 | E2E Acc(N=300) = 61.67% (PT=62.00%, pred_match=99.33%) | commit=2822.6ms | infer=294.49+0.302 ms
+
+[Zero-20 Task T3: ['stop', 'three', 'tree', 'wow', 'yes']] Streaming 160 raw train spectrograms (32/cls)...
+  [Zero-20 T3 Cold-Boot Verified] Slot=A Gen=37 | alpha=3.165e-05 ret=0 | E2E Acc(N=1000) = 66.10% (PT=66.10%, pred_match=99.70%) | commit=2762.9ms | infer=294.48+0.396 ms
+
+[Zero-20 E2E Summary] AIA=67.19% (PT=67.28%) | Last(N=1000 held-out raw spectrograms)=66.10% (PT=66.10%)
+
+[F412ZG Full-8KB Stack Peak (post E2E VCP)] 2328 B / 8192 B (free margin = 5864 B)

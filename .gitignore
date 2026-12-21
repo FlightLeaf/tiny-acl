@@ -69,6 +69,7 @@ events.out.tfevents.*
 # === STM32 / Embedded C Build Artifacts (Phase 2) ===
 Debug/
 Release/
+firmware/stm32f412_tinyacl/build_*/
 *.o
 *.d
 *.su

@@ -13,6 +13,13 @@
 extern "C" {
 #endif
 
+/* Full 8 KB linker-stack 0xA5 watermark audit (Gate R56-C3):
+ * Call paint() once early in main(), then measure() after any stage to read
+ * the true full-system stack high-water mark (including HAL/UART/printf/ISR).
+ */
+void     tinyacl_f4_stack_paint_full_8kb(void);
+uint32_t tinyacl_f4_stack_measure_full_8kb(void);
+
 /* Run 7-window INA219 hardware-triggered energy suite:
  *   W1: IDLE_WFI (3 s Sleep baseline)
  *   W2: IDLE_SPIN (3 s Active-NOP baseline)

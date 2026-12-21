@@ -1,0 +1,19 @@
+config=d192_q7q7
+size_stdout:
+text	   data	    bss	    dec	    hex	filename
+ 514120	    500	 124072	 638692	  9bee4	D:\Desktop\L-model\tiny-acl\firmware\stm32f412_tinyacl\build_d192_q7q7\stm32f412_d192_q7q7.elf
+app_flash_bytes=514620 (502.56 KB)
+static_ram_bytes=124572 (121.65 KB)
+top_su:
+   4104 B | tinyacl_stm32_bench | D:\Desktop\L-model\tiny-acl\firmware\stm32f412_tinyacl\Core\Src\tinyacl_stm32_bench.c:122:17:stack_measure_probe
+   4104 B | tinyacl_stm32_bench | D:\Desktop\L-model\tiny-acl\firmware\stm32f412_tinyacl\Core\Src\tinyacl_stm32_bench.c:114:13:stack_paint_probe
+   1736 B | tinyacl_f4_p3_suite | D:\Desktop\L-model\tiny-acl\firmware\stm32f412_tinyacl\Core\Src\tinyacl_f4_p3_suite.c:337:5:tinyacl_f4_run_vcp_stream_server
+   1672 B | tinyacl_f4_p3_suite | D:\Desktop\L-model\tiny-acl\firmware\stm32f412_tinyacl\Core\Src\tinyacl_f4_p3_suite.c:729:17:e2e_run_w5_microbench_48fwd
+    920 B | tinyacl_f4_p3_suite | D:\Desktop\L-model\tiny-acl\firmware\stm32f412_tinyacl\Core\Src\tinyacl_f4_p3_suite.c:625:5:tinyacl_f4_run_stage2_e2e_verify
+    808 B | tinyacl_f4_p3_suite | D:\Desktop\L-model\tiny-acl\firmware\stm32f412_tinyacl\Core\Src\tinyacl_f4_p3_suite.c:709:17:e2e_run_w4_sample_update.constprop
+    664 B | tinyacl_stm32_bench | D:\Desktop\L-model\tiny-acl\firmware\stm32f412_tinyacl\Core\Src\tinyacl_stm32_bench.c:170:5:tinyacl_run_stm32_benchmark
+    520 B | tinyacl_f4_p3_suite | D:\Desktop\L-model\tiny-acl\firmware\stm32f412_tinyacl\Core\Src\tinyacl_f4_p3_suite.c:85:5:tinyacl_f4_run_e7_energy_suite
+    276 B | tinyacl_stm32_bench | D:\Desktop\L-model\tiny-acl\firmware\stm32f412_tinyacl\Core\Src\tinyacl_stm32_bench.c:127:13:bench_log
+    276 B | tinyacl_f4_p3_suite | D:\Desktop\L-model\tiny-acl\firmware\stm32f412_tinyacl\Core\Src\tinyacl_f4_p3_suite.c:63:13:p3_log
+    160 B | tinyacl_v3 | D:\Desktop\L-model\tiny-acl\firmware\stm32f412_tinyacl\Core\Src\tinyacl_v3.c:753:5:tinyacl_flash_consolidate_and_commit
+    152 B | tiny_dscnn_int8 | D:\Desktop\L-model\tiny-acl\firmware\stm32f412_tinyacl\Core\Src\tiny_dscnn_int8.c:198:6:tiny_dscnn_forward_i8

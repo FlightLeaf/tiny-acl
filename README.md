@@ -2,17 +2,17 @@
 
 **Bare-Metal Fixed-Point Streaming Second-Order Analytic Continual Learning on Sub-256 KB Microcontrollers**
 
-> **项目当前状态（2026-12-21，Gate R56-A/B 理论与口径闭环 + Phase P3 `NUCLEO-F412ZG` & `INA219` Stage 1 & 2 微基准验证，100% 以 `results_summary/`、`docs/phase3_stage_report.md`、`docs/board_f412_results.md` 与 `scripts/generate_paper_assets.py` 为唯一事实真源）**：
+> **项目当前状态（2026-12-21，`Gate R56-A/B/C` + `Gate R3-C` 理论、双编译器 C99 引擎与 `NUCLEO-F412ZG + INA219` 真板硅验证全部闭环，100% 以 `results_summary/`、`docs/phase3_stage_report.md`、`docs/board_f412_results.md` 与 `scripts/generate_paper_assets.py` 为唯一事实真源）**：
 > - ✅ **Gate R56-B（A8 误差分解、累积 Wigner 界 `QA-OAS-Cum`、$\sqrt{D}$ 缩放、诚实归因与单环境确定性单调性全闭环）**：
 >   - **A8 全 1,056 步谱分解**（[`r56_a8_spectral_audit.csv`](results_summary/r56_a8_spectral_audit.csv)）：单次量化误差精确吻合 Wigner 半圆律（中位比 `0.984–0.987×`）；证实此前需 $c_q\approx 1.5\text{–}2.0$ 的主因是**顺序 $T$ 步重量化方差累积** $\sqrt{\sum_{t=1}^{T}\Delta_{S,t}^2}$ 而非 Tracy–Widom。在线追踪标量 `sum_delta2`（**仅 +4 B**）构成零自由参数累积界 **`QA-OAS-Cum`（$c_q'=1.0$）**：全 10 轨达成 **`0 / 1,056`** 经验零初始失败（10/10 LOTO 全选 `1.0`），在流式微批压测 $T\in\{100, 500\}$ 下持续 PASS（旧单步 $c_q=2.0$ 已失效，[`r56_a8_microbatch_audit.csv`](results_summary/r56_a8_microbatch_audit.csv)），受控合成 $\sqrt{D}$ 缩放（$D\in\{64..384\}$）拟合斜率 **`0.49–0.52`**（$R^2\ge 0.997$，[`r56_dim_scaling_audit.csv`](results_summary/r56_dim_scaling_audit.csv)）；固件保留 8 步有界重试回退兜底。
 >   - **诚实归因（9 点扫描 + 无泄漏 `Base-CV Deep SLDA`）**（[`r56_slda_base_cv_summary.csv`](results_summary/r56_slda_base_cv_summary.csv)、[`r56_fixed_shrink_extended_summary.csv`](results_summary/r56_fixed_shrink_extended_summary.csv)）：在 Q15 上调小固定 $\epsilon$（Task-0 5 折 CV）可收回相对默认 `1e-4` 的大部分精度差距，但将 Q15 调优 $\epsilon$ 移至 Q7 失败 `12/30` MV2、`30/30` DSCNN、`12/12` KWS，而 Q7 安全固定值 `3e-4` 在 Q15 掉点 `0.56–5.80 pp`。`QA-OAS-Cum` 实现**跨数据集/跨位宽免调参**，并在 Q7 (simulation) KWS 达 `71.30%`（超过 `3e-4` oracle `+0.50 pp`）。
 >   - **单环境 CPU IEEE-754 确定性重跑**（[`r56_deterministic_ablation_cond.csv`](results_summary/r56_deterministic_ablation_cond.csv)）：全 10 轨 × 4 位宽严格满足单调性（**0 例违背**），同步公开条件数 $\kappa_{\text{p50/p95/max}}$ 与谱余量分布。
-> - ✅ **Gate A（双编译器离线 C99 引擎，GCC 16.2 & Clang 23.1 0 warnings PASS）**：3 份独立 Golden（`d179_q7`、`d192_q7`、`d192_q15`）+ 编译期 `#error` 防错断言；5 目标 × 双编译器 + 2 负例全 PASS（[`host_gate_g4_all_raw.log`](docs/logs/host_gate_g4_all_raw.log)）。
+> - ✅ **Gate A + R3-C（双编译器离线 C99 引擎，GCC 16.2 & Clang 23.1 0 warnings PASS）**：4 份独立累积 Golden（含 **`d192_q7q7`**）+ 编译期 `#error` 防错断言；**8 目标 × 双编译器 + 3 负例全 PASS**（[`host_gate_g4_all_raw.log`](docs/logs/host_gate_g4_all_raw.log)）。
 > - ✅ **跨核对照板 `NUCLEO-H7A3ZI-Q` @ 280 MHz 三配置硅验证 PASS**（[`docs/board_h7a3_results.md`](docs/board_h7a3_results.md)）：`120.26 / 135.85 / 154.60 KB` 静态 RAM（`0 B` W-RAM Bank-2 Flash XIP、`864 B` 栈水印）、XIP `0.327–0.350 ms`、`E8-Val`（head-level）`AIA 66.80% / Last 46.20%`（PyTorch 差 `0.014 / 0.000 pp`）。
-> - ✅ **主目标板 `ST NUCLEO-F412ZG` @ 100 MHz（物理 256 KB 连续 SRAM1）+ 外部 `INA219` Stage 1 & Stage 2 微基准验证**（[`docs/board_f412_results.md`](docs/board_f412_results.md)，原始日志勘误隔离于 [`docs/logs/ERRATA.md`](docs/logs/ERRATA.md)，误差预算见 [`r56_ina219_uncertainty_budget.csv`](results_summary/r56_ina219_uncertainty_budget.csv)）：
->   - **Stage 1（三配置 + VCP `E8-Val` + 7 窗口能耗）**：静态 RAM `124.15 / 139.75 / 158.50 KB`（含 8 KB 栈，`+97.50 KB` 裕量，Stage 1 头部 `0xA5` 栈水印 `888 B`），100 类 Flash XIP `predict_head` `0.776–0.831 ms` / `81.4±2.1 – 94.1±1.3 µJ`（单次捕获组合 95% 不确定度 `1.30–2.59%`），单 Bank 阻塞撕裂安全 A/B 提交（`err=0x0`，寿命 `20,000` 次提交），VCP 10 任务 `E8-Val`（head-level, host-streamed features）`AIA 66.71% / Last 45.50%` 冷启动恢复 PASS；
->   - **Stage 2（`spectrogram-to-label` 标量 C99 INT8 `Tiny-DSCNN` + `TinyACL D=192 Q15/Q15` 微基准）**：`86.95 KB` 折叠 INT8 权重 Flash，`30.00 KB` Ping-Pong Arena 直接复用在 `ws->L_packed` 中实现 **`+0 B` 额外 `.bss`**（静态 RAM 仍 `158.50 KB`；`.su` 单函数栈帧 `5,968 B`，优化排入 `R56-C3`），Gate G7b 2 样本对齐误差 `4.47e-08`（`cos_sim = 1.000000`）；端到端推理 `295.9 ms / 22.4±0.3 mJ`（分类头时延 `+0.78 ms ≈ 0.26%`，差值能耗低于测量不确定度 `≤0.6%`，孤立头能耗为 `85.5±1.1 µJ`）；`W5` 48 次前向计算/能耗微基准（2 条测试语谱图×24 + `6×batch(8)` + G7a 合成头 A/B 提交，无片上 CL 准确率）耗时 `17.48 s / 1.27±0.02 J`（TinyACL 占 `200±12 mJ ≈ 16%`）。
-> - ⏳ **下一步硬件深化（`Gate R56-C` + `R3-C`）**：VCP 原始语谱图真端到端新词注册与 Zero-20 片上准确率（`R56-C1`）、`INA219` 多轮独立重测与电阻校准（`R56-C2`）、Stage 2 栈帧瘦身至 `<1.5 KB` 与 8 KB 完整水印（`R56-C3`）、F412ZG 板上稠密 `Deep SLDA` 与 `Q7/Q7 (QA-OAS-Cum)` 重试 WCET 实测（`R56-C4` + `R3-C`）。
+> - ✅ **主目标板 `ST NUCLEO-F412ZG` @ 100 MHz（物理 256 KB 连续 SRAM1）+ 外部 `H7A3/INA219` 全套硅验证闭环（`Gate R3-C` + `Gate R56-C1~C4`，详见 [`docs/board_f412_results.md`](docs/board_f412_results.md)）**：
+>   - **真板 `Q7/Q7 (<128 KB)` 单扇区 + 200 微批 WCET（`Gate R3-C`）**：静态 RAM **`121.65 KB < 128 KB`**（含 8 KB 栈与 `Tiny-DSCNN` 30 KB Arena 复用），单 128 KB 扇区阻塞提交 **`1.83 s / 95.9±2.1 mJ`**（较双扇区省能 47%、提速 40%）；同板 200 微批 KWS Zero-20 实测 **`QA-OAS-Cum` `0/20` 重试（WCET `281.8 ms`, `AIA 68.62%`）** vs **`OAS-only` `20/20`（`87` 重试，WCET `341.5 ms`、同类别数最高 `+53.5%`）**；
+>   - **真片上端到端 KWS 注册 & Zero-20 准确率（`Gate R56-C1` 路线 B，零测试泄漏）**：原始 `32×32×3` `int8` 语谱图直通片上 `Tiny-DSCNN INT8 + TinyACL Q15/Q15 QA-OAS-Cum + Flash-XIP`，Base-15（`96.00%→95.00%`）依次注册 `yes/stop/left` 3 未见新词（每词 48 条独立训练语段、`17.16–17.34 s`），冷启动恢复后 `N=1,050` 独立测试集达 **`90.86%`**（3 新词均值 **`85.33%`**，**`1,050/1,050 = 100.00%` 匹配 PyTorch**）；全 4 任务 KWS Zero-20（`N=1,000`）达 **`66.10%`**（`AIA 67.19%`，`997/1,000` 匹配，`0` 重试）；
+>   - **$n=3$ 独立冷复位重复能耗、全 8 KB 栈审计与板上稠密 `Deep SLDA` 对照（`Gate R56-C2/C3/C4`）**：跨独立冷复位能耗轮间 CV 仅 **`0.07–0.50%`**（[`r56_f412_ina219_repeat_summary.csv`](results_summary/r56_f412_ina219_repeat_summary.csv)）；全部应用函数 `.su` 帧 `≤1,736 B`，全 8 KB 栈 `0xA5` 实测峰值 **`2,328–2,384 B / 8,192 B`**（裕量 `>5.8 KB`，`+0 B .bss`）；板上全稠密 `Deep SLDA` 链接器直接 **OOM `+10,064 B`**，借用打包工作区的混合稠密占 `194.20 KB`（`+35.7–72.6 KB`）。
 
 ---
 
@@ -47,12 +47,12 @@
 
 ## STM32 双平台真机硅验证速览（`NUCLEO-F412ZG` 256 KB + `NUCLEO-H7A3ZI-Q` 对照）
 
-| 实测指标（`K=100`, Release `-O3`, `0 B` 堆, `0 B` W-RAM Flash XIP） | **`F412ZG` `D=179 Q15/Q7`** | **`F412ZG` `D=192 Q15/Q7`** | **`F412ZG` `D=192 Q15/Q15` (+Stage 2)** | **`H7A3` 对照（3 配置）** |
+| 实测指标（`K=100`, Release `-O3`, `0 B` 堆, `0 B` W-RAM Flash XIP） | **`F412ZG` `D=179 Q15/Q7`** | **`F412ZG` `D=192 Q15/Q15` (+Stage 2, $n=3$)** | **`F412ZG` `D=192 Q7/Q7` (`<128 KB`, R3-C)** | **`F412ZG` 稠密 `Deep SLDA` (R56-C4)** |
 | :--- | :---: | :---: | :---: | :---: |
-| **静态 RAM (`data+bss`, F412 含 8 KB 栈) / 裕量** | **`124.15 KB`** (`+131.85 KB`) | **`139.75 KB`** (`+116.25 KB`) | **`158.50 KB`** (`+97.50 KB`, CNN **`+0 B`**) | `120.3 / 135.9 / 154.6 KB` *(未含栈)* |
-| **Stage 1 `0xA5` 栈水印 / `batch(48)` 每样时延与能耗** | `888 B` / `2.90 ms` (`205±3 µJ`) | `888 B` / `3.50 ms` (`253±3 µJ`) | `888 B` / `3.32 ms` (`248±4 µJ`) | `864 B` / `0.75–0.86 ms` |
-| **`consolidate` / 100 类 Flash-XIP `predict_head`** | `355 ms` (`24.3±0.3 mJ`)<br>**`0.776 ms`** (`81.4±2.1 µJ`) | `392 ms` (`27.4±0.4 mJ`)<br>**`0.830 ms`** (`94.1±1.3 µJ`) | `388 ms` (`26.6±0.4 mJ`)<br>**`0.831 ms`** (`85.5±1.1 µJ`) | `80.6–95.0 ms`<br>**`0.327–0.350 ms`** |
-| **阻塞 A/B Flash 提交（`err=0x0`） / 扩展实测** | `1.88 s` (`99.0±2.1 mJ`)<br>VCP `E8-Val`: `66.71/45.50%` | `2.99 s` (`187±4 mJ`)<br>G7a `4.80e-5` | `3.05 s` (`187±4 mJ`)<br>Stage 2 推理 `295.9 ms (22.4±0.3 mJ)`<br>W5 微基准 `17.48 s (1.27±0.02 J)` | `379–453 ms`<br>`E8-Val`: `66.80/46.20%` |
+| **静态 RAM (`data+bss`, 含 8 KB 栈) / 裕量** | **`124.15 KB`** (`+131.85 KB`) | **`158.50 KB`** (`+97.50 KB`, CNN **`+0 B`**) | **`121.65 KB` (`<128 KB` PASS)** | `194.20 KB` *(全稠密 $L$: **OOM `+10 KB`**)* |
+| **全 8 KB 栈实测峰值 / `batch(48)` 每样时延与能耗** | `888 B` *(S1)* / `2.90 ms` (`205±3 µJ`) | **`2,384 B`** / `3.45 ms` (`251±4 µJ`) | **`2,336 B`** / `3.32 ms` (`249±3 µJ`) | — / `3.22 ms` (`222±3 µJ`) |
+| **`consolidate` / 100 类 Flash-XIP `predict_head`** | `355 ms` (`24.3±0.3 mJ`)<br>**`0.776 ms`** (`81.4±2.1 µJ`) | `408 ms` (`28.0±0.4 mJ`)<br>**`0.831 ms`** (`96.5±1.3 µJ`) | `360 ms` (`24.3±0.3 mJ`)<br>**`0.757 ms`** (`82.2±1.1 µJ`) | `345 ms` (`23.9±0.3 mJ`)<br>同 Flash-XIP 头 |
+| **阻塞 A/B Flash 提交 / 关键硅实测里程碑** | `1.88 s` (`99.0±2.1 mJ`)<br>VCP `E8-Val`: `66.71/45.50%` | `3.04 s` (`182±4 mJ`)<br>**KWS 3 新词注册 `90.86%` (`N=1,050`)**<br>**Zero-20 `66.10%` (`N=1,000`)** | **`1.83 s` (`95.9±2.1 mJ`, -47%)**<br>**200 微批 `0/20` 重试 (WCET `281.8 ms`)**<br>vs `OAS-only 20/20 (341.5 ms)` | 省 `35.7–72.6 KB` SRAM<br>vs 6–15% 巩固耗时权衡 |
 
 ---
 

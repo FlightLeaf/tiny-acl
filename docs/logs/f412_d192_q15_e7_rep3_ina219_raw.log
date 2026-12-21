@@ -1,0 +1,101 @@
+
+==================== [REPEAT RUN 1/3 :: d192_q15_e7_rep3 :: cmd='e'] ====================
+
+================ [NUCLEO-H7A3ZI-Q: INA219 Precision Energy Meter] ================
+I2C: PB8(D15)=SCL, PB9(D14)=SDA (addr 0x40, R_shunt=0.100 Ohm, PGA=+-40mV, 8-avg)
+Trigger In: PD14(D10) <-- Connect to F412ZG PD14(D10) + shared GND
+[INA219] Detected @ 0x40 | Config=0x05DF (PASS!)
+[INA219 Live] V_bus=3.3080 V | I=20.600 mA | P=68.145 mW | Trig(D10)=0
+Waiting for F412ZG E7 trigger pulses on D10 (press H7A3 USER B1 to reset window counter)...
+[Standby] V=3.3080 V | I=19.100 mA | P= 63.183 mW | next=W1
+[Standby] V=3.3080 V | I=17.300 mA | P= 57.228 mW | next=W1
+[INA219 W1_IDLE_WFI] dur=3020 ms | N=302 | V=3.3120 V | I=6.725+/-0.398 mA | P=22.271 mW | E_tot=67.260 mJ
+[Standby] V=3.3080 V | I=17.300 mA | P= 57.228 mW | next=W2
+[INA219 W2_IDLE_SPIN] dur=3020 ms | N=302 | V=3.3041 V | I=28.844+/-0.514 mA | P=95.304 mW | E_tot=287.817 mJ
+[Standby] V=3.3080 V | I=17.400 mA | P= 57.559 mW | next=W3
+[INA219 W3_SAMPLE_UPDATE] dur=13440 ms | N=1344 | V=3.3059 V | I=24.314+/-4.370 mA | P=80.372 mW | E_tot=1080.194 mJ
+    -> Per-sample: E_tot=2.1604 mJ (2160.39 uJ) | E_dyn_vs_WFI=1.5617 mJ (1561.73 uJ) | E_dyn_vs_SPIN=-0.4014 mJ (-401.37 uJ)
+[Standby] V=3.3080 V | I=17.600 mA | P= 58.221 mW | next=W4
+[INA219 W4_BATCH_UPDATE_48] dur=8330 ms | N=833 | V=3.3075 V | I=21.957+/-1.823 mA | P=72.622 mW | E_tot=604.944 mJ
+    -> Per-sample: E_tot=0.2521 mJ (252.06 uJ) | E_dyn_vs_WFI=0.1748 mJ (174.76 uJ) | E_dyn_vs_SPIN=-0.0787 mJ (-78.72 uJ)
+[Standby] V=3.3080 V | I=17.200 mA | P= 56.898 mW | next=W5
+[INA219 W5_CONSOLIDATE] dur=8230 ms | N=823 | V=3.3080 V | I=20.687+/-1.223 mA | P=68.433 mW | E_tot=563.207 mJ
+    -> Per-solve: E_tot=28.1603 mJ (28160.34 uJ) | E_dyn_vs_WFI=18.9957 mJ (18995.67 uJ) | E_dyn_vs_SPIN=-11.0571 mJ (-11057.09 uJ)
+[Standby] V=3.3080 V | I=17.400 mA | P= 57.559 mW | next=W6
+[INA219 W6_PREDICT_HEAD_XIP] dur=1670 ms | N=167 | V=3.3040 V | I=35.082+/-0.437 mA | P=115.911 mW | E_tot=193.571 mJ
+    -> Per-pred: E_tot=0.0968 mJ (96.79 uJ) | E_dyn_vs_WFI=0.0782 mJ (78.19 uJ) | E_dyn_vs_SPIN=0.0172 mJ (17.21 uJ)
+[Standby] V=3.3080 V | I=17.800 mA | P= 58.882 mW | next=W7
+[INA219 W7_FLASH_AB_COMMIT] dur=12230 ms | N=1223 | V=3.3086 V | I=18.108+/-4.945 mA | P=59.903 mW | E_tot=732.609 mJ
+    -> Per-commit: E_tot=183.1523 mJ (183152.32 uJ) | E_dyn_vs_WFI=115.0576 mJ (115057.57 uJ) | E_dyn_vs_SPIN=-108.2384 mJ (-108238.44 uJ)
+================ [All 7 E7 Windows Captured! Resetting counter to W1] ================
+[Standby] V=3.3080 V | I=20.900 mA | P= 69.137 mW | next=W1
+
+==================== [REPEAT RUN 2/3 :: d192_q15_e7_rep3 :: cmd='e'] ====================
+
+================ [NUCLEO-H7A3ZI-Q: INA219 Precision Energy Meter] ================
+I2C: PB8(D15)=SCL, PB9(D14)=SDA (addr 0x40, R_shunt=0.100 Ohm, PGA=+-40mV, 8-avg)
+Trigger In: PD14(D10) <-- Connect to F412ZG PD14(D10) + shared GND
+[INA219] Detected @ 0x40 | Config=0x05DF (PASS!)
+[INA219 Live] V_bus=3.3080 V | I=20.700 mA | P=68.476 mW | Trig(D10)=0
+Waiting for F412ZG E7 trigger pulses on D10 (press H7A3 USER B1 to reset window counter)...
+[Standby] V=3.3120 V | I=11.100 mA | P= 36.763 mW | next=W1
+[Standby] V=3.3120 V | I=15.900 mA | P= 52.661 mW | next=W1
+[Standby] V=3.3080 V | I=20.400 mA | P= 67.483 mW | next=W1
+[Standby] V=3.3080 V | I=20.500 mA | P= 67.814 mW | next=W1
+[Standby] V=3.3080 V | I=20.100 mA | P= 66.491 mW | next=W1
+[Standby] V=3.3080 V | I=18.500 mA | P= 61.198 mW | next=W1
+[Standby] V=3.3080 V | I=17.500 mA | P= 57.890 mW | next=W1
+[INA219 W1_IDLE_WFI] dur=3020 ms | N=302 | V=3.3120 V | I=6.721+/-0.330 mA | P=22.259 mW | E_tot=67.224 mJ
+[Standby] V=3.3080 V | I=17.500 mA | P= 57.890 mW | next=W2
+[INA219 W2_IDLE_SPIN] dur=3020 ms | N=302 | V=3.3041 V | I=28.828+/-0.413 mA | P=95.249 mW | E_tot=287.652 mJ
+[Standby] V=3.3120 V | I=17.400 mA | P= 57.629 mW | next=W3
+[INA219 W3_SAMPLE_UPDATE] dur=13430 ms | N=1343 | V=3.3059 V | I=24.342+/-4.351 mA | P=80.466 mW | E_tot=1080.656 mJ
+    -> Per-sample: E_tot=2.1613 mJ (2161.31 uJ) | E_dyn_vs_WFI=1.5634 mJ (1563.42 uJ) | E_dyn_vs_SPIN=-0.3971 mJ (-397.07 uJ)
+[Standby] V=3.3080 V | I=17.400 mA | P= 57.559 mW | next=W4
+[INA219 W4_BATCH_UPDATE_48] dur=8330 ms | N=833 | V=3.3075 V | I=21.982+/-1.809 mA | P=72.705 mW | E_tot=605.637 mJ
+    -> Per-sample: E_tot=0.2523 mJ (252.35 uJ) | E_dyn_vs_WFI=0.1751 mJ (175.09 uJ) | E_dyn_vs_SPIN=-0.0782 mJ (-78.24 uJ)
+[Standby] V=3.3080 V | I=17.600 mA | P= 58.221 mW | next=W5
+[INA219 W5_CONSOLIDATE] dur=8220 ms | N=822 | V=3.3080 V | I=20.743+/-1.239 mA | P=68.618 mW | E_tot=564.040 mJ
+    -> Per-solve: E_tot=28.2020 mJ (28202.02 uJ) | E_dyn_vs_WFI=19.0534 mJ (19053.37 uJ) | E_dyn_vs_SPIN=-10.9453 mJ (-10945.28 uJ)
+[Standby] V=3.3080 V | I=17.300 mA | P= 57.228 mW | next=W6
+[INA219 W6_PREDICT_HEAD_XIP] dur=1670 ms | N=167 | V=3.3040 V | I=35.193+/-0.136 mA | P=116.277 mW | E_tot=194.183 mJ
+    -> Per-pred: E_tot=0.0971 mJ (97.09 uJ) | E_dyn_vs_WFI=0.0785 mJ (78.50 uJ) | E_dyn_vs_SPIN=0.0176 mJ (17.56 uJ)
+[INA219 W7_FLASH_AB_COMMIT] dur=12250 ms | N=1225 | V=3.3086 V | I=18.085+/-4.921 mA | P=59.824 mW | E_tot=732.850 mJ
+    -> Per-commit: E_tot=183.2124 mJ (183212.43 uJ) | E_dyn_vs_WFI=115.0427 mJ (115042.74 uJ) | E_dyn_vs_SPIN=-108.4874 mJ (-108487.39 uJ)
+================ [All 7 E7 Windows Captured! Resetting counter to W1] ================
+[Standby] V=3.3080 V | I=20.700 mA | P= 68.476 mW | next=W1
+
+==================== [REPEAT RUN 3/3 :: d192_q15_e7_rep3 :: cmd='e'] ====================
+
+================ [NUCLEO-H7A3ZI-Q: INA219 Precision Energy Meter] ================
+I2C: PB8(D15)=SCL, PB9(D14)=SDA (addr 0x40, R_shunt=0.100 Ohm, PGA=+-40mV, 8-avg)
+Trigger In: PD14(D10) <-- Connect to F412ZG PD14(D10) + shared GND
+[INA219] Detected @ 0x40 | Config=0x05DF (PASS!)
+[INA219 Live] V_bus=3.3080 V | I=20.500 mA | P=67.814 mW | Trig(D10)=0
+Waiting for F412ZG E7 trigger pulses on D10 (press H7A3 USER B1 to reset window counter)...
+[Standby] V=3.3120 V | I=10.700 mA | P= 35.438 mW | next=W1
+[Standby] V=3.3120 V | I=16.100 mA | P= 53.323 mW | next=W1
+[Standby] V=3.3080 V | I=20.200 mA | P= 66.822 mW | next=W1
+[Standby] V=3.3080 V | I=23.400 mA | P= 77.407 mW | next=W1
+[Standby] V=3.3080 V | I=20.200 mA | P= 66.822 mW | next=W1
+[Standby] V=3.3080 V | I=22.500 mA | P= 74.430 mW | next=W1
+[Standby] V=3.3080 V | I=17.500 mA | P= 57.890 mW | next=W1
+[INA219 W1_IDLE_WFI] dur=3020 ms | N=302 | V=3.3120 V | I=6.738+/-0.636 mA | P=22.316 mW | E_tot=67.395 mJ
+[Standby] V=3.3080 V | I=17.600 mA | P= 58.221 mW | next=W2
+[INA219 W2_IDLE_SPIN] dur=3020 ms | N=302 | V=3.3040 V | I=28.751+/-0.248 mA | P=94.993 mW | E_tot=286.879 mJ
+[Standby] V=3.3080 V | I=17.700 mA | P= 58.552 mW | next=W3
+[INA219 W3_SAMPLE_UPDATE] dur=13430 ms | N=1343 | V=3.3058 V | I=24.248+/-4.384 mA | P=80.152 mW | E_tot=1076.446 mJ
+    -> Per-sample: E_tot=2.1529 mJ (2152.89 uJ) | E_dyn_vs_WFI=1.5535 mJ (1553.48 uJ) | E_dyn_vs_SPIN=-0.3986 mJ (-398.62 uJ)
+[Standby] V=3.3080 V | I=17.300 mA | P= 57.228 mW | next=W4
+[INA219 W4_BATCH_UPDATE_48] dur=8340 ms | N=834 | V=3.3075 V | I=21.957+/-1.815 mA | P=72.621 mW | E_tot=605.659 mJ
+    -> Per-sample: E_tot=0.2524 mJ (252.36 uJ) | E_dyn_vs_WFI=0.1748 mJ (174.81 uJ) | E_dyn_vs_SPIN=-0.0777 mJ (-77.74 uJ)
+[INA219 W5_CONSOLIDATE] dur=8230 ms | N=823 | V=3.3080 V | I=20.716+/-1.237 mA | P=68.527 mW | E_tot=563.981 mJ
+    -> Per-solve: E_tot=28.1990 mJ (28199.05 uJ) | E_dyn_vs_WFI=19.0159 mJ (19015.89 uJ) | E_dyn_vs_SPIN=-10.8906 mJ (-10890.55 uJ)
+[Standby] V=3.3080 V | I=17.500 mA | P= 57.890 mW | next=W6
+[INA219 W6_PREDICT_HEAD_XIP] dur=1670 ms | N=167 | V=3.3040 V | I=35.092+/-0.124 mA | P=115.942 mW | E_tot=193.623 mJ
+    -> Per-pred: E_tot=0.0968 mJ (96.81 uJ) | E_dyn_vs_WFI=0.0782 mJ (78.18 uJ) | E_dyn_vs_SPIN=0.0175 mJ (17.49 uJ)
+[Standby] V=3.3080 V | I=17.600 mA | P= 58.221 mW | next=W7
+[INA219 W7_FLASH_AB_COMMIT] dur=12210 ms | N=1221 | V=3.3086 V | I=18.094+/-4.941 mA | P=59.857 mW | E_tot=730.852 mJ
+    -> Per-commit: E_tot=182.7131 mJ (182713.06 uJ) | E_dyn_vs_WFI=114.5926 mJ (114592.58 uJ) | E_dyn_vs_SPIN=-107.2529 mJ (-107252.91 uJ)
+================ [All 7 E7 Windows Captured! Resetting counter to W1] ================
+[Standby] V=3.3080 V | I=20.900 mA | P= 69.137 mW | next=W1

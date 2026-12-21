@@ -1,0 +1,20 @@
+================ [Gate R56-C1 Route B: NUCLEO-F412ZG True On-Board End-to-End KWS (enroll)] ================
+Target Silicon: CPU=100.0 MHz | D=192 K=100 | Q15_S + Q15_C | CUM=1 | FlashSlot=2x128KB | state=76676 B | ws=76416 B | stack8KB_pre=2065 B
+Data Hygiene: Official SpeechCommands v2 train/test split; ZERO test utterances used during update; RAW 32x32x3 INT8 spectrograms run end-to-end through on-chip Tiny-DSCNN INT8 + TinyACL v3.0 + Flash-XIP.
+
+[Step 0: Base-15 Init] Streaming 480 distinct official Base-15 train spectrograms (32/cls)...
+  [Step 0 PASS] Slot=B Gen=30 | alpha=2.079e-05 ret=0 | train_bb=141.3s train_upd=3492.9ms commit=2843.3ms | Pre-Enroll Base-15 Held-Out(N=300) = 96.00% (PT=96.00%, pred_match=100.00%) | e2e_infer=294.47+0.302 ms
+
+[Step 1: Enroll New Keyword 'yes' (id=33)] 48 distinct official train utterances (first 8 train indices: [9948, 10579, 9383, 9683, 10634, 9629, 10848, 10233])...
+  [Step 1 'yes' Cold-Boot Verified] Slot=A Gen=31 | alpha=2.040e-05 ret=0 | enroll_compute=17.16s (bb=14.13s + upd=263.4ms + commit=2766.3ms)
+  [Step 1 Held-Out E2E (N=200)] Base-15=94.00% | NovelAvg=94.00% (yes=94.0%) | OverallSeen=94.00% (PT=94.00%, match=100.00%) | e2e_infer=294.46+0.321 ms
+
+[Step 2: Enroll New Keyword 'stop' (id=26)] 48 distinct official train utterances (first 8 train indices: [80678, 80987, 79927, 80907, 81462, 80257, 81745, 78970])...
+  [Step 2 'stop' Cold-Boot Verified] Slot=B Gen=32 | alpha=1.964e-05 ret=0 | enroll_compute=17.34s (bb=14.14s + upd=263.4ms + commit=2942.7ms)
+  [Step 2 Held-Out E2E (N=250)] Base-15=91.33% | NovelAvg=91.00% (yes=92.0%, stop=90.0%) | OverallSeen=91.20% (PT=91.20%, match=100.00%) | e2e_infer=294.47+0.339 ms
+
+[Step 3: Enroll New Keyword 'left' (id=15)] 48 distinct official train utterances (first 8 train indices: [21983, 21223, 22241, 22382, 20742, 20388, 22559, 20555])...
+  [Step 3 'left' Cold-Boot Verified] Slot=A Gen=33 | alpha=1.970e-05 ret=0 | enroll_compute=17.16s (bb=14.14s + upd=263.4ms + commit=2763.7ms)
+  [Step 3 Held-Out E2E (N=1050)] Base-15=95.00% | NovelAvg=85.33% (yes=89.3%, stop=84.0%, left=82.7%) | OverallSeen=90.86% (PT=90.86%, match=100.00%) | e2e_infer=294.47+0.358 ms
+
+[F412ZG Full-8KB Stack Peak (post E2E VCP)] 2328 B / 8192 B (free margin = 5864 B)

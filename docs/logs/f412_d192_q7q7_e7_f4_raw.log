@@ -1,0 +1,22 @@
+
+==================== [REPEAT RUN 1/1 :: d192_q7q7_e7 :: cmd='e'] ====================
+
+================ [E7 INA219 7-Window Energy Suite (F412ZG @ 100 MHz)] ================
+Trigger GPIO: PD14 (Arduino D10, CN7-16, ALL LEDs OFF) | HIGH=Active Window, LOW=2000ms Quiet Gap
+Config: D=192, K=100, Q7_S + Q7_C (CUM=1), Flash_XIP (0 B W-RAM)
+[E7_W1_START] IDLE_WFI (3000 ms Sleep baseline)
+[E7_W1_END]   IDLE_WFI | dur=2999.31 ms (cyc=299930904)
+[E7_W2_START] IDLE_SPIN (3000 ms Active NOP baseline)
+[E7_W2_END]   IDLE_SPIN | dur=2999.74 ms (cyc=299973568)
+[E7_W3_START] SAMPLE_UPDATE (N=500)
+[E7_W3_END]   SAMPLE_UPDATE | N=500 | dur=13778.08 ms | avg=27.556 ms/sample
+[E7_W4_START] BATCH_UPDATE(48) x 50 (2400 samples)
+[E7_W4_END]   BATCH_UPDATE | batches=50 | dur=7971.71 ms | avg=3.322 ms/sample
+[E7_W5_START] CONSOLIDATE_COMPUTE (N=20)
+[E7_W5_END]   CONSOLIDATE_COMPUTE | N=20 | dur=7209.60 ms | avg=360.48 ms/solve
+[E7_W6_START] PREDICT_HEAD_XIP (N=2000)
+[E7_W6_END]   PREDICT_HEAD_XIP | N=2000 | dur=1514.37 ms | avg=0.7572 ms/pred (sink=0)
+[E7_W7_START] FLASH_AB_COMMIT (N=4 full A/B commits)
+[E7_W7_END]   FLASH_AB_COMMIT | N=4 | dur=7311.38 ms | avg=1827.84 ms/commit
+[E7_W7_FLASH] avg_erase=798.71 ms | avg_prog=475.37 ms | prog_per_slot=115780 B | err=0x00000000
+================ [E7 INA219 Energy Suite Complete] ================

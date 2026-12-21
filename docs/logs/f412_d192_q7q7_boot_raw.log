@@ -1,0 +1,32 @@
+
+[NUCLEO-F412ZG] TinyACL v3.0 Phase P3 Bare-Metal Target (STM32F412ZGT6, DS11139)
+Clock: SYSCLK=100 MHz | SRAM: 256 KB contiguous SRAM1 (no CCM) | Flash: 512 KB App + 512 KB A/B XIP
+fmt-check: [1.500000] (must read 1.500000)
+
+================ [TinyACL v3.0 STM32 Bare-Metal Benchmark (P2)] ================
+CPU_HZ=100000000 | D=192 | K=100 | Q7_S + Q7_C + FP32_FPU + QA-OAS-Cum | W_mode=NOR_FLASH_XIP (0 B W RAM)
+[E5 SRAM] state=38948 B (38.04 KB) | workspace=76416 B (74.62 KB) | sum=112.66 KB (<256KB: PASS)
+[E5/E7 FLASH] A/B Commit Slot 0(Gen 1)->Slot 1(Gen 2) | full_commit=1768.55 ms | XIP=PASS | PingPong=PASS
+[E5 STACK] TinyACL call-stack peak watermark = 888 B (0.87 KB)
+[E6 DWT] sample_update = 2755824 cyc (27.558 ms) | batch_update(48) = 14800085 cyc (148.001 ms)
+[E6 DWT] consolidate   = 36032921 cyc (360.329 ms) | predict_head = 75712 cyc (0.7571 ms)
+[Gate G7a] alpha_eff=2.292019e-04 | chol_retries=0 | max_rel_err=9.390147e-07 | top1=32/32 | XIP=PASS
+================ [STM32 Gate G7a Result: PASS] ================
+[F412ZG Flash A/B G7a] sectors/slot=1 (128 KB) | erases=[A:1, B:1] | prog=[A:115780 B, B:115780 B]
+[F412ZG Flash Timing]  avg_erase=853.01 ms | avg_prog=475.52 ms | err=0x00000000
+
+================ [Stage 2 Gate G7b: True End-to-End Tiny-DSCNN INT8 + TinyACL] ================
+Backbone: Tiny-DSCNN INT8 (86.95 KB Flash, 13 BN-folded layers, 32x32x3 raw input)
+Arena Overlay: CNN Arena = 30720 B (30.00 KB) overlaid inside ws->L_packed (74112 B) -> +0 B extra .bss!
+  [G7b Sample 0 (KWS lbl=0)] max_abs_feat_err=4.470e-08 | cos_sim=0.9999996 | bb_time=294.96 ms
+  [G7b Sample 1 (KWS lbl=20)] max_abs_feat_err=4.470e-08 | cos_sim=1.0000001 | bb_time=294.98 ms
+[Stage2 DWT] backbone_i8 = 294.98 ms | e2e_predict_xip = 295.68 ms (pred=5) | e2e_sample_update = 322.50 ms
+[Stage2 Hygiene] Restored committed Slot B Gen 2 (zero G7b state side effects)
+================ [Stage 2 Gate G7b Result: PASS] ================
+[F412ZG Full-8KB Stack Audit] peak_used=2000 B / 8192 B | free_margin=6192 B (24.4% used)
+
+[F412ZG Menu] Send over VCP (115200 8N1) or press USER Btn (B1):
+  [g] / B1 : Re-run Gate G7a + E5 SRAM/Stack + E6 DWT + Flash A/B XIP
+  [e]      : Run E7 INA219 7-Window Energy Suite (Trigger=PD14/D10, LEDs OFF)
+  [k]      : Run Stage 2 End-to-End 5-Window INA219 Suite (Tiny-DSCNN INT8 + TinyACL)
+  [s]      : Enter Binary VCP Streaming E8-Val Mode (0 B Flash bloat)

@@ -1,0 +1,118 @@
+
+==================== [REPEAT RUN 1/3 :: d192_q15_stage2_rep3 :: cmd='k'] ====================
+
+================ [Stage 2 E7-E2E: 5-Window End-to-End INA219 Suite (F412ZG @ 100 MHz)] ================
+Trigger GPIO: PD14 (D10, ALL LEDs OFF) | Backbone=Tiny-DSCNN INT8 (30 KB Arena Overlay) | Head=Q15/Q15 XIP (CUM=1)
+[E2E_W1_START] IDLE_WFI (3000 ms)
+[E2E_W1_END]   IDLE_WFI | dur=2999.65 ms
+[E2E_W2_START] BACKBONE_ONLY (N=30 raw 32x32x3 inferences)
+[E2E_W2_END]   BACKBONE_ONLY | N=30 | dur=8840.67 ms | avg=294.69 ms/infer (sink=0.97)
+[E2E_W3_START] E2E_PREDICT (N=30 backbone + 100-cls Flash-XIP)
+[E2E_W3_END]   E2E_PREDICT | N=30 | dur=8863.82 ms | avg=295.46 ms/pred (sink=29)
+[E2E_W4_START] E2E_SAMPLE_UPDATE (N=20 backbone + sample_update)
+[E2E_W4_END]   E2E_SAMPLE_UPDATE | N=20 | dur=6426.99 ms | avg=321.35 ms/sample
+[E2E_W5_START] E2E_MICROBENCH_48FWD (48x backbone + 6x batch_i8(8) -> A/B Flash commit)
+[E2E_W5_END]   E2E_MICROBENCH_48FWD | dur=17523.44 ms (48x fwd + 6x batch_i8(8) + A/B Flash commit)
+[E2E_W5_FLASH] erase=1795.18 ms | prog=630.54 ms | err=0x00000000
+[E2E_STACK_8KB] Full 8KB stack peak = 2384 B / 8192 B (margin = 5808 B)
+================ [Stage 2 E7-E2E Energy Suite Complete] ================
+
+==================== [REPEAT RUN 2/3 :: d192_q15_stage2_rep3 :: cmd='k'] ====================
+
+[NUCLEO-F412ZG] TinyACL v3.0 Phase P3 Bare-Metal Target (STM32F412ZGT6, DS11139)
+Clock: SYSCLK=100 MHz | SRAM: 256 KB contiguous SRAM1 (no CCM) | Flash: 512 KB App + 512 KB A/B XIP
+fmt-check: [1.500000] (must read 1.500000)
+
+================ [TinyACL v3.0 STM32 Bare-Metal Benchmark (P2)] ================
+CPU_HZ=100000000 | D=192 | K=100 | Q15_S + Q15_C + FP32_FPU + QA-OAS-Cum | W_mode=NOR_FLASH_XIP (0 B W RAM)
+[E5 SRAM] state=76676 B (74.88 KB) | workspace=76416 B (74.62 KB) | sum=149.50 KB (<256KB: PASS)
+[E5/E7 FLASH] A/B Commit Slot 0(Gen 23)->Slot 1(Gen 24) | full_commit=2963.30 ms | XIP=PASS | PingPong=PASS
+[E5 STACK] TinyACL call-stack peak watermark = 888 B (0.87 KB)
+[E6 DWT] sample_update = 2666955 cyc (26.670 ms) | batch_update(48) = 15506133 cyc (155.061 ms)
+[E6 DWT] consolidate   = 36553736 cyc (365.537 ms) | predict_head = 83114 cyc (0.8311 ms)
+[Gate G7a] alpha_eff=6.202234e-05 | chol_retries=0 | max_rel_err=1.469560e-05 | top1=32/32 | XIP=PASS
+================ [STM32 Gate G7a Result: PASS] ================
+[F412ZG Flash A/B G7a] sectors/slot=2 (256 KB) | erases=[A:1, B:1] | prog=[A:153508 B, B:153508 B]
+[F412ZG Flash Timing]  avg_erase=1750.91 ms | avg_prog=629.91 ms | err=0x00000000
+
+================ [Stage 2 Gate G7b: True End-to-End Tiny-DSCNN INT8 + TinyACL] ================
+Backbone: Tiny-DSCNN INT8 (86.95 KB Flash, 13 BN-folded layers, 32x32x3 raw input)
+Arena Overlay: CNN Arena = 30720 B (30.00 KB) overlaid inside ws->L_packed (74112 B) -> +0 B extra .bss!
+  [G7b Sample 0 (KWS lbl=0)] max_abs_feat_err=4.470e-08 | cos_sim=0.9999996 | bb_time=294.49 ms
+  [G7b Sample 1 (KWS lbl=20)] max_abs_feat_err=4.470e-08 | cos_sim=1.0000001 | bb_time=294.51 ms
+[Stage2 DWT] backbone_i8 = 294.51 ms | e2e_predict_xip = 295.28 ms (pred=5) | e2e_sample_update = 321.17 ms
+[Stage2 Hygiene] Restored committed Slot B Gen 24 (zero G7b state side effects)
+================ [Stage 2 Gate G7b Result: PASS] ================
+[F412ZG Full-8KB Stack Audit] peak_used=2064 B / 8192 B | free_margin=6128 B (25.2% used)
+
+[F412ZG Menu] Send over VCP (115200 8N1) or press USER Btn (B1):
+  [g] / B1 : Re-run Gate G7a + E5 SRAM/Stack + E6 DWT + Flash A/B XIP
+  [e]      : Run E7 INA219 7-Window Energy Suite (Trigger=PD14/D10, LEDs OFF)
+  [k]      : Run Stage 2 End-to-End 5-Window INA219 Suite (Tiny-DSCNN INT8 + TinyACL)
+  [s]      : Enter Binary VCP Streaming E8-Val Mode (0 B Flash bloat)
+
+================ [Stage 2 E7-E2E: 5-Window End-to-End INA219 Suite (F412ZG @ 100 MHz)] ================
+Trigger GPIO: PD14 (D10, ALL LEDs OFF) | Backbone=Tiny-DSCNN INT8 (30 KB Arena Overlay) | Head=Q15/Q15 XIP (CUM=1)
+[E2E_W1_START] IDLE_WFI (3000 ms)
+[E2E_W1_END]   IDLE_WFI | dur=2999.65 ms
+[E2E_W2_START] BACKBONE_ONLY (N=30 raw 32x32x3 inferences)
+[E2E_W2_END]   BACKBONE_ONLY | N=30 | dur=8840.68 ms | avg=294.69 ms/infer (sink=0.97)
+[E2E_W3_START] E2E_PREDICT (N=30 backbone + 100-cls Flash-XIP)
+[E2E_W3_END]   E2E_PREDICT | N=30 | dur=8863.81 ms | avg=295.46 ms/pred (sink=1)
+[E2E_W4_START] E2E_SAMPLE_UPDATE (N=20 backbone + sample_update)
+[E2E_W4_END]   E2E_SAMPLE_UPDATE | N=20 | dur=6426.97 ms | avg=321.35 ms/sample
+[E2E_W5_START] E2E_MICROBENCH_48FWD (48x backbone + 6x batch_i8(8) -> A/B Flash commit)
+[E2E_W5_END]   E2E_MICROBENCH_48FWD | dur=17377.26 ms (48x fwd + 6x batch_i8(8) + A/B Flash commit)
+[E2E_W5_FLASH] erase=1694.89 ms | prog=629.54 ms | err=0x00000000
+[E2E_STACK_8KB] Full 8KB stack peak = 2384 B / 8192 B (margin = 5808 B)
+================ [Stage 2 E7-E2E Energy Suite Complete] ================
+
+==================== [REPEAT RUN 3/3 :: d192_q15_stage2_rep3 :: cmd='k'] ====================
+
+[NUCLEO-F412ZG] TinyACL v3.0 Phase P3 Bare-Metal Target (STM32F412ZGT6, DS11139)
+Clock: SYSCLK=100 MHz | SRAM: 256 KB contiguous SRAM1 (no CCM) | Flash: 512 KB App + 512 KB A/B XIP
+fmt-check: [1.500000] (must read 1.500000)
+
+================ [TinyACL v3.0 STM32 Bare-Metal Benchmark (P2)] ================
+CPU_HZ=100000000 | D=192 | K=100 | Q15_S + Q15_C + FP32_FPU + QA-OAS-Cum | W_mode=NOR_FLASH_XIP (0 B W RAM)
+[E5 SRAM] state=76676 B (74.88 KB) | workspace=76416 B (74.62 KB) | sum=149.50 KB (<256KB: PASS)
+[E5/E7 FLASH] A/B Commit Slot 1(Gen 26)->Slot 0(Gen 27) | full_commit=2956.16 ms | XIP=PASS | PingPong=PASS
+[E5 STACK] TinyACL call-stack peak watermark = 888 B (0.87 KB)
+[E6 DWT] sample_update = 2666943 cyc (26.669 ms) | batch_update(48) = 15506133 cyc (155.061 ms)
+[E6 DWT] consolidate   = 36553736 cyc (365.537 ms) | predict_head = 83114 cyc (0.8311 ms)
+[Gate G7a] alpha_eff=6.202234e-05 | chol_retries=0 | max_rel_err=1.469560e-05 | top1=32/32 | XIP=PASS
+================ [STM32 Gate G7a Result: PASS] ================
+[F412ZG Flash A/B G7a] sectors/slot=2 (256 KB) | erases=[A:1, B:1] | prog=[A:153508 B, B:153508 B]
+[F412ZG Flash Timing]  avg_erase=1705.85 ms | avg_prog=630.06 ms | err=0x00000000
+
+================ [Stage 2 Gate G7b: True End-to-End Tiny-DSCNN INT8 + TinyACL] ================
+Backbone: Tiny-DSCNN INT8 (86.95 KB Flash, 13 BN-folded layers, 32x32x3 raw input)
+Arena Overlay: CNN Arena = 30720 B (30.00 KB) overlaid inside ws->L_packed (74112 B) -> +0 B extra .bss!
+  [G7b Sample 0 (KWS lbl=0)] max_abs_feat_err=4.470e-08 | cos_sim=0.9999996 | bb_time=294.49 ms
+  [G7b Sample 1 (KWS lbl=20)] max_abs_feat_err=4.470e-08 | cos_sim=1.0000001 | bb_time=294.51 ms
+[Stage2 DWT] backbone_i8 = 294.51 ms | e2e_predict_xip = 295.28 ms (pred=5) | e2e_sample_update = 321.17 ms
+[Stage2 Hygiene] Restored committed Slot A Gen 27 (zero G7b state side effects)
+================ [Stage 2 Gate G7b Result: PASS] ================
+[F412ZG Full-8KB Stack Audit] peak_used=2000 B / 8192 B | free_margin=6192 B (24.4% used)
+
+[F412ZG Menu] Send over VCP (115200 8N1) or press USER Btn (B1):
+  [g] / B1 : Re-run Gate G7a + E5 SRAM/Stack + E6 DWT + Flash A/B XIP
+  [e]      : Run E7 INA219 7-Window Energy Suite (Trigger=PD14/D10, LEDs OFF)
+  [k]      : Run Stage 2 End-to-End 5-Window INA219 Suite (Tiny-DSCNN INT8 + TinyACL)
+  [s]      : Enter Binary VCP Streaming E8-Val Mode (0 B Flash bloat)
+
+================ [Stage 2 E7-E2E: 5-Window End-to-End INA219 Suite (F412ZG @ 100 MHz)] ================
+Trigger GPIO: PD14 (D10, ALL LEDs OFF) | Backbone=Tiny-DSCNN INT8 (30 KB Arena Overlay) | Head=Q15/Q15 XIP (CUM=1)
+[E2E_W1_START] IDLE_WFI (3000 ms)
+[E2E_W1_END]   IDLE_WFI | dur=2999.64 ms
+[E2E_W2_START] BACKBONE_ONLY (N=30 raw 32x32x3 inferences)
+[E2E_W2_END]   BACKBONE_ONLY | N=30 | dur=8840.67 ms | avg=294.69 ms/infer (sink=0.97)
+[E2E_W3_START] E2E_PREDICT (N=30 backbone + 100-cls Flash-XIP)
+[E2E_W3_END]   E2E_PREDICT | N=30 | dur=8863.82 ms | avg=295.46 ms/pred (sink=1)
+[E2E_W4_START] E2E_SAMPLE_UPDATE (N=20 backbone + sample_update)
+[E2E_W4_END]   E2E_SAMPLE_UPDATE | N=20 | dur=6426.97 ms | avg=321.35 ms/sample
+[E2E_W5_START] E2E_MICROBENCH_48FWD (48x backbone + 6x batch_i8(8) -> A/B Flash commit)
+[E2E_W5_END]   E2E_MICROBENCH_48FWD | dur=17474.19 ms (48x fwd + 6x batch_i8(8) + A/B Flash commit)
+[E2E_W5_FLASH] erase=1793.05 ms | prog=630.54 ms | err=0x00000000
+[E2E_STACK_8KB] Full 8KB stack peak = 2384 B / 8192 B (margin = 5808 B)
+================ [Stage 2 E7-E2E Energy Suite Complete] ================

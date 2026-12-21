@@ -112,9 +112,17 @@ static void tinyacl_run_gate_g7a(void)
 #if (TINYACL_MAX_D == 192)
   if (rc == 0)
   {
+    /* Repaint full 8 KB stack after Stage 1's 4 KB local probe so Stage 2 watermark is exact */
+    tinyacl_f4_stack_paint_full_8kb();
     rc_e2e = tinyacl_f4_run_stage2_e2e_verify(SystemCoreClock, tinyacl_vcp_print, &g_flash_hal);
   }
 #endif
+
+  const uint32_t stack_peak_8k = tinyacl_f4_stack_measure_full_8kb();
+  printf("[F412ZG Full-8KB Stack Audit] peak_used=%lu B / 8192 B | free_margin=%lu B (%.1f%% used)\r\n",
+         (unsigned long)stack_peak_8k,
+         (unsigned long)(8192u - stack_peak_8k),
+         100.0 * (double)stack_peak_8k / 8192.0);
 
   if (rc == 0 && rc_e2e == 0 && g_flash_f4_ctx.last_hal_error == 0u)
   {
@@ -144,6 +152,9 @@ int main(void)
   MX_USART3_UART_Init();
 
   /* USER CODE BEGIN 2 */
+  /* Gate R56-C3: Paint entire 8 KB linker stack with 0xA5 before any workload runs */
+  tinyacl_f4_stack_paint_full_8kb();
+
   vcp_printf_init();
   printf("\r\n[NUCLEO-F412ZG] TinyACL v3.0 Phase P3 Bare-Metal Target (STM32F412ZGT6, DS11139)\r\n");
   printf("Clock: SYSCLK=%lu MHz | SRAM: 256 KB contiguous SRAM1 (no CCM) | Flash: 512 KB App + 512 KB A/B XIP\r\n",

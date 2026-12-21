@@ -1,0 +1,8 @@
+
+[NUCLEO-F412ZG] TinyACL v3.0 Phase P3 Bare-Metal Target (STM32F412ZGT6, DS11139)
+Clock: SYSCLK=100 MHz | SRAM: 256 KB contiguous SRAM1 (no CCM) | Flash: 512 KB App + 512 KB A/B XIP
+fmt-check: [1.500000] (must read 1.500000)
+
+================ [TinyACL v3.0 STM32 Bare-Metal Benchmark (P2)] ================
+CPU_HZ=100000000 | D=192 | K=100 | Q15_S + Q15_C + FP32_FPU + QA-OAS-Cum | W_mode=NOR_FLASH_XIP (0 B W RAM)
+[E5 SRAM] state=76676 B (74.88 KB) | workspace=76416 B (74.62 KB) | sum=149.50 KB (<256KB: PASS)

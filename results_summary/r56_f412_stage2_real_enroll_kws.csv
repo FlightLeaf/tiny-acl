@@ -1,0 +1,5 @@
+stage,enrolled_word,train_samples,flash_slot,flash_gen,chol_retries,commit_ms,test_n,base15_acc,novel_recall,seen_acc,pt_seen_acc,pred_exact_match_pct
+Step0_Base15_Init,Base-15,480,B,30,0,2843.3,300,96.0,,96.0,96.0,100.0
+Step1_Enroll_yes,yes,48,A,31,0,2766.3,200,94.0,94.0,94.0,94.0,100.0
+Step2_Enroll_stop,stop,48,B,32,0,2942.7,250,91.33,91.0,91.2,91.2,100.0
+Step3_Enroll_left,left,48,A,33,0,2763.7,1050,95.0,85.33,90.86,90.86,100.0

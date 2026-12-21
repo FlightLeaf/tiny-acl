@@ -201,14 +201,14 @@
 | `kws_zero20` | `cil` | `75.69±0.87%` | `72.34±0.48%` | `68.90±0.48%` | `+3.35 pp` | `+6.79 pp` | `3/3` |
 | `kws_zero20` | `si_blurry` | `74.69±0.72%` | `71.32±0.63%` | `68.02±0.24%` | `+3.37 pp` | `+6.67 pp` | `3/3` |
 
-## 7. Phase P3 Physical STM32F412ZG (256 KB SRAM1) + INA219 Stage 1 & Stage 2 Microbenchmark (`docs/board_f412_results.md`)
+## 7. Phase P3 + Gate R56-C / R3-C Physical STM32F412ZG (256 KB SRAM1) + INA219 Silicon Validation (`docs/board_f412_results.md`)
 
-| Stage / Window (`STM32F412ZGT6 @ 100 MHz`, ALL LEDs OFF, Single-Capture `INA219` ± U95) | Config | Static RAM (incl. 8 KB stack) | DWT Latency | `E_tot ± U95` (`E_dyn` vs WFI) | Verified Scope & Notes |
+| Suite / Stage (`STM32F412ZGT6 @ 100 MHz`, ALL LEDs OFF, `INA219` DWT-Calibrated) | Config | Static RAM (incl. 8 KB stack) | DWT Latency | `E_tot ± U95` (`E_dyn` vs WFI) | Silicon Scope & Verification |
 | :--- | :---: | :---: | :---: | :---: | :--- |
-| Stage 1: Head-Only (`MV2-Tiny`) | `D=179 Q15/Q7` | `124.15 KB` (`+131.85 KB` free) | `batch48`: `2.90 ms/s`, `XIP`: `0.776 ms`, `commit`: `1.88 s` | `205±3 µJ/s` / `81.4±2.1 µJ` / `99.0±2.1 mJ` | G7a `8.17e-6`; VCP `E8-Val` (head-level, host-streamed) `66.71/45.50%`, cold-boot PASS |
-| Stage 1: Head-Only (`Tiny-DSCNN`) | `D=192 Q15/Q7` | `139.75 KB` (`+116.25 KB` free) | `batch48`: `3.50 ms/s`, `XIP`: `0.830 ms`, `commit`: `2.99 s` | `253±3 µJ/s` / `94.1±1.3 µJ` / `187±4 mJ` | G7a `4.80e-5`, `0` retries, `888 B` Stage 1 stack |
-| Stage 1: Head-Only (`Tiny-DSCNN Lossless`) | `D=192 Q15/Q15` | `158.50 KB` (`+97.50 KB` free) | `batch48`: `3.32 ms/s`, `XIP`: `0.831 ms`, `commit`: `3.05 s` | `248±4 µJ/s` / `85.5±1.1 µJ` / `187±4 mJ` | G7a `1.50e-5`, `0` retries, `888 B` Stage 1 stack |
-| Stage 2 W2: `BACKBONE_ONLY` (Scalar C99) | `D=192 Q15/Q15` | **`158.50 KB` (+0 B `.bss` Overlay)** | `295.2 ms/infer` | `22.3±0.3 mJ` (`15.5 mJ`) | G7b 2-sample `4.47e-8`, `cos=1.000000`; no STFT frontend |
-| Stage 2 W3: `E2E_PREDICT` (Backbone + XIP) | `D=192 Q15/Q15` | **`158.50 KB` (+0 B `.bss`)** | `295.9 ms/pred` | `22.4±0.3 mJ` (`15.6 mJ`) | Head share: `+0.78 ms (~0.26%)` / `< uncert. (≤0.6%)`; Stage 1 isolated `85.5 µJ (~0.38%)` |
-| Stage 2 W4: `E2E_SAMPLE_UPDATE` | `D=192 Q15/Q15` | **`158.50 KB` (+0 B `.bss`)** | `322.6 ms/sample` | `24.2±0.4 mJ` (`16.8 mJ`) | Head share: `+27.4 ms (~8.5%)` / `+1.94±0.50 mJ (~8%)` |
-| Stage 2 W5: `MICROBENCH_48FWD` (2 inputs ×24) | `D=192 Q15/Q15` | **`158.50 KB` (+0 B `.bss`)** | `17.48 s` | **`1.27±0.02 J`** (`0.87 J`) | TinyACL residual: `200±12 mJ (~16%)`, consistent w/ S1 `199 mJ`; compute/energy microbench only (G7a synth head, no CL acc) |
+| Stage 1: Head-Only (`MV2-Tiny`) | `D=179 Q15/Q7` | `124.15 KB` (`+131.85 KB` free) | `batch48`: `2.90 ms/s`, `XIP`: `0.776 ms`, `commit`: `1.88 s` | `205±3 µJ/s` / `81.4±2.1 µJ` / `99.0±2.1 mJ` | G7a `8.17e-6`; VCP `E8-Val` `66.71/45.50%`, cold-boot PASS |
+| Stage 1: Head-Only (`Tiny-DSCNN`, $n=3$ repeats) | `D=192 Q15/Q15` | `158.50 KB` (`+97.50 KB` free) | `batch48`: `3.45 ms/s`, `XIP`: `0.831 ms`, `commit`: `3.04 s` | `251±4 µJ/s` / `96.5±1.3 µJ` / `182±4 mJ` | Run CV `0.07–0.20%`; Full 8 KB stack `2,384 B / 8,192 B` |
+| **Gate R3-C: Half-SRAM `<128 KB` + Single-Sector** | **`D=192 Q7/Q7`** | **`121.65 KB` (`<128 KB` PASS)** | `batch48`: `3.32 ms/s`, `XIP`: `0.757 ms`, **`commit`: `1.83 s`** | `249±3 µJ/s` / `82.2±1.1 µJ` / **`95.9±2.1 mJ` (-47%)** | **200-mb WCET**: `QA-OAS-Cum` **`0/20` ret (281.8 ms)** vs `OAS-only` **`20/20` (87 ret, 341.5 ms)**; 8 KB stack `2,336 B` |
+| **Gate R56-C4: Dense Deep SLDA Baseline ($n=3$)** | `D=192 Q15/Q15` | `194.20 KB` (**naive dense `L`: OOM `+10,064 B`**) | `samp`: `21.7 ms`, `batch48`: `3.22 ms/s`, `cons`: `345 ms` | `1.53±0.03 mJ` / `222±3 µJ/s` / `23.9±0.3 mJ` | `+35.7 KB` vs Q15/Q15 (`+72.6 KB` vs Q7/Q7); Run CV `0.09–0.50%` |
+| Stage 2 W2–W5 ($n=3$ cold-reset repeats) | `D=192 Q15/Q15` | **`158.50 KB` (+0 B `.bss` Overlay)** | `BB`: `294.7 ms`, `E2E`: `295.5 ms`, `W5`: `17.46 s` | `22.15±0.33 mJ` / `22.18±0.33 mJ` / **`1.26±0.02 J`** | Run CV `0.15–0.31%`; all `.su` app frames `≤1,736 B`; 8 KB stack `2,384 B` |
+| **Gate R56-C1a: On-Board KWS Registration (Route B)** | `D=192 Q15/Q15` | **`158.50 KB` (+0 B `.bss`)** | `17.16–17.34 s` / word (`294.5+0.36 ms` infer) | — | Base-15 (`96.0%→95.0%`) + `yes/stop/left` (`89.3/84.0/82.7%`, avg `85.33%`), All **`90.86%`** (`N=1,050`, **`100.00%` match vs PT**), 0 ret |
+| **Gate R56-C1b: On-Board KWS Zero-20 (Route B)** | `D=192 Q15/Q15` | **`158.50 KB` (+0 B `.bss`)** | `2.76–2.82 s` commit (`294.5+0.40 ms` infer) | — | 4 inc. tasks (`640` raw train), Cold-Boot Held-Out (`N=1,000`): **`AIA 67.19%` / `Last 66.10%`** (`PT 66.10%`, `99.70%` match), 0 ret |

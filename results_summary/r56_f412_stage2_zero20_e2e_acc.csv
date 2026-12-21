@@ -1,0 +1,5 @@
+stage,enrolled_word,train_samples,flash_slot,flash_gen,chol_retries,commit_ms,test_n,base15_acc,novel_recall,seen_acc,pt_seen_acc,pred_exact_match_pct
+Zero20_T0,backward+bed+bird+cat+dog,160,B,34,0,2811.3,100,,76.0,76.0,76.0,100.0
+Zero20_T1,follow+forward+go+happy+house,160,A,35,0,2824.3,200,,65.0,65.0,65.0,100.0
+Zero20_T2,learn+left+nine+one+right,160,B,36,0,2822.6,300,,61.67,61.67,62.0,99.33
+Zero20_T3,stop+three+tree+wow+yes,160,A,37,0,2762.9,1000,,66.1,66.1,66.1,99.7

@@ -1,0 +1,15 @@
+
+================ [Gate R56-C4: F412ZG Dense Deep SLDA (Dense Q15/Q15) Baseline] ================
+Clock: SYSCLK=100 MHz | D=192 K=100 | Layout=Dense_S[192x192]_Q15 + Q15_C + Packed_Cholesky_WS
+[Dense SRAM] sizeof(dense_slda_state_t) = 113344 B (110.69 KB) [vs TinyACL Q15/Q15 76676 B (+35.81 KB)]
+[Dense SRAM] sizeof(dense_slda_ws_t)    = 76416 B (74.62 KB)
+[DENSE_W1_START] IDLE_WFI (3000 ms)
+[DENSE_W1_END]   IDLE_WFI | dur=2999.47 ms
+[DENSE_W2_START] SAMPLE_UPDATE (N=200)
+[Dense DWT] sample_update   = 21.68 ms (2167694 cyc | N=200 dur=4335.39 ms)
+[DENSE_W3_START] BATCH_UPDATE_48 (N=40 batches = 1920 samples)
+[Dense DWT] batch_update(48)= 154.55 ms (15454797 cyc | 3.22 ms/sample | N=40 dur=6181.92 ms)
+[DENSE_W4_START] CONSOLIDATE (N=15)
+[Dense DWT] consolidate     = 344.67 ms (34467267 cyc | retries=0 | N=15 dur=5170.09 ms | sink=21953.38)
+================ [Gate R56-C4 Dense Baseline Complete] ================
+  [s]      : Enter Binary VCP Streaming (sentinel for capture)

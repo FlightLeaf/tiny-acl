@@ -1,0 +1,62 @@
+================ [Gate R3-C: NUCLEO-F412ZG D=192 Q7/Q7 (<128 KB) Silicon WCET & Single-Sector Flash Audit] ================
+Board Info: CPU=100.0 MHz | MAX_D=192 MAX_K=100 | Q7_S + Q7_C | CUM=1 | FlashSlot=1x128KB | state=38948 B (38.04 KB) | ws=76416 B (74.62 KB) | stack8KB_boot=2000 B
+
+--- [Silicon Stream: QA-OAS-Cum_cq1.0 (c_q=1.00) | 4 Zero-20 tasks x 50 micro-batches(8) = 200 Q7 requants] ---
+  [CKPT mb= 10 N=  80] a_oas=2.160e-04 a_q=3.977e-04 a_eff=6.137e-04 | retries=0 | consolidate=209.57 ms
+  [CKPT mb= 20 N= 160] a_oas=1.102e-04 a_q=5.797e-04 a_eff=6.899e-04 | retries=0 | consolidate=209.70 ms
+  [CKPT mb= 30 N= 240] a_oas=7.658e-05 a_q=7.232e-04 a_eff=7.998e-04 | retries=0 | consolidate=209.59 ms
+  [CKPT mb= 40 N= 320] a_oas=5.939e-05 a_q=8.213e-04 a_eff=8.807e-04 | retries=0 | consolidate=209.64 ms
+  [CKPT mb= 50 N= 400] a_oas=4.755e-05 a_q=9.045e-04 a_eff=9.520e-04 | retries=0 | consolidate=209.85 ms
+  [Task T0 Single-Sector Flash Commit] Slot=A Gen= 3 | commit=1629.2 ms | ret=0 | Seen(250) XIP Acc=82.40% | upd(400)=2682.4 ms | eval=33.5 ms
+  [CKPT mb= 60 N= 480] a_oas=3.823e-05 a_q=9.687e-04 a_eff=1.007e-03 | retries=0 | consolidate=233.87 ms
+  [CKPT mb= 70 N= 560] a_oas=3.246e-05 a_q=1.015e-03 a_eff=1.047e-03 | retries=0 | consolidate=233.72 ms
+  [CKPT mb= 80 N= 640] a_oas=2.850e-05 a_q=1.046e-03 a_eff=1.075e-03 | retries=0 | consolidate=233.85 ms
+  [CKPT mb= 90 N= 720] a_oas=2.514e-05 a_q=1.076e-03 a_eff=1.101e-03 | retries=0 | consolidate=233.88 ms
+  [CKPT mb=100 N= 800] a_oas=2.257e-05 a_q=1.105e-03 a_eff=1.128e-03 | retries=0 | consolidate=233.97 ms
+  [Task T1 Single-Sector Flash Commit] Slot=B Gen= 4 | commit=1743.6 ms | ret=0 | Seen(500) XIP Acc=69.40% | upd(400)=2671.7 ms | eval=123.8 ms
+  [CKPT mb=110 N= 880] a_oas=2.017e-05 a_q=1.134e-03 a_eff=1.154e-03 | retries=0 | consolidate=257.72 ms
+  [CKPT mb=120 N= 960] a_oas=1.834e-05 a_q=1.159e-03 a_eff=1.177e-03 | retries=0 | consolidate=257.73 ms
+  [CKPT mb=130 N=1040] a_oas=1.682e-05 a_q=1.185e-03 a_eff=1.202e-03 | retries=0 | consolidate=257.91 ms
+  [CKPT mb=140 N=1120] a_oas=1.521e-05 a_q=1.218e-03 a_eff=1.233e-03 | retries=0 | consolidate=257.75 ms
+  [CKPT mb=150 N=1200] a_oas=1.356e-05 a_q=1.258e-03 a_eff=1.271e-03 | retries=0 | consolidate=257.69 ms
+  [Task T2 Single-Sector Flash Commit] Slot=A Gen= 5 | commit=1614.7 ms | ret=0 | Seen(750) XIP Acc=61.47% | upd(400)=2661.0 ms | eval=270.9 ms
+  [CKPT mb=160 N=1280] a_oas=1.269e-05 a_q=1.297e-03 a_eff=1.309e-03 | retries=0 | consolidate=281.44 ms
+  [CKPT mb=170 N=1360] a_oas=1.199e-05 a_q=1.331e-03 a_eff=1.343e-03 | retries=0 | consolidate=281.69 ms
+  [CKPT mb=180 N=1440] a_oas=1.132e-05 a_q=1.362e-03 a_eff=1.374e-03 | retries=0 | consolidate=281.69 ms
+  [CKPT mb=190 N=1520] a_oas=1.069e-05 a_q=1.390e-03 a_eff=1.400e-03 | retries=0 | consolidate=281.57 ms
+  [CKPT mb=200 N=1600] a_oas=1.016e-05 a_q=1.416e-03 a_eff=1.426e-03 | retries=0 | consolidate=281.80 ms
+  [Task T3 Single-Sector Flash Commit] Slot=B Gen= 6 | commit=1656.4 ms | ret=0 | Seen(1000) XIP Acc=61.20% | upd(400)=2661.0 ms | eval=474.7 ms
+[QA-OAS-Cum_cq1.0 WCET Summary] Checkpoints=20 | Fail/RetrySteps=0/20 (TotalRetries=0, MaxRetries=0)
+[QA-OAS-Cum_cq1.0 Consolidate Latency (F412ZG Silicon)] Min=209.57 ms | P50=245.83 ms | P95=281.70 ms | Max(WCET)=281.80 ms
+[QA-OAS-Cum_cq1.0 Accuracy & Single-Sector Flash] AIA=68.62% | Last(N=1000)=61.20% | ColdBootRecover=61.20% (PASS) | AvgSingleSectorCommit=1661.0 ms | PingPong=PASS
+
+--- [Silicon Stream: OAS-only_cq0.0 (c_q=0.00) | 4 Zero-20 tasks x 50 micro-batches(8) = 200 Q7 requants] ---
+  [CKPT mb= 10 N=  80] a_oas=2.160e-04 a_q=0.000e+00 a_eff=6.481e-04 | retries=2 | consolidate=321.77 ms
+  [CKPT mb= 20 N= 160] a_oas=1.102e-04 a_q=0.000e+00 a_eff=9.921e-04 | retries=3 | consolidate=244.22 ms
+  [CKPT mb= 30 N= 240] a_oas=7.658e-05 a_q=0.000e+00 a_eff=6.892e-04 | retries=3 | consolidate=219.15 ms
+  [CKPT mb= 40 N= 320] a_oas=5.939e-05 a_q=0.000e+00 a_eff=1.960e-03 | retries=4 | consolidate=259.90 ms
+  [CKPT mb= 50 N= 400] a_oas=4.755e-05 a_q=0.000e+00 a_eff=1.569e-03 | retries=4 | consolidate=232.80 ms
+  [Task T0 Single-Sector Flash Commit] Slot=A Gen= 7 | commit=1611.8 ms | ret=4 | Seen(250) XIP Acc=81.20% | upd(400)=2682.4 ms | eval=33.5 ms
+  [CKPT mb= 60 N= 480] a_oas=3.823e-05 a_q=0.000e+00 a_eff=1.262e-03 | retries=4 | consolidate=247.85 ms
+  [CKPT mb= 70 N= 560] a_oas=3.246e-05 a_q=0.000e+00 a_eff=1.071e-03 | retries=4 | consolidate=246.77 ms
+  [CKPT mb= 80 N= 640] a_oas=2.850e-05 a_q=0.000e+00 a_eff=9.405e-04 | retries=4 | consolidate=246.05 ms
+  [CKPT mb= 90 N= 720] a_oas=2.514e-05 a_q=0.000e+00 a_eff=8.296e-04 | retries=4 | consolidate=244.93 ms
+  [CKPT mb=100 N= 800] a_oas=2.257e-05 a_q=0.000e+00 a_eff=2.911e-03 | retries=5 | consolidate=341.48 ms
+  [Task T1 Single-Sector Flash Commit] Slot=B Gen= 8 | commit=1827.9 ms | ret=5 | Seen(500) XIP Acc=67.60% | upd(400)=2671.7 ms | eval=123.8 ms
+  [CKPT mb=110 N= 880] a_oas=2.017e-05 a_q=0.000e+00 a_eff=2.602e-03 | retries=5 | consolidate=315.18 ms
+  [CKPT mb=120 N= 960] a_oas=1.834e-05 a_q=0.000e+00 a_eff=2.578e-03 | retries=5 | consolidate=311.54 ms
+  [CKPT mb=130 N=1040] a_oas=1.682e-05 a_q=0.000e+00 a_eff=2.577e-03 | retries=5 | consolidate=304.35 ms
+  [CKPT mb=140 N=1120] a_oas=1.521e-05 a_q=0.000e+00 a_eff=2.575e-03 | retries=5 | consolidate=296.00 ms
+  [CKPT mb=150 N=1200] a_oas=1.356e-05 a_q=0.000e+00 a_eff=2.574e-03 | retries=5 | consolidate=281.47 ms
+  [Task T2 Single-Sector Flash Commit] Slot=A Gen= 9 | commit=1639.9 ms | ret=5 | Seen(750) XIP Acc=62.40% | upd(400)=2661.0 ms | eval=270.9 ms
+  [CKPT mb=160 N=1280] a_oas=1.269e-05 a_q=0.000e+00 a_eff=2.573e-03 | retries=5 | consolidate=311.09 ms
+  [CKPT mb=170 N=1360] a_oas=1.199e-05 a_q=0.000e+00 a_eff=2.572e-03 | retries=5 | consolidate=312.12 ms
+  [CKPT mb=180 N=1440] a_oas=1.132e-05 a_q=0.000e+00 a_eff=2.571e-03 | retries=5 | consolidate=312.18 ms
+  [CKPT mb=190 N=1520] a_oas=1.069e-05 a_q=0.000e+00 a_eff=2.571e-03 | retries=5 | consolidate=318.12 ms
+  [CKPT mb=200 N=1600] a_oas=1.016e-05 a_q=0.000e+00 a_eff=2.570e-03 | retries=5 | consolidate=312.13 ms
+  [Task T3 Single-Sector Flash Commit] Slot=B Gen=10 | commit=1776.8 ms | ret=5 | Seen(1000) XIP Acc=60.90% | upd(400)=2661.0 ms | eval=474.8 ms
+[OAS-only_cq0.0 WCET Summary] Checkpoints=20 | Fail/RetrySteps=20/20 (TotalRetries=87, MaxRetries=5)
+[OAS-only_cq0.0 Consolidate Latency (F412ZG Silicon)] Min=219.15 ms | P50=300.18 ms | P95=322.76 ms | Max(WCET)=341.48 ms
+[OAS-only_cq0.0 Accuracy & Single-Sector Flash] AIA=68.03% | Last(N=1000)=60.90% | ColdBootRecover=60.90% (PASS) | AvgSingleSectorCommit=1714.1 ms | PingPong=PASS
+
+[F412ZG Q7/Q7 Full-8KB Stack Peak (post-VCP)] 2336 B / 8192 B (free margin = 5856 B)
