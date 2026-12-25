@@ -191,12 +191,28 @@ def plot_phase2_heatmaps(rows: List[Dict[str, str]], out_dir: Path, dpi: int) ->
         ax_r.set_title("Cond. median t_npsd (collapsed only) & k/N")
         fig.colorbar(im_r, ax=ax_r, shrink=0.85, label="t_npsd (steps, collapsed seeds)")
 
+        vmin_l, vmax_l = im_l.get_clim()
+        vmin_r, vmax_r = im_r.get_clim()
         for yi in range(n_y):
             for xi in range(n_x):
                 val = dpi_mat[yi, xi]
                 txt = f"{val:.1f}" if math.isfinite(val) else "—"
-                ax_l.text(xi, yi, txt, ha="center", va="center", fontsize=8, color="black")
-                ax_r.text(xi, yi, annot_t[yi][xi], ha="center", va="center", fontsize=7.5, color="black")
+                if math.isfinite(val) and vmax_l > vmin_l:
+                    rgba_l = cmap_l((val - vmin_l) / (vmax_l - vmin_l))
+                    lum_l = 0.299 * rgba_l[0] + 0.587 * rgba_l[1] + 0.114 * rgba_l[2]
+                    col_l = "white" if lum_l < 0.48 else "black"
+                else:
+                    col_l = "black"
+                ax_l.text(xi, yi, txt, ha="center", va="center", fontsize=8, color=col_l, fontweight="medium")
+
+                tval = med_t_mat[yi, xi]
+                if math.isfinite(tval) and vmax_r > vmin_r:
+                    rgba_r = cmap_r((tval - vmin_r) / (vmax_r - vmin_r))
+                    lum_r = 0.299 * rgba_r[0] + 0.587 * rgba_r[1] + 0.114 * rgba_r[2]
+                    col_r = "white" if lum_r < 0.48 else "black"
+                else:
+                    col_r = "black"
+                ax_r.text(xi, yi, annot_t[yi][xi], ha="center", va="center", fontsize=7.5, color=col_r, fontweight="medium")
 
                 # Hatch silent degradation zone: PSD-loss rate >= 0.5 and mean delta_pi <= 3.0 pp
                 if rate_mat[yi, xi] >= 0.5 and math.isfinite(val) and val <= 3.0:
