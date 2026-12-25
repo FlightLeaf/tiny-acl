@@ -2,7 +2,7 @@
 
 > **修订日期**：2026-12-21（完成 **`Gate R3-C` + `Gate R56-C1 / C2 / C3 / C4`** 全部物理真板硬件闭环；保留 2026-12-18 初始 Stage 1/2 逐字日志并新增全部 18 份 R56-C/R3-C 真机日志与 4 份汇总 CSV）  
 > **实测范围界定**：
-> - **Stage 1（Head-Only）与 `Gate R3-C`（`Q7/Q7 <128 KB`）**：四配置（`D=179 Q15/Q7`, `D=192 Q15/Q7`, `D=192 Q15/Q15`, **`D=192 Q7/Q7`**）物理 SRAM1 `.map` 审计 + VCP `E8-Val`（head-level, host-streamed features）+ `Gate R3-C` 200 微批真板流式 WCET 重试对比 + 单 128 KB 扇区 Flash 提交能耗；
+> - **Stage 1（Head-Only）与 `Gate R3-C`（`Q7/Q7 <128 KB SRAM`）**：四配置（`D=179 Q15/Q7`, `D=192 Q15/Q7`, `D=192 Q15/Q15`, **`D=192 Q7/Q7`**）物理 SRAM1 `.map` 审计 + VCP `E8-Val`（head-level, host-streamed features）+ `Gate R3-C` 200 微批真板流式实测最大时延（this-stream observed max）与重试对比 + 单 128 KB 扇区 Flash 提交能耗；
 > - **Stage 2（`spectrogram-to-label` 标量 C99 骨干 + `TinyACL`）与 `Gate R56-C1`（路线 B 真端到端 KWS 准确率）**：片上纯 C99 BN 折叠 INT8 `Tiny-DSCNN`（`86.95 KB` Flash、`30.00 KB` Arena 复用 **`+0 B` 额外 `.bss`**，不含 STFT/Log-Mel 音频前端）+ 全 8 KB 栈高水位实测与栈帧瘦身（`Gate R56-C3`）+ $n=3$ 独立冷复位重复 `INA219` 能耗（`Gate R56-C2`）+ **真片上原始 `32×32×3` 语谱图流式 Base-15 + 3 未见新词注册（`yes/stop/left`，`N=1,050` 测试）与全 4 任务 KWS Zero-20（`N=1,000` 测试）冷启动准确率闭环（`Gate R56-C1`）**；
 > - **板上稠密基线对照（`Gate R56-C4`）**：`Dense Deep SLDA Q15/Q15` 全稠密 `L_dense` 链接 OOM 证伪（`+10,064 B`）+ 借用打包 Cholesky 工作区的混合稠密 `.map`/DWT/3× `INA219` 实测。  
 > **目标硬件平台**：ST **NUCLEO-F412ZG**（`STM32F412ZGT6`, Cortex-M4F @ **100 MHz**, FPv4-SP hard-float, Flash ART Accelerator 开启, **256 KB 单一连续 SRAM1 无 CCM**, **1 MB 单 Bank Flash** [ST DS11139 / RM0402]，ST-LINK SN `066BFF485671664867144117`）  
@@ -11,7 +11,7 @@
 > **原始逐字日志与汇总 CSV 真源**：
 > - 日志勘误表：[logs/ERRATA.md](logs/ERRATA.md)
 > - **Gate R56-C / R3-C 汇总 CSV（4 份）**：[`r56_f412_ina219_repeat_summary.csv`](../results_summary/r56_f412_ina219_repeat_summary.csv) ｜ [`r56_f412_r3c_q7_wcet.csv`](../results_summary/r56_f412_r3c_q7_wcet.csv) ｜ [`r56_f412_stage2_real_enroll_kws.csv`](../results_summary/r56_f412_stage2_real_enroll_kws.csv) ｜ [`r56_f412_stage2_zero20_e2e_acc.csv`](../results_summary/r56_f412_stage2_zero20_e2e_acc.csv) ｜ [`r56_ina219_uncertainty_budget.csv`](../results_summary/r56_ina219_uncertainty_budget.csv)
-> - **Gate R3-C（`D=192 Q7/Q7 <128 KB` 单扇区 + WCET）**：[f412_d192_q7q7_boot_raw.log](logs/f412_d192_q7q7_boot_raw.log) ｜ [f412_d192_q7q7_map_summary.txt](logs/f412_d192_q7q7_map_summary.txt) ｜ [f412_r3c_q7q7_wcet_vcp_raw.log](logs/f412_r3c_q7q7_wcet_vcp_raw.log) ｜ [f412_d192_q7q7_e7_f4_raw.log](logs/f412_d192_q7q7_e7_f4_raw.log) ｜ [f412_d192_q7q7_e7_ina219_raw.log](logs/f412_d192_q7q7_e7_ina219_raw.log)
+> - **Gate R3-C（`D=192 Q7/Q7 <128 KB SRAM` 单扇区 + 200 微批本流最大时延）**：[f412_d192_q7q7_boot_raw.log](logs/f412_d192_q7q7_boot_raw.log) ｜ [f412_d192_q7q7_map_summary.txt](logs/f412_d192_q7q7_map_summary.txt) ｜ [f412_r3c_q7q7_wcet_vcp_raw.log](logs/f412_r3c_q7q7_wcet_vcp_raw.log) ｜ [f412_d192_q7q7_e7_f4_raw.log](logs/f412_d192_q7q7_e7_f4_raw.log) ｜ [f412_d192_q7q7_e7_ina219_raw.log](logs/f412_d192_q7q7_e7_ina219_raw.log)
 > - **Gate R56-C1（路线 B 真端到端 KWS 注册 & Zero-20）**：[f412_stage2_real_enroll_kws_raw.log](logs/f412_stage2_real_enroll_kws_raw.log) ｜ [f412_stage2_zero20_e2e_acc_raw.log](logs/f412_stage2_zero20_e2e_acc_raw.log)（[`scripts/run_f412_vcp_e2e_kws.py`](../scripts/run_f412_vcp_e2e_kws.py)）
 > - **Gate R56-C2 / C3（`D=192 Q15/Q15` 3× 冷复位重复能耗 & 全 8 KB 栈审计）**：[f412_d192_q15_r56_map_summary.txt](logs/f412_d192_q15_r56_map_summary.txt) ｜ [f412_d192_q15_e7_rep3_f4_raw.log](logs/f412_d192_q15_e7_rep3_f4_raw.log) ｜ [f412_d192_q15_e7_rep3_ina219_raw.log](logs/f412_d192_q15_e7_rep3_ina219_raw.log) ｜ [f412_d192_q15_stage2_rep3_f4_raw.log](logs/f412_d192_q15_stage2_rep3_f4_raw.log) ｜ [f412_d192_q15_stage2_rep3_ina219_raw.log](logs/f412_d192_q15_stage2_rep3_ina219_raw.log)
 > - **Gate R56-C4（板上稠密 `Deep SLDA` OOM 证伪 & 混合稠密对照）**：[f412_dense_slda_full_oom_linker.txt](logs/f412_dense_slda_full_oom_linker.txt) ｜ [f412_dense_slda_q15_map_summary.txt](logs/f412_dense_slda_q15_map_summary.txt) ｜ [f412_dense_slda_q15_boot_raw.log](logs/f412_dense_slda_q15_boot_raw.log) ｜ [f412_dense_slda_q15_rep3_ina219_raw.log](logs/f412_dense_slda_q15_rep3_ina219_raw.log)
@@ -40,14 +40,14 @@
 
 ---
 
-## 2. `Gate R3-C`：`D=192 Q7/Q7 (<128 KB)` 真板 200 微批流式 WCET 与单扇区实测
+## 2. `Gate R3-C`：`D=192 Q7/Q7 (<128 KB SRAM)` 真板 200 微批流式实测最大时延与单扇区实测
 
-数据来源：[logs/f412_r3c_q7q7_wcet_vcp_raw.log](logs/f412_r3c_q7q7_wcet_vcp_raw.log) ｜ [`results_summary/r56_f412_r3c_q7_wcet.csv`](../results_summary/r56_f412_r3c_q7_wcet.csv)（[`scripts/run_f412_r3c_q7_wcet.py`](../scripts/run_f412_r3c_q7_wcet.py)）。在 `NUCLEO-F412ZG` 上烧录 `TINYACL_COV_BITS=7, TINYACL_PROTO_BITS=7, TINYACL_USE_CUM_WIGNER=1`（静态 RAM **`121.65 KB < 128 KB`**，证明可部署至 `STM32F411RE` 等 128 KB 级 MCU），以真实 `Tiny-DSCNN INT8` KWS Zero-20 特征（4 任务 × 5 未知词 = `1,600` 样本，分为 **200 个 8 样本微批**触发 200 次连续 Q7 重量化），同板同流对比 **`QA-OAS-Cum (c_q'=1.0)`** 与 **`OAS-only (c_q=0.0)`**：
+数据来源：[logs/f412_r3c_q7q7_wcet_vcp_raw.log](logs/f412_r3c_q7q7_wcet_vcp_raw.log) ｜ [`results_summary/r56_f412_r3c_q7_wcet.csv`](../results_summary/r56_f412_r3c_q7_wcet.csv)（[`scripts/run_f412_r3c_q7_wcet.py`](../scripts/run_f412_r3c_q7_wcet.py)）。在 `NUCLEO-F412ZG` 上烧录 `TINYACL_COV_BITS=7, TINYACL_PROTO_BITS=7, TINYACL_USE_CUM_WIGNER=1`（静态 RAM **`121.65 KB < 128 KB`**，满足 128 KB 级 **SRAM** 预算；注：当前全功能镜像含 `Tiny-DSCNN` 权重与测试服务占 App Flash `502.56 KB` + A/B 双槽 `256 KB` = `758.56 KB`，超出 `STM32F411RE` 的 `512 KB` Flash，故此处仅代表 SRAM 级验证，F411RE 整机部署尚待裁剪 head-only 镜像另行验证），以真实 `Tiny-DSCNN INT8` KWS Zero-20 特征（4 任务 × 5 未知词 = `1,600` 样本，分为 **200 个 8 样本微批**触发 200 次连续 Q7 重量化），同板同流对比 **`QA-OAS-Cum (c_q'=1.0)`** 与 **`OAS-only (c_q=0.0)`**：
 
 | 真板指标（`STM32F412ZG @ 100 MHz`, `D=192 Q7/Q7`, 20 个流式检查点 + 4 任务单扇区 A/B 提交） | **`QA-OAS-Cum (c_q'=1.0, +4 B)`** | **`OAS-only (c_q=0.0)`** | 实测工程差异 |
 | :--- | :---: | :---: | :--- |
-| **初始 Cholesky 失败/重试步数（总重试 / 单步最大重试）** | **`0 / 20` (`Total=0, Max=0`)** | **`20 / 20` (`Total=87, Max=5`)** | 消除 100% 重试抖动 |
-| **`consolidate` 时延：Min / P50 / P95 / Max (WCET)** | `209.6 / 245.8 / 281.7 / 281.8 ms` | `219.2 / 300.2 / 322.8 / 341.5 ms` | 总体 WCET `+21.2%`；同类别数下最高 **`+112.2 ms (+53.5%)`**（`mb=10`: `209.6→321.8 ms`） |
+| **初始 Cholesky 失败/重试步数（总重试 / 单步最大重试）** | **`0 / 20` (`Total=0, Max=0`)** | **`20 / 20` (`Total=87, Max=5`)** | 消除本流 100% 重试抖动（固件仍保留 8 步有界重试兜底） |
+| **`consolidate` 时延：Min / P50 / P95 / 本流实测最大值 (`obs. max`)** | `209.6 / 245.8 / 281.7 / 281.8 ms` | `219.2 / 300.2 / 322.8 / 341.5 ms` | 本流观测最大值 `+21.2%`；同类别数下最高 **`+112.2 ms (+53.5%)`**（`mb=10`: `209.6→321.8 ms`） |
 | **Zero-20 精度：`AIA` / `Last (N=1,000)` / 冷启动恢复** | **`68.62%` / `61.20%`** / `61.20% (PASS)` | `68.03%` / `60.90%` / `60.90% (PASS)` | 避免几何重试过冲，`AIA +0.59 pp` |
 | **单 128 KB 扇区 A/B Flash 提交均值（`PingPong = PASS`）** | **`1,661.0 ms`** (`E7`: `95.9±2.1 mJ`) | `1,714.1 ms` | 相比双扇区 `Q15/Q15` 省能 **47.2%**、提速 **40%** |
 
@@ -59,7 +59,9 @@
 
 数据来源：[logs/f412_stage2_real_enroll_kws_raw.log](logs/f412_stage2_real_enroll_kws_raw.log) ｜ [logs/f412_stage2_zero20_e2e_acc_raw.log](logs/f412_stage2_zero20_e2e_acc_raw.log) ｜ [`r56_f412_stage2_real_enroll_kws.csv`](../results_summary/r56_f412_stage2_real_enroll_kws.csv) ｜ [`r56_f412_stage2_zero20_e2e_acc.csv`](../results_summary/r56_f412_stage2_zero20_e2e_acc.csv)（[`scripts/run_f412_vcp_e2e_kws.py`](../scripts/run_f412_vcp_e2e_kws.py)）。
 
-- **全链路片上执行与零测试泄漏保障**：主机仅经 `USART3` VCP 发送原始 `32×32×3` `int8` 语谱图（`TINY_DSCNN_INPUT_SCALE = 3.81935901e-02`，`spectrogram-to-label` 不含 STFT 前端），在 `F412ZG` 芯片上依次完成：`tiny_dscnn_forward_i8`（30 KB Arena 复用 `ws->L_packed`，`+0 B .bss`）→ `tinyacl_update_batch_i8(8)` → `tinyacl_flash_consolidate_and_commit` → **`memset(st, 0)` 擦空 RAM + `tinyacl_flash_recover()` 冷启动恢复** → 不相交官方测试语谱图片上 `Tiny-DSCNN + Flash-XIP` 分类；严格使用 Speech Commands v2 官方 `train/test` 划分，**零测试样本参与任何更新**。
+- **全链路片上执行、低数据协议口径与 DoD 说明**：主机仅经 `USART3` VCP 发送原始 `32×32×3` `int8` 语谱图（`TINY_DSCNN_INPUT_SCALE = 3.81935901e-02`，`spectrogram-to-label` 不含 STFT 前端），在 `F412ZG` 芯片上依次完成：`tiny_dscnn_forward_i8`（30 KB Arena 复用 `ws->L_packed`，`+0 B .bss`）→ `tinyacl_update_batch_i8(8)` → `tinyacl_flash_consolidate_and_commit` → **`memset(st, 0)` 擦空 RAM + `tinyacl_flash_recover()` 冷启动恢复** → 不相交官方测试语谱图片上 `Tiny-DSCNN + Flash-XIP` 分类；严格使用 Speech Commands v2 官方 `train/test` 划分，**零测试样本参与任何更新**。
+  - **与主表 Table 2 的协议区别（R7-3 诚实口径）**：Table 2（`76.62%`）基于完整 Speech Commands v2 训练集与全部 `N=5,504` 官方测试集（head-level）；本节为**低数据量片上探索性部署演示**（Base-15 与 Zero-20 每词仅 `32` 条官方训练语段、`yes/stop/left` 每词 `48` 条；评测集为分层子集 `N=1,050` [Base-15 每类 40 + 新词每类 150] 与 `N=1,000` [Zero-20 每类 50]），因此 Zero-20 `66.10%` 与主表 `76.62%` 约 `10.5 pp` 差值源于训练量差异而非 C99 精度退化；`100.00% / 99.70%` 匹配率是指与**同一低数据协议下的 PyTorch 参考**逐条一致。
+  - **DoD 范围修订声明**：原 R56-C1 计划建议“3 新词 × 3 轮独立重复”，当前完成的是**固定 1 轮 3 新词顺序注册（`yes → stop → left`）+ 1 轮完整 20 未见词 4 任务 Zero-20 流**（以 20 词覆盖广度替代单组 3 轮重复；如需补 3 轮多词序重复，列为可选 P2 增量）。
 
 ### 3.1 Base-15 初始头 + 3 个未见新词顺序注册（`yes` / `stop` / `left`，每词 48 条互不相同官方训练语段）
 
@@ -87,7 +89,7 @@
 数据来源：[`r56_f412_ina219_repeat_summary.csv`](../results_summary/r56_f412_ina219_repeat_summary.csv)、[logs/f412_d192_q15_stage2_rep3_ina219_raw.log](logs/f412_d192_q15_stage2_rep3_ina219_raw.log)、[logs/f412_d192_q15_r56_map_summary.txt](logs/f412_d192_q15_r56_map_summary.txt)。
 
 - **零 `.bss` 栈帧瘦身与全 8 KB 栈 `0xA5` 实测（`Gate R56-C3`）**：将 `raw_in[3,072]` 迁至 `ws->L_packed + 32768` 空闲尾部（CNN Arena 仅占 `0..30719`，零地址混叠、`+0 B .bss`），消除 `logits[100]` 栈数组并拆离 W4/W5 辅助函数后：
-  - `arm-none-eabi-gcc -fstack-usage` 确认全部应用函数单帧 **`≤ 1,736 B`**（`stage2_e2e_verify`: `4,392 B → 920 B`；`stage2_e2e_energy`: `5,968 B → <276 B`，W5 帧 `1,672 B`），且 `D=192 Q15/Q15` 总静态 RAM 仍精确保持 **`162,300 B`（`158.50 KB`，`+0 B`）**；
+  - `arm-none-eabi-gcc -fstack-usage`（以当前终版构建目录 `build_d192_q15` 为准，取代旧 `Release/` 历史残留产物）确认全部应用函数单帧 **`≤ 1,736 B`**（`stage2_e2e_verify`: `4,392 B → 920 B`；`stage2_e2e_energy`: `5,968 B → <276 B`，W5 帧 `1,672 B`），且 `D=192 Q15/Q15` 总静态 RAM 仍精确保持 **`162,300 B`（`158.50 KB`，`+0 B`）**；
   - 入口对 `_estack - 8192` 全栈涂色 `0xA5` 后实测真实全系统高水位（含 `main` + HAL + UART + `printf` + SysTick ISR + `Tiny-DSCNN` + `TinyACL`）：**Stage 2 全 5 窗口后 `2,384 B / 8,192 B`（裕量 `5,808 B`，占 29.1%）**，**2,424 帧 VCP E2E 后 `2,328 B / 8,192 B`（裕量 `5,864 B`）**，且 G7b 末尾自动恢复 Flash 快照彻底消除状态副作用。
 - **Stage 2 标量 C99 5 窗口 $n=3$ 独立冷复位重复能耗（`Gate R56-C2`，`D=192 Q15/Q15`, `P_wfi = 22.27±0.06 mW`）**：
 
@@ -105,7 +107,7 @@
 
 数据来源：[`tinyacl_f4_dense_baseline.c`](../firmware/stm32f412_tinyacl/Core/Src/tinyacl_f4_dense_baseline.c)、[logs/f412_dense_slda_full_oom_linker.txt](logs/f412_dense_slda_full_oom_linker.txt)、[logs/f412_dense_slda_q15_map_summary.txt](logs/f412_dense_slda_q15_map_summary.txt)、[logs/f412_dense_slda_q15_rep3_ina219_raw.log](logs/f412_dense_slda_q15_rep3_ina219_raw.log)。
 1. **朴素全稠密布局无法在 256 KB F412ZG 链接**：当协方差状态 `S_dense[192×192]`（`72.00 KB`）与求解工作区 `L_dense[192×192]`（`144.00 KB`）均采用稠密存储时，ARM GCC 链接器直接报错 **`region 'RAM' overflowed by 10064 bytes`**（即使已将分类头权重卸载至 Flash XIP），从物理链接器层面证实了 TinyACL 打包下三角 Cholesky 工作区的必要性。
-2. **混合稠密对照的真实工程权衡**：即便慷慨地为 `Dense Deep SLDA Q15/Q15` 借用 TinyACL 的打包 Cholesky 工作区（`74.62 KB`），其静态 RAM 仍高达 **`198,864 B`（`194.20 KB`）**，较 TinyACL `Q15/Q15`（`158.50 KB`）多占 **`+35.71 KB`**、较 `Q7/Q7`（`121.65 KB`）多占 **`+72.55 KB`**；在算子耗时与能耗侧，其 `batch_update(48)`（`3.22 ms / 222 µJ/样`）与 `consolidate`（`345 ms / 23.9 mJ`，不含 OAS 统计遍历）比 TinyACL 略快 `6–15%`。这清晰、诚实地量化了 TinyACL 的系统权衡：以可忽略的离线巩固增量换取**免链接器 OOM、节省 35.7–72.6 KB 稀缺 SRAM、实现 `<128 KB` 单扇区 Flash 省能 47% 与跨位宽免调参 0 重试**。
+2. **混合稠密对照的真实工程权衡**：即便慷慨地为 `Dense Deep SLDA Q15/Q15` 借用 TinyACL 的打包 Cholesky 工作区（`74.62 KB`），其静态 RAM 仍高达 **`198,864 B`（`194.20 KB`）**，较 TinyACL `Q15/Q15`（`158.50 KB`）多占 **`+35.71 KB`**、较 `Q7/Q7`（`121.65 KB`）多占 **`+72.55 KB`**；在算子耗时与能耗侧，其 `batch_update(48)`（`3.22 ms / 222 µJ/样`）与 `consolidate`（`345 ms / 23.9 mJ`，采用固定 $\epsilon=10^{-4}$ 且**不含 OAS/Cum 统计遍历**，因此 `6–15%` 的巩固时延差同时包含布局与 OAS 统计开销，并非纯布局差）。这清晰、诚实地量化了 TinyACL 的系统权衡：以可忽略的离线巩固增量换取**免链接器 OOM、节省 35.7–72.6 KB 稀缺 SRAM、实现 `<128 KB SRAM` 单扇区 Flash 省能 47% 与跨位宽免调参 0 重试**。
 
 ---
 
@@ -117,8 +119,8 @@
 
 ## 7. Phase P3 & `Gate R56-C / R3-C` 硬件工单终态核验表
 - [x] **Stage 1（Head-Only）**：三配置物理 `<256 KB` SRAM1 + VCP `E8-Val` + `INA219` 误差预算。
-- [x] **`Gate R3-C`（真板 `Q7/Q7 <128 KB` + 单扇区 + 200 微批 WCET）**：`121.65 KB < 128 KB`，单 128 KB 扇区 `95.9 mJ`（`-47%`），`QA-OAS-Cum` `0/20` 重试（WCET `281.8 ms`）vs `OAS-only` `20/20`（`87` 重试，WCET `341.5 ms`）。
-- [x] **`Gate R56-C1`（路线 B 真片上端到端 KWS 注册与 Zero-20 准确率）**：Base-15 (`96.0%→95.0%`) + `yes/stop/left` (`85.33%`)，终态 `N=1,050` **`90.86%` (`100.00%` 匹配 PyTorch)**；Zero-20 `N=1,000` **`66.10%` (`99.70%` 匹配)**，全 `0` 重试冷启动 PASS。
+- [x] **`Gate R3-C`（真板 `Q7/Q7 <128 KB SRAM` + 单扇区 + 200 微批实测最大时延）**：`121.65 KB < 128 KB` SRAM（全镜像 Flash `758.56 KB`），单 128 KB 扇区 `95.9 mJ`（`-47%`），`QA-OAS-Cum` `0/20` 重试（本流最大 `281.8 ms`）vs `OAS-only` `20/20`（`87` 重试，最大 `341.5 ms`）。
+- [x] **`Gate R56-C1`（路线 B 真片上低数据端到端 KWS 注册与 Zero-20 准确率，修订后 DoD：单轮 3 新词 + 20 词 Zero-20）**：Base-15 (`96.0%→95.0%`) + `yes/stop/left` (`85.33%`)，终态 `N=1,050` **`90.86%` (`100.00%` 匹配同协议 PyTorch)**；Zero-20 `N=1,000` **`66.10%` (`99.70%` 匹配同协议 PyTorch)**，全 `0` 重试冷启动 PASS。
 - [x] **`Gate R56-C2`（`INA219` 多轮独立冷复位重复）**：Stage 1×3、Stage 2×3、Dense SLDA×3 轮间 CV `0.07%–0.50%`，合成 95% 不确定度入表。
 - [x] **`Gate R56-C3`（全 8 KB 栈水印与零 `.bss` 帧瘦身）**：应用单帧 `≤1,736 B`，全系统 8 KB 栈实测峰值 **`2,328–2,384 B / 8,192 B`**（裕量 `>5.8 KB`），G7b 副作用清零。
 - [x] **`Gate R56-C4`（板上稠密 `Deep SLDA` 对照）**：全稠密 $L$ 链接器 OOM (`+10,064 B`)；混合稠密 `194.20 KB` + 3× DWT/INA219 入表。

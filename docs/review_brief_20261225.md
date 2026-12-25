@@ -12,7 +12,7 @@
 
 | 板块 | 核心定位 | 当前状态 | 最适合细查的底层文档 |
 | :--- | :--- | :---: | :--- |
-| **板块 A：TinyACL v3.0 主论文体系**<br>*(面向 ≤256 KB MCU 的定点流式 LDA 软硬件协同设计)* | 打包下三角 Chan/Welford 累加 + 累积量化噪声模型 `QA-OAS-Cum (+4 B)` + 零 `malloc`/Flash XIP C99 引擎 + `STM32F412ZG/H7A3` 真板硅验证 | ✅ 全部算法、15 骨干多核、双平台真硅实验闭环<br>⚠️ 投稿前需做 1 轮文案/表格口径统一（见 §5） | 逻辑骨架：[`paper_skeleton.md`](../paper_skeleton.md)<br>硬件与全貌：[`phase4_stage_report.md`](phase4_stage_report.md)<br>挑刺审计：[`review_report_round7_20261221.md`](review_report_round7_20261221.md) |
+| **板块 A：TinyACL v3.0 主论文体系**<br>*(面向 ≤256 KB MCU 的定点流式 LDA 软硬件协同设计)* | 打包下三角 Chan/Welford 累加 + 累积量化噪声模型 `QA-OAS-Cum (+4 B)` + 零 `malloc`/Flash XIP C99 引擎 + `STM32F412ZG/H7A3` 真板硅验证 | ✅ 全部算法、15 骨干多核、双平台真硅实验闭环<br>✅ Round 7 `R7-1 ~ R7-6` 口径/表格已全仓清零 | 逻辑骨架：[`paper_skeleton.md`](../paper_skeleton.md)<br>硬件与全貌：[`phase4_stage_report.md`](phase4_stage_report.md)<br>挑刺审计：[`review_report_round7_20261221.md`](review_report_round7_20261221.md) |
 | **板块 B：经典 ACL/RLS 破坏性压力测试**<br>*(2026-12-25 新完成，628 组完整矩阵)* | 刻画传统流式逆协方差 $R_t$ / 信息矩阵 $C_t$ 在**强时间自相关流 × 低位宽浮点/定点**下的崩塌相图、沉默退化区与传统补丁失效归因 | ✅ Phase 0–3 共 628 组全通过 + 7 组 14 份图表落盘 | 完整压测报告：[`destructive_stress_test_report_20261225.md`](destructive_stress_test_report_20261225.md)<br>原始 628 行表：[`results_summary/stress_results_grid.csv`](../results_summary/stress_results_grid.csv) |
 
 **两板块的学术衔接关系**：
@@ -133,12 +133,12 @@
 
 为帮助评审人一目了然地把握“哪些已经铁板钉钉、哪些还需投稿前小修”，集中列出全部已知边界：
 
-### 5.1 板块 A（TinyACL v3.0 主论文）投稿前 4 项 MAJOR 口径修补（来源：Round 7 独立评审）
-1. **`R7-1` 主表方法名与 caption 同步（1–2 小时可清零）**：Table 1/2 目前仍标旧 `QA-OAS`、Q7 行用旧 `70.38%`（Table 3 `QA-OAS-Cum` 为 `71.30%`），且 Table 2 caption 与 `phase3_stage_report.md` 仍残留 `Q7 is simulation-only` 措辞，须全仓统一为 `QA-OAS-Cum` 并区分“主表 3 类序 Q7 仿真 vs Table 8 F412 真板 Q7”。
-2. **`R7-2` `QA-OAS-Cum` 措辞去“严格上界”化**：明确写为“累积重量化经验缩放模型”，并同步报告中位比（`0.985–1.006`）、极值（`6.55×`）、$T=500$ 低估倍数（`3.8–4.2×`）与 `v2a` `5/96` 失败。
-3. **`R7-3` 片上 KWS 协议口径与 DoD 说明**：明确标注片上 `66.10%`（32 条/词低数据原始语谱图流）与 Table 2 `76.62%`（全训练集 head-level）的协议差异，并说明 `3×3` 重复 DoD 调整或补跑计划。
-4. **`R7-4` 128 KB 主张收窄为“SRAM 级”**：当前 `Q7/Q7` 完整镜像 Flash 需求约 `758.56 KB`（App `502.56 KB` + A/B `256 KB`），超过 `F411RE` 的 `512 KB` Flash，正文切勿把 `121.65 KB SRAM` 混写为 `F411RE` 可直接运行。
-- *另含 2 项 MINOR*：`R7-5` 板上稠密对照 `345 ms` 未含 OAS 遍历，须注明非纯布局差；`R7-6` 将“WCET”改为“this-stream observed max”。
+### 5.1 板块 A（TinyACL v3.0 主论文）Round 7 口径修补状态（✅ `R7-1 ~ R7-6` 已全仓清零）
+1. **✅ `R7-1` 主表方法名与 caption 同步**：已在 `scripts/generate_paper_assets.py` 重生 Table 1/2/4 并追加最终 `QA-OAS-Cum (c_q'=1.0, Q7/Q7, <128 KB SRAM)` 独立行（KWS Zero-20 `71.30%` 与 Table 3 严格对齐），全仓清除旧 `Q7 is simulation-only` / `Q7 目前为仿真验证` 及 Fig 2/3 旧 `(Sim.)` 标签，并区分“主表 3 类序 Q7 仿真 vs Table 8 F412 真板 Q7”。
+2. **✅ `R7-2` `QA-OAS-Cum` 措辞去“严格上界”化**：已在 Table 3、Fig 7、`README_ASSETS.md` 及全部 SSOT 文档改写为“累积重量化经验缩放模型”，并同步报告中位比（`0.985–1.006`）、全范围极值（`0.94–6.55×`）、$T=500$ 低估倍数（`3.8–4.2×`）与 `v2a` `5/96` 失败。
+3. **✅ `R7-3` 片上 KWS 协议口径与 DoD 说明**：已在 Table 8、`board_f412_results.md`、`phase3/4_stage_report.md`、`paper_skeleton.md` 与 `README.md` 明确区分片上低数据原始语谱图流（`32–48` 语段/词、`N=1,050/1,000`、`66.10% / 90.86%`）与 Table 2 全训练集 head-level（`76.62%`），澄清 `100%/99.7%` 匹配口径与单固定类序 DoD 范围。
+4. **✅ `R7-4` 128 KB 主张收窄为“SRAM 级”**：已在全仓及 Table 8 显式注明 `121.65 KB` 为静态 **SRAM**，完整镜像总 Flash 需求 `758.56 KB`（App `502.56 KB` + A/B `256 KB`）超过 `F411RE` 的 `512 KB` Flash，不主张未裁剪部署 `F411RE`。
+5. **✅ `R7-5 ~ R7-7` 次要项同步清零**：已注明板上稠密对照 `345 ms` 未含 OAS 遍历、全仓将 `WCET` 改为 `this-stream observed max` / `本流实测最大时延`、`.su` 指向 `build_d192_q15`、Phase 4 提交数修正为 7 笔并将就绪度校准为 `A− 级`，且 `scripts/run_r56_doc_audit.py` 0 红线命中 / 0 断链。
 
 ### 5.2 板块 B（破坏性压力测试）2 项图表与口径小修
 1. **`t_collapse = 500` 早期假阳性**：极端自相关流前 500 帧仅曝光 1 类，导致 FP32 真值绝对精度也 `<15%`；论文引用须以 **`t_npsd`** 与 **`t_acc_drop` ($\Delta_{\text{PI}}>3\text{ pp}$)** 为核心指标。
@@ -153,5 +153,5 @@
 
 - **如果你想立刻给导师/合作者发一份单文件做整体评审**：直接发**本文件**（[`docs/review_brief_20261225.md`](review_brief_20261225.md)）即可，已覆盖 TinyACL v3.0 全部核心主张、Table 1–8 真源指标、628 组破坏性压力测试结果及全部诚实边界。
 - **如果想继续推进投稿或下一篇工作，推荐按此顺序**：
-  1. **收尾主论文（半天内可完成）**：按 `R7-1 ~ R7-6` 统一 Table 1/2/caption 与理论措辞，即可进入 ESWEEK / ICCAD / TCAD 英文初稿撰写；
+  1. **撰写主论文英文初稿**：板块 A 的 `R7-1 ~ R7-6` 表格与 SSOT 文案口径已全部清零，可直接基于 `paper_skeleton.md` 与 `paper_assets/` 启动 ESWEEK / ICCAD / TCAD 英文初稿撰写；
   2. **衔接压力测试（Motivation 或下一篇新算法）**：若把板块 B 用作新论文（如**定点平方根 QR/Givens 持续学习**）的 Motivation，修复 Phase 3 两张图筛选口径后，4 组 2D 崩塌相图 + Phase 3 归因表已可直接成文。
