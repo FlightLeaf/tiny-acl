@@ -126,13 +126,17 @@ def plot_phase2_heatmaps(rows: List[Dict[str, str]], out_dir: Path, dpi: int) ->
     if not p2_rows:
         return []
 
-    by_stream: Dict[str, List[Dict[str, str]]] = defaultdict(list)
+    by_stream_b: Dict[Tuple[str, int], List[Dict[str, str]]] = defaultdict(list)
     for r in p2_rows:
-        by_stream[r["stream_type"]].append(r)
+        by_stream_b[(r["stream_type"], _safe_int(r.get("batch_size", 1), 1))].append(r)
 
     saved: List[Path] = []
-    for stream_type, srows in sorted(by_stream.items()):
-        params = sorted({_safe_float(r["stream_param"]) for r in srows if math.isfinite(_safe_float(r["stream_param"]))})
+    for (stream_type, batch_size), srows in sorted(by_stream_b.items()):
+        reverse_x = stream_type == "dirichlet_temporal"
+        params = sorted(
+            {_safe_float(r["stream_param"]) for r in srows if math.isfinite(_safe_float(r["stream_param"]))},
+            reverse=reverse_x,
+        )
         tiers = sorted({r["precision_tier"] for r in srows}, key=_tier_sort_key)
         if not params or not tiers:
             continue
@@ -168,7 +172,7 @@ def plot_phase2_heatmaps(rows: List[Dict[str, str]], out_dir: Path, dpi: int) ->
 
         fig, (ax_l, ax_r) = plt.subplots(1, 2, figsize=(max(9.0, 2.2 * n_x + 4.0), max(4.2, 0.75 * n_y + 1.8)))
         fig.suptitle(
-            f"Phase Diagram ({stream_type}) — Right-censored t_npsd (-1 excluded from avg); "
+            f"Phase Diagram ({stream_type}, b={batch_size}) — Right-censored t_npsd (-1 excluded from avg); "
             "PSD-loss contour: rate ≥ 0.5",
             fontsize=11,
         )
@@ -214,12 +218,17 @@ def plot_phase2_heatmaps(rows: List[Dict[str, str]], out_dir: Path, dpi: int) ->
                 for ax in (ax_l, ax_r):
                     ax.contour(xs, ys, valid_dpi, levels=[3.0], colors=["navy"], linewidths=1.8, linestyles="--")
 
+        x_label = (
+            "Dirichlet α (weak → strong skew)"
+            if stream_type == "dirichlet_temporal"
+            else ("Markov p_stay (weak → strong stickiness)" if stream_type == "markov_burst" else "stream_param")
+        )
         for ax in (ax_l, ax_r):
             ax.set_xticks(np.arange(n_x))
             ax.set_xticklabels([f"{p:g}" for p in params])
             ax.set_yticks(np.arange(n_y))
             ax.set_yticklabels(tiers)
-            ax.set_xlabel("stream_param")
+            ax.set_xlabel(x_label)
             ax.set_ylabel("precision_tier")
 
         # Legend describing contour & right-censoring conventions
@@ -230,7 +239,12 @@ def plot_phase2_heatmaps(rows: List[Dict[str, str]], out_dir: Path, dpi: int) ->
         ]
         fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False, bbox_to_anchor=(0.5, -0.02))
         fig.tight_layout(rect=[0, 0.04, 1, 0.93])
-        saved.extend(_save_fig_pair(fig, out_dir / f"fig_phase2_collapse_phase_{stream_type}", dpi))
+        stem = (
+            f"fig_phase2_collapse_phase_{stream_type}"
+            if batch_size == 1
+            else f"fig_phase2_collapse_phase_{stream_type}_b{batch_size}"
+        )
+        saved.extend(_save_fig_pair(fig, out_dir / stem, dpi))
     return saved
 
 

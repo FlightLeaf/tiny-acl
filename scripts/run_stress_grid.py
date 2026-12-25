@@ -210,7 +210,15 @@ def build_phase2_jobs(args: argparse.Namespace, gamma_star: float) -> List[JobSp
         "q1_14",
         "bfp_q15",
     )
-    streams_p2: List[Tuple[str, float]] = [("markov_burst", p) for p in (0.10, 0.80, 0.95, 0.99, 0.995)]
+    p2_streams_arg = getattr(args, "phase2_streams", ["markov_burst"]) or ["markov_burst"]
+    streams_p2: List[Tuple[str, float]] = []
+    for st_name in p2_streams_arg:
+        if st_name == "markov_burst":
+            streams_p2.extend([("markov_burst", p) for p in (0.10, 0.80, 0.95, 0.99, 0.995)])
+        elif st_name == "dirichlet_temporal":
+            streams_p2.extend([("dirichlet_temporal", a) for a in (10.0, 1.0, 0.1, 0.01)])
+        else:
+            raise ValueError(f"Unsupported Phase 2 stream type: {st_name!r}")
     for seed in args.seeds:
         for stream_type, stream_param in streams_p2:
             for b in args.batch_sizes:
@@ -726,6 +734,12 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser.add_argument("--gammas", nargs="+", type=float, default=[0.01, 0.1, 1.0, 10.0])
     parser.add_argument("--seeds", nargs="+", type=int, default=[42, 101, 202])
     parser.add_argument("--batch-sizes", nargs="+", type=int, default=[1])
+    parser.add_argument(
+        "--phase2-streams",
+        nargs="+",
+        choices=("markov_burst", "dirichlet_temporal"),
+        default=["markov_burst"],
+    )
     parser.add_argument("--phase1-d-proj", type=int, default=256)
     parser.add_argument("--phase1-gamma", type=float, default=None)
     parser.add_argument("--p3-targets", type=str, default="")
